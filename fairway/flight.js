@@ -9,7 +9,7 @@ export function available(lie,shots,dist){
 }
 const {sin,cos,hypot,atan2,min,max}=Math
 const ease=t=>t*t*(3-2*t)
-export function forecast({x,z,dir,length,putt,spin,wind,grade,height}){
+export function forecast({x,z,dir,length,putt,spin,wind,grade,height,clubName}){
  const factor=putt?1:1+spin*.055
  const lengthYd=length*factor
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
@@ -18,17 +18,26 @@ export function forecast({x,z,dir,length,putt,spin,wind,grade,height}){
  const driftZ=putt?-grade[1]*length*1.5:wind[1]*force
  const air=putt?0:.91-spin*.062
  const start=height(x,z),cx=x+dx*air+driftX,cz=z+dz*air+driftZ
- const land=height(cx,cz),apex=length*(.128-spin*.029)
+ // Club loft shapes the arc. The carry, landing time, aim model and
+ // spin-dependent roll still share the same endpoints.
+ const loft=({'Chip':.14,'Pitch':.235,'Sand wedge':.292,'Wedge':.244,
+  '9 iron':.197,'7 iron':.162,'5 iron':.144,'Hybrid':.137,'3 wood':.124,'Driver':.116})[clubName]||.135
+ const land=height(cx,cz),apex=length*(loft-spin*.029)
+ const bounce=length*(1-air)*(clubName==='Chip'?.046:.073)
  function at(t){
   const flight=!putt&&t<.75
-  const progress=putt?1-(1-t)**2:flight?air*t/.75:1-(1-air)*((1-t)*4)**2
+  const p=t/.75
+  const progress=putt?1-(1-t)**2:flight?air*(p+.16*p*(1-p)):1-(1-air)*((1-t)*4)**2
   const curve=putt?ease(t):flight?(t/.75)**2:1
   const u=x+progress*dx+driftX*curve,v=z+progress*dz+driftZ*curve
-  const lift=putt?0:flight?max(0,start+(land-start)*t/.75+apex*sin(Math.PI*t/.75)-height(u,v)):length*(1-air)*.091*Math.abs(sin(Math.PI*8*t))*(1-t)*4
+  // First bounce, a much lower second bounce, then a true rolling finish.
+  const hop=t<.875?(t-.75)*8:(t-.875)*13.33333333
+  const lift=putt?0:flight?max(0,start+(land-start)*p+apex*4*p*(1-p)-height(u,v)):
+   (t<.875?1:.21)*bounce*max(0,4*hop*(1-hop))
   return [u,v,lift]
  }
  const end=at(1),total=hypot(end[0]-x,end[1]-z),carry=hypot(cx-x,cz-z)
- return {at,end,total,carry,cx,cz,ms:putt?600+Math.sqrt(total)*430:1660+length*7}
+ return {at,end,total,carry,cx,cz,ms:putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690}
 }
 // Inverse shot model for a dragged target. Selection compensates for wind,
 // roll and break. A manual change to aim, spin or power updates the forecast.

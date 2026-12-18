@@ -24,7 +24,7 @@ canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
 #swing,#shade{position:absolute;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%;pointer-events:none}
 #swing{filter:drop-shadow(0 1px 1.2px #0a172742)}
-#shade{filter:brightness(.06) blur(2px);transform-origin:29% 91%;transform:matrix(1,0,.7,.245,0,0);mix-blend-mode:multiply}
+#shade{clip-path:inset(0 27% 0 0);filter:brightness(.06) blur(2px);transform-origin:29% 91%;transform:matrix(1,0,.7,.245,0,0);mix-blend-mode:multiply}
 main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) clamp(16px,4.9vw,42px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#0821369e,transparent 23%,transparent 67%,#06262056 77%,#041e20f7 100%),radial-gradient(ellipse at center,transparent 51%,#04263036 100%)}
 header,footer{width:min(100%,740px)}
 section,.row,button{display:flex;align-items:center;gap:9px}
@@ -143,6 +143,28 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 #mycourse summary{font-size:15px}
 #mycourse .actions{padding-top:10px}
 @media(max-width:380px){.venue svg{width:42px;height:46px}.venue b{font-size:18px}.venue span{font-size:11px}.venue{gap:8px}.venue em{font-size:12px}#courses{padding:14px 12px}#pages button{font-size:13px}}
+main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 71%,#062b2461 81%,#021f22f2)}
+#tools{align-items:flex-start}#sound{height:39px;width:39px;padding:0;background:#052938b5;border-color:#ffffff55;margin-left:auto}
+#sound svg{width:20px;height:20px}
+#sound[aria-pressed="true"] #muted,#sound[aria-pressed="false"] #waves{display:none}
+#wind{padding:5px 12px 5px 5px;border:1px solid #ffffff3d;background:#052938b5;box-shadow:0 2px 12px #03222c22}
+#view,#center{background:#052938a3}#guide{letter-spacing:0;font-weight:570}
+#bar{height:7px}#fill{box-shadow:0 0 8px #b3ef943b}
+#feedback,#flightReadout{position:absolute;left:50%;transform:translateX(-50%);text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+#feedback{top:max(117px,calc(env(safe-area-inset-top) + 100px));width:max-content;max-width:min(90%,420px);color:white;padding:9px 21px;border:1px solid #fff4;background:linear-gradient(120deg,#052f37f2,#064839e8);box-shadow:0 5px 26px #02292c33;border-radius:12px;animation:impact .2s ease-out}
+#feedback b{display:block;font:italic bold 22px/1.1 Georgia,serif;color:#ffdf94}
+#feedback span{display:block;margin-top:4px;font-size:12px}
+@keyframes impact{from{opacity:0;transform:translate(-50%,6px) scale(.92)}}
+#flightReadout{display:none;bottom:max(6%,calc(env(safe-area-inset-bottom) + 22px));padding:9px 22px 11px;min-width:128px;text-shadow:0 2px 12px #001b1c}
+#phase{font-size:11px;color:#ffebaf;text-transform:uppercase;letter-spacing:1.8px}
+#travel{display:block;font:italic bold 34px Georgia,serif}
+.striking #flightReadout{display:block}
+.striking footer,.striking #tools,.striking header button{opacity:0;visibility:hidden}
+#tools,header button,footer{transition:opacity .18s ease-out}
+#bag{min-height:42px}#center,#aim{height:42px}#center{min-width:66px}
+@media(max-width:400px){#feedback{top:max(165px,calc(env(safe-area-inset-top) + 151px));padding:7px 15px}#feedback b{font-size:20px}}
+@media(max-height:530px){#feedback{top:23%;padding:5px 12px}#feedback b{font-size:16px}#tools button#sound{display:flex;width:32px;height:32px}#flightReadout{bottom:5%}#center,#aim{height:35px}}
+@media(prefers-reduced-motion:reduce){#feedback{animation:none}#tools,header button,footer{transition:none}}
 </style></head>
 <body>
 <canvas></canvas><div id="shade" hidden></div><div id="swing" hidden></div>
@@ -152,8 +174,13 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 <div><small>Ocean State Links</small><strong>Beacon Point</strong></div></div>
 <div class="row"><button id="menu">Courses</button><button id="view">Flyover</button></div>
 </section><section id="stats"><span></span><span id="dist"></span><span id="shot"></span></section>
-<div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div></div>
+<div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
+<button id="sound" aria-label="Mute sound" aria-pressed="true">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke-width="1.2"/><path id="waves" d="M15.5 8.5q3 3.5 0 7M18.7 5.5q5.8 6.5 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
+</button></div>
 </header>
+<div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
+<div id="flightReadout"><span id="phase"></span><b id="travel"></b></div>
 <div hidden id="result"><small></small><strong id="score"></strong><div id="card"></div><div id="total"></div><button id="again">Next</button></div>
 <footer>
 <div id="planTools">
@@ -199,8 +226,8 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
  <details><summary>How to play</summary>
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
- <p>Tap Aim and drag the ring to choose your finish. The white dot marks the first bounce. Use Closer and the arrows to fine-tune your shot. A placed target accounts for wind and break.</p>
- <p>Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
+ <p>Tap Aim and drag the ring to choose your finish. The white dot marks the first bounce when there’s room to show it. Use Closer and the arrows to fine-tune your shot. A placed target accounts for wind and break.</p>
+ <p>Tap the speaker to mute or enable course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
 </div>
 </dialog>
@@ -210,4 +237,4 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 </dialog>
 <div id="load" role="status"><img src="../icons/ocean-links-180.png" width="180" height="180" alt=""><b>Ocean State Links</b><span>Preparing the course…</span></div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload to try again.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=6"></script></body></html>
+<script type=module src="./game.js?v=7"></script></body></html>
