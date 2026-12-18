@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Ocean State Links",
+  "short_name": "Ocean Links",
+  "description": "Play a round of golf or practice a hole on the New England coast.",
+  "lang": "en",
+  "start_url": "./?play=links",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#082e38",
+  "theme_color": "#082e38",
+  "icons": [
+    {
+      "src": "icons/ocean-links-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/ocean-links-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
