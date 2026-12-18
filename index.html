@@ -22,9 +22,6 @@
 body{margin:0;overflow:hidden;background:#082e38;color:#fff;font:600 14px system-ui,sans-serif;touch-action:none;font-variant-numeric:tabular-nums}
 canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
-#swing,#shade{position:absolute;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%;pointer-events:none}
-#swing{filter:drop-shadow(0 1px 1.2px #0a172742)}
-#shade{clip-path:inset(0 27% 0 0);filter:brightness(.06) blur(2px);transform-origin:29% 91%;transform:matrix(1,0,.7,.245,0,0);mix-blend-mode:multiply}
 main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) clamp(16px,4.9vw,42px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#0821369e,transparent 23%,transparent 67%,#06262056 77%,#041e20f7 100%),radial-gradient(ellipse at center,transparent 51%,#04263036 100%)}
 header,footer{width:min(100%,740px)}
 section,.row,button{display:flex;align-items:center;gap:9px}
@@ -162,12 +159,19 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 .striking footer,.striking #tools,.striking header button{opacity:0;visibility:hidden}
 #tools,header button,footer{transition:opacity .18s ease-out}
 #bag{min-height:42px}#center,#aim{height:42px}#center{min-width:66px}
-@media(max-width:400px){#feedback{top:max(165px,calc(env(safe-area-inset-top) + 151px));padding:7px 15px}#feedback b{font-size:20px}}
+@media(max-width:660px){#feedback{top:max(165px,calc(env(safe-area-inset-top) + 151px));padding:7px 15px}#feedback b{font-size:20px}}
 @media(max-height:530px){#feedback{top:23%;padding:5px 12px}#feedback b{font-size:16px}#tools button#sound{display:flex;width:32px;height:32px}#flightReadout{bottom:5%}#center,#aim{height:35px}}
 @media(prefers-reduced-motion:reduce){#feedback{animation:none}#tools,header button,footer{transition:none}}
+#courses .version{display:inline-block;vertical-align:middle;margin:0 0 4px 4px;color:#ffe1a3;letter-spacing:1px;font:700 10px system-ui}
+#replay{gap:5px;padding:0 11px;background:#062c3aca;border:1px solid #fff4}
+#replay svg{height:16px;width:16px;color:#ffdea1}
+.timing #replay,.planning #replay,.replaying #tools,.replaying #menu,.replaying #stats,.replaying footer{display:none}
+.replaying #flightReadout{display:block}
+.replaying #travel{font-size:26px}
+@media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
 </style></head>
 <body>
-<canvas></canvas><div id="shade" hidden></div><div id="swing" hidden></div>
+<canvas></canvas>
 <canvas id="overlay"></canvas><main>
 <header><section>
 <div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
@@ -177,7 +181,9 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 <div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="sound" aria-label="Mute sound" aria-pressed="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke-width="1.2"/><path id="waves" d="M15.5 8.5q3 3.5 0 7M18.7 5.5q5.8 6.5 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
-</button></div>
+</button>
+<button hidden id="replay" aria-label="Replay last swing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.1 10a8.5 8.5 0 1 1 .9 6"/><path d="M11 9.7v5.7l4.4-2.9Z" fill="currentColor"/></svg>Replay</button>
+</div>
 </header>
 <div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
 <div id="flightReadout"><span id="phase"></span><b id="travel"></b></div>
@@ -199,7 +205,7 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" id="credit" hidden>© OpenStreetMap contributors</a>
 </main>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links</strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V8</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -227,6 +233,7 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
  <p>Tap Aim and drag the ring to choose your finish. The white dot marks the first bounce when there’s room to show it. Use Closer and the arrows to fine-tune your shot. A placed target accounts for wind and break.</p>
+ <p>After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
 </div>
@@ -237,4 +244,4 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 </dialog>
 <div id="load" role="status"><img src="../icons/ocean-links-180.png" width="180" height="180" alt=""><b>Ocean State Links</b><span>Preparing the course…</span></div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload to try again.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=7"></script></body></html>
+<script type=module src="./game.js?v=8"></script></body></html>

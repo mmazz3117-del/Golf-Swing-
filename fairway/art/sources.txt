@@ -1,5 +1,6 @@
 Ocean State Links • art credits
-Golfer poses from the original Long Drive project, supplied by the owner.
+3D golfer, swing animation, clubs, sailboats, birds, and foliage created for Ocean State Links.
+Legacy golfer.webp came from the original Long Drive project supplied by the owner. V8 no longer loads it.
 Canopy atlas, ground shading, lighthouse model and coastline created for Ocean State Links.
 Photography and scanned surface textures from Poly Haven (CC0)
 https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky

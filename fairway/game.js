@@ -1,3 +1,6 @@
+import {createGolfer} from './golfer.js?v=8'
+import {createWoods} from './woods.js?v=8'
+import {createHorizon} from './horizon.js?v=8'
 import {createGolfAudio} from './audio.js?v=7'
 import * as T from './three.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
@@ -96,7 +99,7 @@ function atMap(u,v){
 const waterLevel=-.84
 const banks=(()=>{
  if(!inland||!layout.water.length)return null
- const W=span+1,N=W*(depth+1),a=new Float32Array(N).fill(8)
+ const W=span+1,N=W*(depth+1),a=new Float32Array(N).fill(14)
  for(let j=0,i=0;j<=depth;j++)for(let k=0;k<W;k++,i++){
   if(atMap(k-offset,j-26)===3){a[i]=0;continue}
   if(k)a[i]=min(a[i],a[i-1]+1)
@@ -156,7 +159,7 @@ function nav(dest,practiceId=0){
  }else location.replace(u.href)
 }
 function finishHole(){
- won=true;player.visible=false;ball.visible=shadow.visible=false;draw()
+ won=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;draw()
  const card=isPractice?[shots]:scores.concat(shots),diff=shots-par
  const sum=card.reduce((a,b)=>a+b,0),over=sum-(isPractice?par:course.slice(0,card.length).reduce((n,v)=>n+v.par,0))
  $('result').hidden=false
@@ -181,9 +184,12 @@ const V=T.Vector3, scene=new T.Scene(), cam=new T.PerspectiveCamera(47,1,.018,11
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(2450000/(innerWidth*innerHeight))))
 scene.fog=new T.FogExp2(0xc6e2ed,.00172)
-scene.add(new T.HemisphereLight(0xf7fbff,0xc5baa3,1.70))
+// Low blue skylight, a warm moving key and a cool rim on the shaded side.
+scene.add(new T.HemisphereLight(sunset?0xffecd9:0xe6f5ff,0xc3b8a0,sunset?1.54:1.59))
+const rimLight=new T.DirectionalLight(sunset?0xffba71:0xbfdef7,.57)
+rimLight.position.set(-22,12,-43);scene.add(rimLight)
 const sun=new T.DirectionalLight(sunset?0xffcd9b:0xfff5d9,2.46)
-sun.position.set(96,86,40);scene.add(sun)
+sun.position.set(96,sunset?68:92,40);scene.add(sun)
 let seed=831+hole*379+season*811
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const mix=(a,b,t)=>a+(b-a)*t,sat=t=>clamp(t,0,1),ease=t=>t*t*(3-2*t)
@@ -209,7 +215,7 @@ function height(u,v){
   const shape=atMap(u,v)
   if(banks&&distance>4){
    const coast=banks(u,v)
-   const weight=(1-ease(sat(coast/7)))*ease(sat((distance-4)/4))*ease(sat((r-7)/8))
+   const weight=(1-ease(sat(coast/12)))*ease(sat((distance-4)/4))*ease(sat((r-7)/8))
    land=mix(land,waterLevel+.066*coast,weight)
   }
   return max(-2.29,shape===2?land-.29:land)
@@ -240,19 +246,19 @@ function texture(width,rows,draw){
 }
 // Equirectangular skies and ground detail from Poly Haven (CC0).
 const loader=new T.TextureLoader()
-const [sky,turfDetail,sandDetail,poses,atlas,stoneSkin]=await Promise.all(
- [sunset?'sunset.webp':'clouds.webp','turf.jpg','sand.jpg','golfer.webp','canopy.webp','rock.jpg'].map(f=>loader.loadAsync('./art/'+f))
+const [sky,turfDetail,sandDetail,atlas,stoneSkin]=await Promise.all(
+ [sunset?'sunset.webp':'clouds.webp','turf.jpg','sand.jpg','canopy.webp','rock.jpg'].map(f=>loader.loadAsync('./art/'+f))
 )
-sky.colorSpace=atlas.colorSpace=poses.colorSpace=T.SRGBColorSpace
+sky.colorSpace=atlas.colorSpace=T.SRGBColorSpace
 sky.wrapS=T.RepeatWrapping
 const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:sky},rotationX:{value:sunset?.565:[.732,.059,.68][hole%3]+season*.132}},
+ side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:sky},breeze:{value:0},rotationX:{value:sunset?.565:[.732,.059,.68][hole%3]+season*.132}},
  vertexShader:`varying vec3 ray;
  void main(){ray=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
- fragmentShader:`varying vec3 ray;uniform sampler2D panorama; uniform float rotationX;
+ fragmentShader:`varying vec3 ray;uniform sampler2D panorama; uniform float rotationX,breeze;
  void main(){
  vec3 dir=normalize(ray);
- vec2 uv=vec2(rotationX+atan(dir.x,-dir.z)*.159155, .509+asin(clamp(dir.y,-1.,1.))*.535);
+ vec2 uv=vec2(rotationX+breeze+atan(dir.x,-dir.z)*.159155, .509+asin(clamp(dir.y,-1.,1.))*.535);
  vec3 s=texture2D(panorama,uv).rgb;
  vec3 skyBlue=mix(vec3(.43,.71,.94),vec3(.016,.255,.72),smoothstep(-.005,.28,dir.y));
  s=mix(s*vec3(1.14,1.48,1.64),skyBlue,${sunset?'.115':'.68'}*(1.-smoothstep(.38,.81,s.r)));
@@ -346,6 +352,20 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     noise+=4.1*sin(u*.48+sin(v*.31)*2)+2.75*sin(v*.89+u*.12)
     if(!inland&&side<width+1.8&&v<pin||inland&&v>0&&side<throat+1.4&&v<firstCut+6)noise-=6
    }
+   // Soften the fringe between the very short tee cut and the first
+   // mowing pass. The visible edge follows the hill rather than a hard seam.
+   if(zone!==2&&zone!==3&&v>0&&v<9){
+    const teeMix=(1-ease(sat((v-2.7)/6.3)))*(1-ease(sat((abs(u)-3.9)/2.2)))
+    r=mix(r,103,teeMix);gc=mix(gc,171,teeMix);b=mix(b,74,teeMix)
+   }
+   if(banks&&zone===0&&v>5){
+    const bank=banks(u,v)
+    if(bank<2.6){
+     const drift=1-ease(sat((bank-.35+wave*.092)/2.15))
+     r=mix(r,99+wave*4,drift);gc=mix(gc,117,drift);b=mix(b,48,drift)
+     noise+=drift*(rand()-.5)*32
+    }
+   }
    if(zone!==2&&zone!==3){
     r+=tone[0];gc+=tone[1];b+=tone[2]
     noise+=2.3*sin((u*.062+v*.046)+season)
@@ -361,82 +381,144 @@ let pos=land.attributes.position
 for(let i=0;i<pos.count;i++)pos.setY(i,height(pos.getX(i),-pos.getZ(i)))
 land.computeVertexNormals()
 // Directional fine grain on fairways, blended down to a soft cut on greens.
+// One repeatable, linear texture carries the grain of the cut, stippling and
+// a soft multi-scale weather field. All three use hardware mip filtering.
 const blades=texture(512,512,(ctx,W,H)=>{
- const img=ctx.createImageData(W,H)
- for(let k=0;k<img.data.length;k+=4){
-  const value=rand()*216+20
-  img.data[k]=value;img.data[k+1]=rand()*255;img.data[k+2]=value;img.data[k+3]=255
+ const img=ctx.createImageData(W,H),pixels=img.data
+ let state=981712
+ function noise(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ for(let i=0;i<pixels.length;i+=4){
+  pixels[i]=noise()*128+64;pixels[i+1]=noise()*255;pixels[i+2]=128;pixels[i+3]=255
+ }
+ for(let i=0;i<48000;i++){
+  const u=noise()*W,v=noise()*H,len=2+Math.floor(noise()*5)
+  const dx=noise()*1.75-.83,dye=(noise()-.5)*193
+  for(let j=0;j<len;j++){
+   const k=(((v+j)&511)*W+((u+dx*j)&511))*4
+   pixels[k]=pixels[k]*.65+45+dye*(.55+.45*j/len)
+  }
+ }
+ // Go from very broad swells to increasingly fine, wind-torn cloud edges.
+ for(const [step,strength] of [[128,65],[64,45],[32,25],[16,16],[8,9],[4,5],[2,3]]){
+  const size=W/step,field=new Float32Array(size*size)
+  for(let k=0;k<field.length;k++)field[k]=(noise()*2-1)*strength
+  for(let y=0;y<H;y++){
+   const row=Math.floor(y/step)*size,next=(row+size)%field.length,t=ease((y%step)/step)
+   for(let j=0;j<size;j++){
+    const k=(j+1)%size,a=mix(field[row+j],field[next+j],t),b=mix(field[row+k],field[next+k],t)
+    for(let i=0,m=4*(y*W+j*step)+2;i<step;i++,m+=4)pixels[m]+=mix(a,b,ease(i/step))
+   }
+  }
  }
  ctx.putImageData(img,0,0)
- for(let k=0;k<32000;k++){
-  const u=rand()*W,v=rand()*H
-  ctx.strokeStyle=rand()>.45?'#ffffff60':'#00000068'
-  ctx.lineWidth=.6+rand()*1.2;ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u+rand()*5-3,v+1+rand()*4);ctx.stroke()
- }
 })
+blades.colorSpace=T.NoColorSpace
 blades.wrapS=blades.wrapT=T.RepeatWrapping;blades.anisotropy=4
 let hinterland
 const lakeClock={value:0}
 const turf=new T.MeshLambertMaterial({map:grass})
 turf.onBeforeCompile=s=>{
- s.uniforms.lakeClock=lakeClock;s.uniforms.woods={value:hinterland};s.uniforms.blades={value:blades};s.uniforms.lawn={value:turfDetail};s.uniforms.beach={value:sandDetail}
- s.fragmentShader='uniform float lakeClock;uniform sampler2D woods;uniform sampler2D blades;uniform sampler2D lawn;uniform sampler2D beach;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- vec2 yard=vMapUv*vec2(${span}.,${depth}.);
- float pond=smoothstep(.015,.16,diffuseColor.b-diffuseColor.g);
- float grains=smoothstep(.036,.25,diffuseColor.r-diffuseColor.g);
- float detail=texture2D(lawn,yard*.17).g;
- float fiber=texture2D(blades,yard*vec2(.228,.245)).r-.5;
- float speck=texture2D(blades,yard*.108).g-.5;
- float greens=smoothstep(16.,19.,length(yard-vec2(${offset}.,${pin+26}.)));
- float variation=texture2D(lawn,yard*.051).g;
- float sandTexture=texture2D(beach,yard*.48).r;
- float turfLight=clamp((detail-.37)*1.15+(variation-.37)*.48+1.02,.64,1.38);
- turfLight=mix(1.,turfLight,.36+.48*greens);
- turfLight*=clamp(1.+(fiber*.64+speck*.28)*(.42+.58*greens),.48,1.5);
- diffuseColor.rgb*=mix(turfLight, .53+sandTexture*.95,grains);
- vec2 edgeDist=min(yard,vec2(${span}.,${depth}.)-yard);
+ Object.assign(s.uniforms,{
+  lakeClock,woods:{value:hinterland},blades:{value:blades},lawn:{value:turfDetail},beach:{value:sandDetail},
+  breeze:{value:new T.Vector2(wind[0],wind[1]).multiplyScalar(.42)}
+ })
+ s.fragmentShader=`uniform float lakeClock;
+ uniform sampler2D woods,blades,lawn,beach;
+ uniform vec2 breeze;
+ `+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ const vec2 extent=vec2(${span}.0,${depth}.0);
+ vec2 yard=vMapUv*extent;
+ vec2 localYard=yard-vec2(${offset}.,26.);
+ float pond=smoothstep(.012,.15,diffuseColor.b-diffuseColor.g);
+ float grains=smoothstep(.036,.20,diffuseColor.r-diffuseColor.g);
+ float outsideGreen=smoothstep(13.,19.,length(localYard-vec2(0.,${pin}.)));
+ float rough=(1.-smoothstep(.21,.36,diffuseColor.g))*outsideGreen;
+ float detail=texture2D(lawn,yard*.168).g-.377;
+ float growth=texture2D(lawn,vec2(yard.x*.041-yard.y*.026,yard.x*.026+yard.y*.041)).r-.431;
+ vec3 cut=texture2D(blades,yard*vec2(.217,.274)).rgb-.5;
+ vec3 grassPatch=texture2D(blades,yard*.013).rgb-.5;
+ float gold=clamp((grassPatch.b*1.8+growth*3.)*(.35+.65*rough),-.5,.5);
+ float grain=cut.r*.83+cut.g*.19+detail*1.36+growth*.75;
+ float turfLight=clamp(.913+grain*(.33+outsideGreen*.54+rough*.24),.38,1.55);
+ vec3 turfColor=diffuseColor.rgb*vec3(1.04+gold*.52,1.-gold*.045,1.-gold*.25)*turfLight;
+ // Fine sand ridges catch the light along the rake direction. Fade as soon
+ // as their spacing is too small for the screen, avoiding distant shimmer.
+ float rake=yard.y*58.+yard.x*19.+1.2*sin(yard.x*2.+grassPatch.b*5.);
+ float ridge=cos(rake)*(1.-smoothstep(.9,3.1,fwidth(rake)));
+ float sand=texture2D(beach,yard*.53).r;
+ float slope=dFdx(sand)-.45*dFdy(sand);
+ float sandLight=clamp(.965+(sand-.51)*1.08+ridge*.069+slope*.58,.6,1.4);
+ diffuseColor.rgb=mix(turfColor,diffuseColor.rgb*vec3(1.,.988,.947)*sandLight,grains);
+ vec2 edgeDist=min(yard,extent-yard);
  float margin=min(${inland?'edgeDist.x':'yard.x'},edgeDist.y);
  float encroach=1.+4.*sin(yard.y*.13)+2.*cos(yard.x*.15);
- vec2 mapUV=.5+(yard-vec2(${offset}.,${pin/2+26}))/1640.;
+ vec2 mapUV=.5+(localYard-vec2(0.,${pin/2}))/1640.;
  vec3 distant=texture2D(woods,mapUV).rgb;
  float aerial=smoothstep(65.,260.,cameraPosition.y);
  float blend=1.-smoothstep(.75,18.+encroach+aerial*12.,margin);
  diffuseColor.rgb=mix(diffuseColor.rgb,distant*.98,blend);
- // Shade the mapped water itself. At a distance this stays deep teal rather
- // than resolving into a pale, rectangular plane beyond the banks.
+ // World-space light follows the same wind as the flag and shot model.
+ vec2 drift=localYard-breeze*lakeClock;
+ float cloud=texture2D(blades,drift*vec2(.0039,.0052)+.21).b;
+ vec3 sunlight=mix(vec3(.88,.929,1.03),vec3(1.12,1.057,.968),smoothstep(.275,.714,cloud));
+ diffuseColor.rgb*=mix(sunlight,vec3(1.),max(blend,aerial));
+ ${inland&&banks?`
+ // A view-dependent reflection of sky and the opposite bank, distorted by
+ // two wave scales. The existing lie texture doubles as the shoreline mask.
  if(pond>.0){
-  float ripple=texture2D(beach,yard*vec2(.018,.14)+lakeClock*.007).r;
-  vec3 pool=mix(vec3(.007,.138,.18),vec3(.095,.29,.34),smoothstep(.40,.66,ripple));
-  pool+=vec3(.24,.29,.33)*smoothstep(.66,.76,ripple);
-  pool+=vec3(.014,.027,.035)*sin(yard.x*.41+yard.y*.36);
+  vec2 toEye=vec2(cameraPosition.x,-cameraPosition.z)-localYard;
+  vec3 sight=normalize(vec3(toEye,cameraPosition.y+.84));
+  float fresnel=pow(clamp(1.-sight.z,0.,1.),3.);
+  vec2 waveUV=localYard-breeze*(lakeClock*.056);
+  float swell=texture2D(blades,waveUV*vec2(.074,.34)).b-.5;
+  float ripple=texture2D(beach,localYard*vec2(.036,.22)+lakeClock*vec2(.002,.013)).r-.51;
+  float wave=ripple*1.48+swell*.58;
+  vec2 front=vMapUv-sight.xy*(1.72+wave*4.)/extent;
+  vec3 bank=texture2D(map,front).rgb;
+  float bankShade=smoothstep(.01,.11,bank.g-bank.b);
+  vec3 reflected=mix(vec3(.18,.40,.56),vec3(.49,.70,.82),fresnel);
+  reflected=mix(reflected,bank*vec3(.55,.78,.73),bankShade*.86);
+  vec3 pool=mix(vec3(.014,.16,.202),reflected,clamp(.2+.56*fresnel+wave*.87,.02,.88));
+  pool+=vec3(.52,.51,.45)*smoothstep(.231,.424,wave)*(.28+fresnel);
+  pool*=mix(.77,1.05,cloud);
   diffuseColor.rgb=mix(diffuseColor.rgb,pool,pond);
- }
+ }` : ''}
  `)
 }
 mesh(land,turf)
-// Open water with frequency-limited ripples, horizon haze and sun glints.
+// Coastal water. Yards from the same coastline as the land mesh determine
+// shallow color and where the moving foam breaks up around projecting rocks.
 const waterMat=new T.ShaderMaterial({
- uniforms:{t:{value:0},golden:{value:sunset?1:0},noiseMap:{value:sandDetail}},
+ uniforms:{t:{value:0},golden:{value:sunset?1:0},noiseMap:{value:sandDetail},swellMap:{value:blades}},
  vertexShader:`varying vec3 world;void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
- fragmentShader:`varying vec3 world; uniform float t,golden;uniform sampler2D noiseMap;
+ fragmentShader:`varying vec3 world; uniform float t,golden;uniform sampler2D noiseMap,swellMap;
  void main(){
  vec3 v=normalize(cameraPosition-world);
- vec2 p=world.xz;
+ vec2 p=vec2(world.x,-world.z);
  float l=length(cameraPosition-world);
- float n=texture2D(noiseMap,p*vec2(.012,.08)+t*.009).r;
- float q=texture2D(noiseMap,p.yx*vec2(.042,.006)-t*.012).r;
- float wave=sin(p.y*2.3+sin(p.x*.76)+q*5.+t)*.11+.88*n+q*.45;
- wave+=sin(p.y*1.1+sin(p.x*.8)+t*.87)*.057;
-
- float seaView=smoothstep(.53,.9,v.y);
- vec3 blue=mix(vec3(.014,.18,.225),vec3(.026,.143,.218),smoothstep(20.,160.,l));
- blue=mix(blue,vec3(.14,.29,.39),pow(1.-v.y,6.));
- blue+=vec3(.07,.17,.19)*(wave-.61);
- blue+=smoothstep(.76,.94,wave)*vec3(.54,.61,.65)*max(0.,1.-l/245.);
- blue=mix(blue,vec3(.34,.525,.65),smoothstep(130.,570.,l)*(1.-seaView));
- float surge=texture2D(noiseMap,world.xz*.006).g;
- blue+=seaView*(vec3(-.032,.032,.052)+vec3(.046,.19,.21)*(surge-.5));
- blue+=golden*vec3(.78,.25,.05)*exp(-18.*abs(v.x+.25))*(wave+.14);
+ float coast=34.+6.*sin(p.y*.045);
+ ${hole===1?'float c=(p.y-78.)/40.;coast-=90.*exp(-c*c*c*c);':''}
+ float shore=max(.0,p.x-coast);
+ float swell=texture2D(swellMap,p*vec2(.031,.023)+vec2(.014,-.005)*t).b-.5;
+ float chop=texture2D(noiseMap,p*vec2(.016,.105)+t*.01).r-.51;
+ float flow=texture2D(swellMap,p*vec2(.016,.081)+vec2(.012,.034)*t).b-.5;
+ float fresnel=pow(clamp(1.-v.y,0.,1.),5.);
+ float crest=sin(p.y*2.21+sin(p.x*.68)+chop*6.+t*1.35);
+ float wave=crest*.056+chop*1.16+flow*.46;
+ vec3 deep=mix(vec3(.007,.106,.186),vec3(.035,.257,.268),1.-smoothstep(4.,47.,shore+swell*13.));
+ vec3 blue=mix(deep,vec3(.173,.353,.494),fresnel);
+ blue+=vec3(.021,.107,.15)*(wave+swell);
+ float lightPath=exp(-12.*abs(v.x+.29+flow*.38));
+ float glint=smoothstep(.172,.295,wave+.07*lightPath)*(1.-smoothstep(47.,225.,l));
+ blue+=mix(vec3(.62,.69,.75),vec3(1.,.58,.23),golden)*glint*(.5+lightPath*1.2);
+ if(shore<18.){
+  float breaker=sin(shore*1.85+swell*8.+1.37*t)+chop*2.2;
+  float foam=smoothstep(.52,1.27,breaker)*(1.-smoothstep(4.8,16.,shore));
+  foam+=.49*(1.-smoothstep(2.7,6.2,shore+swell*4.));
+  blue=mix(blue,vec3(.74,.88,.85),min(.88,foam));
+ }
+ blue=mix(blue,vec3(.37,.55,.66),smoothstep(105.,575.,l)*(1.-smoothstep(.37,.82,v.y)));
+ blue+=golden*vec3(.74,.28,.065)*lightPath*(wave+.31);
  gl_FragColor=vec4(blue,1.);
  #include <colorspace_fragment>
  }`
@@ -590,95 +672,8 @@ if(!inland)scatter(outcrop,530,i=>{
  let v=rand()*(depth-11)-17,u=coastAt(v)+2+rand()*5
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
-// Layered foliage atlas. Each rooted tree faces the camera in azimuth only.
-{
- const C=384,H=512,N=3
- let state=512573099+hole*17+season*43
- const r=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
- const grove=[]
- function plant(u,v,b,k){
-   if(inland&&(hole===8||hole===17)&&v>pin+14&&u>1&&u<37)return
-   if(abs(u)<5&&v>pin ||u>coastAt(v)-2.4||u< -offset+3||v>pin+36||v< -14||surface(u,v)!=='Rough')return
-   const w=b*(k<3?.44+r()*.32:.85+r()*.45)
-   grove.push([u,v,b,k,w])
- }
- // A layered, uneven forest edge. Leave sightlines open to the keeper's house.
- if(inland){
- for(let v=-8;v<pin+30;v+=3.6+(season%4)*.52+r()*2.3){
-  for(const sign of [-1,1])for(const gap of [24,36,49]){
-   const u=axis(v)+sign*(gap+r()*11)
-   plant(u,v+r()*6,8+r()*11,Math.floor(r()*6))
-  }
- }
-}else for(let v=-10;v<pin+30;v+=4+r()*3){
-   for(let j=0;j<3;j++){
-     const u=-24-11*j-r()*11+4*sin(v*.038)
-     if(hole===1&&u> -34&&v>pin-55)continue
-     plant(u,v+r()*7,6+3*j+10*r(),Math.floor(r()*(j>1?3:6)))
-   }
-   if(hole!==1&&v<pin-107&&sin(v*.082)+cos(v*.052)>.78){
-     plant(24+r()*5,v,6+r()*8,Math.floor(r()*6))
-     plant(25+r()*5,v+4,4+r()*5,3+Math.floor(r()*3))
-   }
- }
- for(let i=0;i<14;i++){
-   const u=-25+r()*35
-   plant(u,pin+24+r()*11,5+r()*8,Math.floor(r()*6))
- }
- for(let j=0;j<3;j++){
-   plant(-20-j*3,pin-8+j*4,9+r()*7,j)
-   if(hole!==1)plant(25+j*1.7,pin-37+j*6,4+r()*3,3+j)
- }
- if(!inland&&hole!==1){
-   plant(22,-6,17,4);plant(26,23,12,2)
-   plant(22,pin-127,15,5);plant(25,pin-134,11,1)
- }
- const geo=new T.PlaneGeometry(1,1)
- const mat=new T.MeshBasicMaterial({map:atlas,alphaTest:.32,side:T.DoubleSide})
- const tiles=new T.InstancedBufferAttribute(new Float32Array(grove.length*2),2)
- geo.setAttribute('treeTile',tiles)
- mat.onBeforeCompile=shader=>{
-   shader.fragmentShader='varying float leafLight;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb*=leafLight;')
-   shader.vertexShader='varying float leafLight; attribute vec2 treeTile;\n'+shader.vertexShader
-     .replace('#include <uv_vertex>', '#include <uv_vertex>\n leafLight=.58+.65*uv.y+.37*uv.x;vMapUv=(treeTile+uv*.994+.003)/vec2(3.,2.);')
-     .replace('#include <project_vertex>',`
-       vec4 treeRoot=instanceMatrix[3];
-       vec3 across=normalize(vec3(viewMatrix[0].x,0.,viewMatrix[2].x));
-       vec4 mvPosition=modelViewMatrix*(treeRoot+vec4(across*position.x*instanceMatrix[0].x+vec3(0.,position.y*instanceMatrix[1].y,0.),0.));
-       gl_Position=projectionMatrix*mvPosition;
-       if(distance(cameraPosition.xz,treeRoot.xz)<6.) gl_Position=vec4(2.,2.,2.,1.);
-     `)
- }
- const forest=new T.InstancedMesh(geo,mat,grove.length)
- const mask=document.createElement('canvas')
- mask.width=atlas.image.width;mask.height=atlas.image.height
- const ink=mask.getContext('2d')
- ink.drawImage(atlas.image,0,0);ink.globalCompositeOperation='source-in'
- ink.fillStyle='#10271d';ink.fillRect(0,0,mask.width,mask.height)
- const g=grass.image.getContext('2d')
- g.save();g.scale(grass.image.width/span,grass.image.height/depth)
- for(let i=0;i<grove.length;i++){
-   const [u,v,b,k,w]=grove[i],a=height(u,v)-.02*b
-   forest.setMatrixAt(i,new T.Matrix4().makeScale(w,b,1).setPosition(u,a+b/2,-v))
-   const tint=.87+r()*.45
-   forest.setColorAt(i,new T.Color(tint*(.78+r()*.38),tint,tint*(.8+r()*.42)))
-   tiles.setXY(i,k%3,k<3?1:0)
-   g.save();g.translate(u+offset,v+26)
-   const root=g.createRadialGradient(0,0,0,0,0,w*.5)
-   root.addColorStop(0,'#132518b0');root.addColorStop(1,'#13251800')
-   g.fillStyle=root;g.fillRect(-w*.5,-w*.5,w,w)
-   g.transform(.46,.77,1.08,-.49,0,0);g.globalAlpha=.285
-   g.drawImage(mask,(k%3)*C,k<3?0:H,C,H,-w*.5,-b,w,b)
-   g.restore()
- }
- g.restore();grass.needsUpdate=true
- scene.add(forest)
-}
-
-if(!inland)scatter(new T.ConeGeometry(1,1,4),7500,()=>{
- let v=rand()*(pin+40)-8,u=(rand()<.5?-1:1)*(20+rand()*12)
- return [u,v,height(u,v),.07,.3+rand()*.9,.07,rand()<.5?0xceaf52:0x839132]
-})
+const woods=createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
+const horizon=createHorizon({T,scene,inland,pin,season,hole,sunset,windMph})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
   // The keeper's house sits inland from the light. Everything shares one draw call
@@ -1013,63 +1008,24 @@ function parkLandmarks(){
   geom.setIndex(indices)
   scene.add(new T.Mesh(geom,new T.MeshLambertMaterial({vertexColors:true})))
 
-  // Use the same deciduous alpha cutouts as the edge woods. Transfer their
-  // lightness into burnished copper, maple red and birch gold.
-  const trees=[]
-  function specimen(x,v,h){
-    if(v>pin+35||v<0||abs(x-axis(v))<18||surface(x,v)!=='Rough')return
-    trees.push([x,v,h,Math.floor(r()*3),r()])
-  }
-  const s=left
-  for(let i=0;i<5;i++){
-    specimen(s*(22+r()*4),pin-12-i*5.9,6+r()*8)
-    specimen(-s*(22+r()*4),pin-55-i*7,7+r()*8)
-  }
-  for(let i=0;i<3;i++)specimen(-11-i*4,pin+24+r()*5,9+r()*7)
-  for(let v=54;v<pin-115;v+=39+r()*28){
-    const sign=r()<.5?-1:1
-    specimen(axis(v)+sign*24,v,10+r()*6)
-    specimen(axis(v+6)+sign*28,v+6,7+r()*6)
-  }
-  const plane=new T.PlaneGeometry(1,1)
-  const material=new T.MeshBasicMaterial({map:atlas,side:T.DoubleSide,alphaTest:.4})
-  const variation=new T.InstancedBufferAttribute(new Float32Array(trees.length*2),2)
-  plane.setAttribute('variety',variation)
-  material.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute vec2 variety; varying float warmth;\n'+shader.vertexShader
-    .replace('#include <uv_vertex>', '#include <uv_vertex>\n warmth=variety.y;vMapUv=(vec2(variety.x,0.)+uv*.994+.003)/vec2(3.,2.);')
-    .replace('#include <project_vertex>',`
-      vec4 treeRoot=instanceMatrix[3];
-      vec3 across=normalize(vec3(viewMatrix[0].x,0.,viewMatrix[2].x));
-      vec4 mvPosition=modelViewMatrix*(treeRoot+vec4(across.x*position.x*instanceMatrix[0].x,position.y*instanceMatrix[1].y,across.z*position.x*instanceMatrix[0].x,0.));
-      gl_Position=projectionMatrix*mvPosition;
-      if(distance(cameraPosition.xz,treeRoot.xz)<6.) gl_Position=vec4(2.,2.,2.,1.);
-    `)
-    shader.fragmentShader='varying float warmth;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      vec3 rgb=diffuseColor.rgb;
-      float intensity=dot(rgb,vec3(.25,.65,.1));
-      vec3 pigment=mix(vec3(2.51,.24,.081),vec3(2.95,1.36,.093),warmth);
-      float leaf=smoothstep(.038,.099,intensity);
-      diffuseColor.rgb=mix(rgb*.81,clamp(pigment*intensity,0.,.98),leaf);
-    `)
-  }
-  const row=new T.InstancedMesh(plane,material,trees.length)
-  for(let i=0;i<trees.length;i++){
-    const [x,v,h,k,warmth]=trees[i]
-    row.setMatrixAt(i,new T.Matrix4().makeScale(h*1.09,h,1).setPosition(x,height(x,v)+h*.48,-v))
-    variation.setXY(i,k,warmth)
-    shade(x,v,h*.41,h*.33,.53)
-    shade(x-h*.6,v+h*.31,h*.7,h*.47,.35)
-  }
-  scene.add(row)
   ctx.restore();grass.needsUpdate=true
 }
 
 if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
-const cup=mesh(new T.CylinderGeometry(.064,.064,.02,32),new T.MeshBasicMaterial({color:0x101c19}));cup.position.copy(point(0,pin,.002))
-const rim=mesh(new T.RingGeometry(.063,.069,40),new T.MeshBasicMaterial({color:0xf7eed9}))
-rim.rotation.x=-PI/2;rim.position.copy(point(0,pin,.013))
+// The rim sits flush with the putting surface. Shade the far wall inside
+// the lip, and turn that crescent toward the camera when reading a putt.
+const lining=texture(128,128,g=>{
+ g.fillStyle='#f4eed4';g.fillRect(0,0,128,128)
+ const wall=g.createLinearGradient(0,0,0,47)
+ wall.addColorStop(0,'#24231c');wall.addColorStop(.14,'#493420')
+ wall.addColorStop(.19,'#d7e0d6');wall.addColorStop(.81,'#536365');wall.addColorStop(1,'#13231f')
+ g.fillStyle=wall;g.beginPath();g.arc(64,64,60,0,2*PI);g.fill();g.clip()
+ g.fillStyle='#091413';g.beginPath();g.arc(64,88,63,0,2*PI);g.fill()
+})
+const cup=mesh(new T.CircleGeometry(.066,56).rotateX(-PI/2),new T.MeshBasicMaterial({
+ map:lining,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+}))
+cup.position.copy(point(0,pin,.002))
 const flag=new T.Group();scene.add(flag);flag.position.copy(point(0,pin))
 tube(flag,0xfffefd,new V(),new V(0,2.6,0),.018)
 const pennantShadow=mesh(new T.PlaneGeometry(.038,2.95),new T.MeshBasicMaterial({color:0x17311b,transparent:true,opacity:.52,depthWrite:false}))
@@ -1085,27 +1041,23 @@ silk.computeVertexNormals()
 mesh(silk,new T.MeshLambertMaterial({color:0xff3516,emissive:0x580b00,side:T.DoubleSide}),flag)
 part(flag,sphere,0xfef4cc,0,2.66,0,.048,.048,.048)
 const ball=mesh(sphere,new T.MeshBasicMaterial({color:0xffffff})),shadow=mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x152518,transparent:true,opacity:.55}));shadow.rotation.x=-PI/2
-// The supplied Long Drive swing sheet. Each frame is registered to its planted foot.
-const player={visible:false}
-const stroke=$('swing'), silhouette=$('shade')
-let pose=1
-function swing(a){
- pose=a< -1.34?3:a<-.44?2:a<-.09?0:a<.04?1:a<.26?4:a<.67?5:a<1.44?6:7
-}
-function positionStance(){
- stroke.hidden=silhouette.hidden=!player.visible
+const player=createGolfer(T,scene)
+let pose=0,settled=1
+function swing(a){pose=a}
+function positionStance(clock){
+ player.shadow.visible=player.visible
  if(!player.visible)return
- cam.updateMatrixWorld();const target=new V(x,meshFloor(x,z)+.073,-z).project(cam)
- const width=min(h*.329,w*.551)
- const left=w*(target.x+1)*.5-width*(.941+[.012,0,-.014,.001,.018,-.036,-.015,-.01][pose])
- const top=h*(1-target.y)*.5-width*(1.243+[.007,0,-.023,-.015,-.017,-.016,-.017,-.016][pose])
- const fade=busy?1-sat((distanceTravelled-.05)/.045):1
- for(const el of [stroke,silhouette]){
-  el.style.width=width+'px';el.style.height=width*1.5+'px'
-  el.style.left=left+'px';el.style.top=top+'px'
-  el.style.backgroundPosition=(pose%4)*100/3+'% '+(pose<4?0:100)+'%'
-  el.style.opacity=fade*(el===stroke?1:.45)
+ const dir=replaying?replaying.dir:angle+aim,co=cos(dir),si=sin(dir)
+ const u0=replaying?replaying.x:x,v0=replaying?replaying.z:z
+ // Keep club contact registered in world space on both wide and tall displays.
+ const b=clamp(4.6/cam.aspect,7.35,10.1)
+ const scale=replaying?replaying.scale:b*min(.166,.277*cam.aspect)
+ const base=meshFloor(u0,v0)
+ function elevation(u,v){
+  return (meshFloor(u0+scale*(u*co-v*si),v0-scale*(u*si+v*co))-base)/scale
  }
+ player.rotation.y=-dir;player.position.set(u0,base,-v0);player.scale.setScalar(scale)
+ player.pose(pose,replaying?replaying.swing.club:bag[club][1],clock,elevation,sun.position,.081/scale,replaying?replaying.address:settled)
 }
 let distanceTravelled=0
 // The cup and ball have small, feathered contact shadows.
@@ -1135,15 +1087,50 @@ ball.material.bumpMap=dimples;ball.material.bumpScale=.0018
 ball.geometry=new T.SphereGeometry(1,32,24)
 const boxMarkers=new T.Group();scene.add(boxMarkers)
 for(const s of [-1,1]){
- const m=new T.Group();m.position.copy(point(1.77*s,1.2));boxMarkers.add(m)
+ const m=new T.Group();m.position.copy(point(s>0?1.77:-2.75,1.2));boxMarkers.add(m)
  part(m,sphere,0x123047,0,.079,0,.107,.092,.107)
  tube(m,0xf1d482,new V(0,.071,0),new V(0,.09,0),.109)
  part(m,sphere,0xeff5ed,0,.15,0,.063,.022,.063)
  part(m,new T.PlaneGeometry(.65,.4),shadow.material,-.083,.018,-.031,1,1,1).rotation.x=-PI/2
 }
 
+// Close green camera. A weighted mallet pivots about the grip. Keep the
+// milled face below the ball in projection while reading the putting line.
+const mallet=new T.Group();scene.add(mallet)
+const steel=new T.MeshPhongMaterial({color:0xd6e0e5,shininess:77,specular:0xddefff})
+part(mallet,box,steel,0,.021,-.02,.158,.037,.022)
+part(mallet,box,0x132534,0,.021,.009,.143,.032,.04)
+for(const s of [-1,1])part(mallet,box,0xc6a268,.059*s,.018,.034,.026,.032,.054)
+part(mallet,box,0xfffceb,0,.038,.008,.006,.002,.039)
+tube(mallet,steel,new V(-.057,.03,0),new V(-.065,.071,-.014),.009)
+// Soften the far end of the shaft on longer putts and in landscape.
+const shaftFinish=steel.clone()
+shaftFinish.transparent=true;shaftFinish.depthWrite=false
+shaftFinish.onBeforeCompile=s=>{
+ s.vertexShader='varying float taper;\n'+s.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n taper=1.-smoothstep(.45,.985,uv.y);')
+ s.fragmentShader='varying float taper;\n'+s.fragmentShader.replace('#include <opaque_fragment>',
+  'diffuseColor.a*=taper;\n #include <opaque_fragment>')
+}
+tube(mallet,shaftFinish,new V(-.065,.071,-.014),new V(-.693,1.218,.033),.006,.009)
+part(mallet,new T.PlaneGeometry(.36,.19),shadow.material,-.025,.005,.008,1,1,1).rotation.x=-PI/2
+function putterView(){
+ mallet.visible=putt&&!planning&&!review&&!won&&ball.visible&&distanceTravelled<.13
+ if(!mallet.visible)return
+ const dir=angle+aim
+ const reach=clamp(d*.43,.44,1.3)
+ const load=pose<0?-pose*.134:-pose*.068
+ const clearance=busy?.061:.148
+ const shift=clearance+reach*load
+ const u=x-shift*sin(dir),v=z-shift*cos(dir)
+ mallet.position.set(u,meshFloor(u,v)+reach*load*load*.51,-v)
+ mallet.rotation.set(-load*.73,-dir,0,'YXZ')
+ mallet.scale.setScalar(clamp(d*.3,.87,1.4))
+}
+
 const screen=$('overlay'),ink=screen.getContext('2d')
 let timing=false,planning=false,zoom=0,anchor,spin=0,bag,club,goal,manual=false,planPointer=null,shot=null,pendingDraw=0,review=false,landing,alignment=0
+let lastSwing=null,replaying=null
 const opts=()=>({x,z,putt,wind,grade,spin,height,clubName:bag[club]?.[1]})
 const model=(p=goal,delta=0)=>forecast({...opts(),dir:angle+aim+delta,length:range*p})
 function hazard(f){
@@ -1270,7 +1257,7 @@ function setCamera(){
 }
 function place(u,v,Y=0){
  const floor=meshFloor(u,v)
- const size=putt?.029:.081
+ const size=putt&&!replaying?.029:.081
  ball.position.set(u,floor+size+Y,-v)
  const radius=max(size,cam.position.distanceTo(ball.position)*.0062)
  ball.scale.setScalar(radius)
@@ -1367,8 +1354,8 @@ function flightInk(sx,sy,gap){
 function guideInk(sx,sy,gap){
  const f=model(power||goal,alignment)
  const [a,b]=f.end
- const [ex,ey,ok]=project(a,b,meshFloor(a,b)-height(a,b)+.032)
- const [px,py,pok]=project(0,pin,.018)
+ const [ex,ey,ok]=project(a,b,meshFloor(a,b)-height(a,b)+(putt?.003:.032))
+ const [px,py,pok]=project(0,pin,putt?.003:.018)
  const warning=['Sand','Water','Out'].includes(landing)
  if(planning){
   // One projected route with a single carry marker and a finish reticle.
@@ -1377,7 +1364,7 @@ function guideInk(sx,sy,gap){
   const pointOnLine=t=>{
    const [u,v]=f.at(t)
    const progress=sat(hypot(u-x,v-z)/max(.001,f.total))
-   return project(u,v,mix(start,end,progress)-height(u,v)+.045)
+   return project(u,v,mix(start,end,progress)-height(u,v)+(putt?.003:.045))
   }
   const path=Array.from({length:61},(_,i)=>pointOnLine(i/60))
   const [tx,ty,tok]=path[45]
@@ -1420,7 +1407,8 @@ function guideInk(sx,sy,gap){
  const guide=[],level=meshFloor(x,z)+(putt?.032:.073)
  for(let i=1;i<=54;i++){
   const [u,v]=f.at(limit*i/54)
-  const [a,b,ok]=project(u,v,(putt?.032:level-height(u,v)))
+  if(putt&&hypot(u,v-pin)<.069)break
+  const [a,b,ok]=project(u,v,(putt?.003:level-height(u,v)))
   if(!ok||b<max(98,h*.235)||guide.length&&b>guide.at(-1)[1]+.02)break
   if(hypot(a-sx,b-sy)>gap)guide.push([a,b])
  }
@@ -1456,7 +1444,7 @@ function guideInk(sx,sy,gap){
   ink.save();ink.shadowColor='#01341f8a';ink.shadowBlur=2
   line(guide,fade,putt?1.65:1.75,putt?[2.5,5]:[6,7]);ink.restore()
  }
- if(putt&&ok&&f.total>.4)circle(ex,ey,9,'#aaffef',1.55,.48)
+ if(putt&&ok&&f.total>.4&&hypot(a,b-pin)>.067)circle(ex,ey,9,'#aaffef',1.55,.48)
  if(power){
   const radius=min(99,w*.218,h*.124)
   const arc=(v,col,weight,start=0)=>{
@@ -1469,7 +1457,7 @@ function guideInk(sx,sy,gap){
   pill(sx,sy-radius-26,measure(f.total)+' · '+Math.round(power*100)+'%')
  }
 }
-function draw(){
+function draw(idle=false){
  // Use a deeper near plane for the overview to preserve the depth buffer.
  const chart=planning&&!review,near=chart?max(.08,cam.position.y*.12):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
@@ -1477,6 +1465,10 @@ function draw(){
  ridges.visible=!chart&&cam.position.y<64
  const clock=performance.now()*.001
  waterMat.uniforms.t.value=lakeClock.value=clock
+ skyDome.material.uniforms.breeze.value=clock*.000085*windMph
+ sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
+ woods(clock,cam,chart);horizon(clock,cam,chart)
+ cup.rotation.y=atan2(cam.position.x,cam.position.z+pin)
  if(flag.visible){
   for(let i=0;i<fp.count;i++){
    const a=fp.getX(i)
@@ -1484,9 +1476,21 @@ function draw(){
   }
   fp.needsUpdate=true
  }
- positionStance();boxMarkers.visible=!shots;renderer.render(scene,cam);overlay()
+ positionStance(clock);putterView()
+ boxMarkers.visible=replaying?replaying.tee:!shots||busy&&!review&&shots===1
+ renderer.render(scene,cam)
+ if(!idle)overlay()
+}
+// Repaint wind, flag and idle posture at low cadence. While a finger is
+// down or a shot is in flight, its own animation owns the renderer.
+let lastPlay=performance.now()
+function ambient(){
+ if(!document.hidden&&ready()&&!planning&&!document.querySelector('dialog[open]'))draw(true)
+ const rest=performance.now()-lastPlay
+ setTimeout(()=>requestAnimationFrame(ambient),rest>60000?400:rest>21000?132:69)
 }
 function address(){
+ lastPlay=performance.now();settled=1
  distanceTravelled=0;player.visible=!putt&&!planning;flag.visible=pennantShadow.visible=!putt&&!planning
  flag.scale.setScalar(clamp(d/85,1,2.15))
  setCamera();place(x,z);swing(-power*1.98);draw()
@@ -1546,14 +1550,18 @@ function hit(){
  const quality=1-sat(abs(alignment)*13),clean=quality>.96,flush=clean&&abs(power-goal)<.005
  const swingData={club:bag[club][1],putt,power,lie,quality}
  const penalty=hazard(shot),firstBounce=surface(shot.cx,shot.cz)
- const duration=putt?136:212
+ lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:player.scale.x,swing:swingData,path:shot}
+ $('replay').hidden=!lastSwing
+ const duration=putt?136:Math.round(188+power*90)
  $('guide').textContent=putt?'Rolling…':''
  $('shot').textContent='Shot '+shots
  $('travel').textContent=measure(0)
  $('phase').textContent=putt?'Putt':swingData.club
  feedback()
  audio.swing({...swingData,delay:duration/1000})
- animate(duration,t=>swing(-power*1.98*(1-t*t)),()=>{
+ animate(duration,t=>{
+  settled=1-ease(t);swing(-power*1.98*(1-t*t))
+ },()=>{
   audio.impact(swingData)
   if(putt)audio.roll({lie,putt,ms:shot.ms,power})
   else feedback(flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',swingData.club+' · '+Math.round(power*100)+'%',min(1270,shot.ms*.56))
@@ -1564,7 +1572,9 @@ function hit(){
    $('phase').textContent='In the cup'
   }
   animate(shot.ms,t=>{
-   distanceTravelled=t;swing((.7+power*1.59)*ease(min(1,t*10)))
+   distanceTravelled=t
+   const finish=min(1,t*shot.ms/435)
+   swing((.7+power*1.59)*(1-(1-finish)**2))
    if(caught||splashed)return
    if(!penalty)for(let i=max(last,putt?0:.91);i<=t;i+=.001){
     const [u,v]=shot.at(i)
@@ -1584,14 +1594,14 @@ function hit(){
    }
    last=t
    if(!putt){
-    const blend=ease(sat((t-.09)*3.26)),b=clamp(len*.118,5.1,32)*(1-.60*ease(t))
+    const blend=ease(sat((t-.111)*3.6)),b=clamp(len*.118,5.1,32)*(1-.60*ease(t))
     const cx=X-b*sin(dir),cv=Z-b*cos(dir)
     const look=point(X,Z,Y)
     if(splashed)look.y=inland?waterLevel:-4
     const follow=new V(cx,max(height(cx,cv)+1.35,look.y+b*(.54+.20*sin(PI*t))),-cv)
     cam.position.copy(begin).lerp(follow,blend)
     cam.lookAt(look.add(new V(0,b*.117,0)));cam.quaternion.slerp(q,1-ease(sat(t*14)))
-    player.visible=t<.116
+    player.visible=t<.192&&cam.position.distanceTo(begin)<begin.distanceTo(player.position)*.91
     if(splashed)return
     if(!landed&&t>=.75){
      audio.bounce({lie:firstBounce,power})
@@ -1614,7 +1624,7 @@ function hit(){
    if(penalty){
     if(penalty==='Water'&&!splashed)audio.water()
     shots++;ball.visible=shadow.visible=true;setup()
-    $('guide').textContent=(penalty==='Out'?'Out of bounds':'Water')+' · +1 stroke · Replay'
+    $('guide').textContent=(penalty==='Out'?'Out of bounds':'Water')+' · +1 stroke · Hit again'
    }else{
     x=X;z=Z;setup()
     const label=putt?(shots<=par-2?'Green in regulation':'On the green'):lie
@@ -1627,8 +1637,8 @@ function hit(){
 }
 function ready(){return !timing&&!busy&&!won&&!drag&&!planPointer}
 function reframe(){zoom=0;$('zoom').textContent='Closer'}
-// A two-tap alternative to the same swipe. Only repaint the HUD and stance
-// while timing the stroke so the meter stays smooth on mobile GPUs.
+// A two-tap alternative to the same swipe. Keep the rig and
+// the power arc on exactly the same animation frame.
 function startMeter(){
  feedback();soundOn()
  timing=true;document.body.classList.add('timing')
@@ -1645,7 +1655,7 @@ function startMeter(){
   $('fill').style.width=power*100+'%'
   $('readout').textContent='Power · '+Math.round(power*100)+'%'
   $('power').textContent=measure(model(power).total)
-  swing(-power*1.98);positionStance();overlay()
+  swing(-power*1.98);draw()
   frame=requestAnimationFrame(tick)
  }
  tick(start)
@@ -1697,7 +1707,51 @@ $('bag').onclick=()=>{
  bag.forEach(([yd,name],i)=>select(name,yd+' yd',i===club,()=>{manual=true;clubAt(i);goal=1}))
  $('bagDialog').showModal()
 }
+// Reuse the last launch and club in a separate, read-only camera pass.
+// Never invoke hit(), setup(), or save a position during playback.
+function closeReplay(){
+ cancelAnimationFrame(frame)
+ replaying=null;busy=review=false
+ document.body.classList.remove('replaying','busy')
+ $('view').textContent='Flyover'
+ update()
+}
+$('replay').onclick=()=>{
+ if(!lastSwing||!ready()||planning)return
+ const take=replaying={...lastSwing,address:1}
+ const data=take.swing,S=take.scale,c=cos(take.dir),s=sin(take.dir)
+ const base=meshFloor(take.x,take.z)
+ const local=(u,y,v)=>new V(take.x+S*(c*u-s*v),base+S*y,-take.z+S*(s*u+c*v))
+ busy=review=true;player.visible=true;flag.visible=pennantShadow.visible=false
+ document.body.classList.add('busy','replaying')
+ $('view').textContent='Skip'
+ $('phase').textContent='Swing replay'
+ $('travel').textContent=data.club+' · '+Math.round(data.power*100)+'%'
+ feedback()
+ let audible=false,impacted=false
+ animate(3540,t=>{
+  const across=ease(t),yaw=1.24-1.19*across
+  const radius=max(4.02,2.54/cam.aspect)+.6*across
+  const center=-.72-.16*across
+  const eye=local(center+radius*sin(yaw),1.13+.77*across,radius*cos(yaw))
+  eye.y=max(eye.y,meshFloor(eye.x,-eye.z)+.82)
+  cam.position.copy(eye);cam.lookAt(local(center,1.06,0))
+  const up=ease(sat((t-.04)/.34)),down=sat((t-.4)/.18)
+  take.address=1-ease(sat((t-.35)/.15))
+  if(t>=.50&&!audible&&t<.58){audio.swing({...data,delay:(.58-t)*3.54});audible=true}
+  if(t<.58){
+   swing(-data.power*1.98*up*(1-down*down));place(take.x,take.z)
+  }else{
+   if(!impacted){audio.impact(data);impacted=true}
+   const finish=sat((t-.58)/.31)
+   swing((.7+data.power*1.59)*(1-(1-finish)**2))
+   const [u,v,y]=take.path.at((t-.58)*.37)
+   place(u,v,y)
+  }
+ },closeReplay)
+}
 $('view').onclick=()=>{
+ if(replaying){closeReplay();return}
  if(timing||won||drag||planPointer)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
  function finish(){busy=review=false;$('view').textContent='Flyover';update()}
@@ -1770,6 +1824,7 @@ function interruptContact(){
 window.addEventListener('blur',interruptContact)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptContact()})
 function reset(){
+ lastSwing=null;$('replay').hidden=true
  cancelAnimationFrame(frame);won=busy=review=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true
  $('view').textContent='Flyover';$('result').hidden=true;setup();storeRound()
 }
@@ -1884,3 +1939,4 @@ const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)
 x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
 setup();if(continuing&&saved.complete)finishHole()
 $('load').textContent=''
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(()=>requestAnimationFrame(ambient),305)
