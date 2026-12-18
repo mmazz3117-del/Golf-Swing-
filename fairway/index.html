@@ -79,10 +79,6 @@ dialog *{touch-action:pan-y}dialog::backdrop{background:#031c26a1;backdrop-filte
 dialog form{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
 dialog form button{font-size:20px;width:36px;height:36px}
 dialog a{color:#ffe9b2}dialog p{font-size:13px;line-height:1.5;font-weight:450;color:#e1ece5}dialog small{margin:14px 0 8px}
-.venue{display:flex;align-items:center;justify-content:space-between;border:1px solid #ffffff3d;width:100%;height:85px;padding:14px;text-align:left;border-radius:15px;margin-bottom:10px;background:linear-gradient(90deg,#022e2bee,#03273092),url('./art/clouds.webp') center 45%/cover}
-#triggs{background:linear-gradient(90deg,#21281de8,#422a20a3),url('./art/sunset.webp') center 43%/cover}
-.venue b{display:block;font:italic bold 21px Georgia;margin-bottom:4px}
-.venue span{font-size:11px}.venue em{font-size:12px;background:#fff0c2;color:#1b3226;border-radius:30px;padding:9px 10px;font-style:normal}
 #practice{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 #practice button{flex-direction:column;gap:1px;border-radius:10px;padding:0;height:48px;border:1px solid #fff3}
 #practice button span{font-size:9px;color:#c0d5cc}
@@ -103,6 +99,35 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 .timing #aim{background:#062632;color:#fff;border-color:#99ab98}
 .timing #menu,.timing #view,.timing #bag{opacity:.55;pointer-events:none}
 @media(max-width:370px){#center{min-width:53px}#controls{gap:3px}#guide{font-size:11px}#aim{padding-inline:8px}}
+#courses{width:min(455px,96vw);padding:16px 15px;max-height:min(92dvh,900px);background:linear-gradient(147deg,#113c3d,#082728 63%);scrollbar-width:thin}
+#courses form{margin-bottom:12px}
+#courses form strong,#courseName{font-size:25px}
+#pages{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid #ffffff22;border-radius:24px;background:#001e21ad}
+#pages button{height:37px;border:0;background:transparent;padding:0;white-space:nowrap;font-size:14px;backdrop-filter:none}
+#pages button[aria-pressed=true]{background:#f8dfaa;color:#0d3332}
+#courses small{font-size:11px;color:#efd7a7;letter-spacing:1.4px;margin:16px 2px 6px}
+.venue{border:0;border-radius:0;border-bottom:1px solid #ffffff22;justify-content:flex-start;padding:8px 2px;width:100%;text-align:left;gap:11px;min-height:68px;height:auto;background:transparent;backdrop-filter:none}
+.venue:active{background:#214b40}
+.venue svg{flex:none;width:50px;height:50px;border-radius:11px;background:linear-gradient(135deg,#35543b,#223927);stroke:none}
+.venue b{display:block;font:italic bold 20px Georgia;color:#fffaf0;margin-bottom:4px}
+.venue span{font-size:12px;font-weight:500;color:#d3e3dc}
+.venue em{font-size:13px;font-style:normal;flex:none;color:#ffdfa3;margin-left:auto}
+.venue[aria-current] em{color:#80efca}
+.venue em i{display:block;color:#caded7;text-align:right;font:500 11px system-ui}
+#courses .footnote{font-size:12px;color:#bdd4ce;line-height:1.55;margin-bottom:4px}
+#courses p{font-size:14px}
+#courseStats{margin:4px 0 16px;color:#ffe6ac}
+#scoreBox section{padding:7px 5px;color:#84efd4;font-size:14px}
+#ledger{background:#001e2188;border-radius:10px;padding:0 10px}
+#ledger div{font-size:14px;grid-template-columns:1fr 67px 50px 28px;padding:9px 2px}
+#routing{margin-top:15px;background:#082121;border-radius:14px}
+#routing svg{display:block;width:100%;height:auto;stroke:none}
+#links a{display:inline-block;margin:4px 14px 8px 0}
+#practice button{font-size:15px;height:52px}
+#practice button span{font-size:11px}
+#mycourse summary{font-size:15px}
+#mycourse .actions{padding-top:10px}
+@media(max-width:380px){.venue svg{width:42px;height:46px}.venue b{font-size:18px}.venue span{font-size:11px}.venue{gap:8px}.venue em{font-size:12px}#courses{padding:14px 12px}#pages button{font-size:13px}}
 </style></head>
 <body>
 <canvas></canvas><div id="shade" hidden></div><div id="swing" hidden></div>
@@ -131,24 +156,38 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 </footer>
 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" id="credit" hidden>© OpenStreetMap contributors</a>
 </main>
-<dialog id="courses">
-<form method="dialog"><strong>Play a course</strong><button aria-label="Close">×</button></form>
-<button class="venue" id="ocean"><span><b>Ocean State Links</b>3 holes · Par 12 · Coast</span><em>Play</em></button>
-<button class="venue" id="triggs"><span><b>Triggs Memorial</b>18 holes · Par 72 · Providence</span><em>Play</em></button>
-<details><summary>Triggs map &amp; details</summary>
-<a target="_blank" href="./routing.svg"><img id="courseMap" src="./routing.svg" alt="Map of all 18 holes at Triggs Memorial"></a>
-<p>Blue tees · 6,588 yards along the hole routes. The distance to the pin is a straight line. This independent adaptation uses mapped fairways, greens, sand and water. Scenery, elevation, pin locations, wind and green speeds are simulated.</p>
-<p>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> via Geofabrik. <a href="./triggs.json" download>Course data</a> and <a href="./map.json" download>map data</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank">ODbL 1.0</a>.</p>
-</details>
-<small id="practiceTitle"></small>
-<div id="practice"></div>
-<p>Choose a hole to practice. Your round saves on this device after each shot.</p>
-<details><summary>Scorecard</summary><div id="ledger"></div></details>
-<details><summary>How to play</summary>
-<p>Tap Aim, then drag the ring to choose your finish. The white dot shows the first bounce. Use Closer and the arrows for fine adjustments. Placing a target compensates for wind and break. Tap the club to choose your own.</p>
-<p>Backspin shortens the roll. Topspin extends it. Tap Done to return to your ball. Tap Swing to start the power meter, then Hit! at the white mark. You can also pull down on the course until the arc reaches the mark and sweep straight up. Lift early to cancel. Inside one foot, tap in for a stroke.</p>
-<p>Water or out of bounds adds one penalty stroke. Replay from your last position.</p></details>
-<section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
+<dialog id="courses" aria-label="Golf courses and round">
+<form method="dialog"><strong>Ocean State Links</strong><button aria-label="Close">×</button></form>
+<nav id="pages" aria-label="Course menu">
+ <button id="browse">Courses</button>
+ <button id="myround">My round</button>
+ <button id="practiceTab">Practice</button>
+</nav>
+<div id="choices">
+ <small>Southeastern Massachusetts</small>
+ <div id="mass"></div>
+ <small>Rhode Island &amp; coast</small>
+ <div id="coast"></div>
+ <p class="footnote">Course maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Your rounds save separately on this device.</p>
+</div>
+<div id="mycourse" hidden>
+ <div id="roundHead"><small id="region"></small><strong id="courseName"></strong><p id="courseStats"></p></div>
+ <div id="scoreBox"><section><b>Scorecard</b><b id="tally"></b></section><div id="ledger"></div></div>
+ <div id="practiceBox" hidden><p>Choose a hole to practice. Your round stays saved.</p><div id="practice"></div></div>
+ <div id="mapBox">
+  <div id="routing"></div>
+  <p class="footnote">Front nine in gold · Back nine in mint<br>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Geofabrik · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a></p>
+  <details><summary>Map sources &amp; yardage</summary>
+  <p>This independent adaptation scales mapped hole routes to scorecard distances. The game shows the straight-line distance to the pin. Elevation, wind, scenery, pin positions and green speeds are simulated.</p>
+  <p id="links"></p></details>
+ </div>
+ <details><summary>How to play</summary>
+ <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
+ <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
+ <p>Tap Aim and drag the ring to choose your finish. The white dot marks the first bounce. Use Closer and the arrows to fine-tune your shot. A placed target accounts for wind and break.</p>
+ <p>Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
+ <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
+</div>
 </dialog>
 <dialog id="bagDialog">
 <form method="dialog"><strong>Choose a club</strong><button aria-label="Close">×</button></form>
@@ -156,4 +195,4 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 </dialog>
 <div id="load">Preparing the course…</div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload in Safari.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=5"></script></body></html>
+<script type=module src="./game.js?v=6"></script></body></html>

@@ -8,10 +8,21 @@ const coast=[
 ]
 import {available,forecast,solve} from './flight.js?v=5'
 const params=new URLSearchParams(location.search)
-const inland=params.get('course')==='triggs'
-const venue=inland?'Triggs Memorial':'Ocean State Links'
-const slug=inland?'triggs':'ocean'
-const local=inland?await fetch('./triggs.json').then(r=>r.json()):null
+const catalog=[
+ {id:'segregansett',name:'Segregansett',town:'Dighton / Taunton',count:18,par:72,tint:'#7cad69',season:2},
+ {id:'hazelton',name:'Hazelton',town:'Rehoboth',count:18,par:70,tint:'#eea967',season:3},
+ {id:'parker',name:'John F. Parker',town:'Taunton',count:9,par:35,tint:'#a4cea9',season:4},
+ {id:'swansea',name:'Swansea',town:'Swansea',count:18,par:72,tint:'#90d7c8',season:5},
+ {id:'fall-river',name:'Fall River',town:'Fall River',count:18,par:70,tint:'#e4ba73',season:6},
+ {id:'ledgemont',name:'Ledgemont',town:'Seekonk',count:18,par:71,tint:'#b2c882',season:7},
+ {id:'triggs',name:'Triggs Memorial',town:'Providence',count:18,par:72,tint:'#efb059',season:0},
+ {id:'ocean',name:'Ocean State Links',town:'Original coast',count:3,par:12,tint:'#9bd4da',season:0}
+]
+const selected=catalog.find(entry=>entry.id===params.get('course'))||catalog.at(-1)
+const {id:slug,name:venue,season}=selected
+const inland=slug!=='ocean'
+const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
+const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const course=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
 const key='fairway.v5.'+slug
 let saved={}
@@ -33,10 +44,10 @@ const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<cours
 const hole=isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
 const lastHole=hole===course.length-1
-const sunset=inland?hole>=14:hole===2
-const grade=inland?[.009*cos(hole*3.8),.007*sin(2.3*hole+.5)]:[-.009,.004]
-const windDir=[1.21,-.85,2.39][hole%3]+hole*.36
-const windMph=+(3.2+(hole*1.7)%5).toFixed(1)
+const sunset=inland?hole>=Math.floor(course.length*.78):hole===2
+const grade=inland?[.009*cos(hole*3.8+season),.007*sin(2.3*hole+.5+season)]:[-.009,.004]
+const windDir=[1.21,-.85,2.39][hole%3]+hole*.36+season*.79
+const windMph=+(3.2+(hole*1.7+season*.93)%5).toFixed(1)
 const wind=[sin(windDir)*windMph,cos(windDir)*windMph]
 const coastAt=v=>inland?right:34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/40)**4)):0)
 const offset=inland?Math.ceil(69-Math.min(...layout.line.map(a=>a[0]))):76
@@ -107,7 +118,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- if(dest==='triggs')u.searchParams.set('course','triggs')
+ if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
  if(u.pathname===location.pathname&&u.search===location.search){
   if(location.hash)history.replaceState(null,'',u.href)
@@ -143,13 +154,13 @@ scene.fog=new T.FogExp2(0xd1e2ed,.0021)
 scene.add(new T.HemisphereLight(0xe4f2ff,0xb6a887,1.45))
 const sun=new T.DirectionalLight(sunset?0xffca8a:0xffefcf,2.52)
 sun.position.set(96,86,40);scene.add(sun)
-let seed=831+hole*379
+let seed=831+hole*379+season*811
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const mix=(a,b,t)=>a+(b-a)*t,sat=t=>clamp(t,0,1),ease=t=>t*t*(3-2*t)
 // World coordinates are yards, positive course distance runs along negative Z.
 function height(u,v){
  const r=hypot(u,v-pin),coast=min(coastAt(v)-u,u+66,pin+39-v,v+18)
- const hills=2.1*cos(v*.04)+1.1*sin(.074*v+.06*u)+sat((abs(u-axis(v))-14)/12)*(2+2*sin(v*.08+u*.16))
+ const hills=(2.1+sin(season)*.46)*cos(v*.04+season*.7)+1.1*sin(.074*v+.06*u+season*.5)+sat((abs(u-axis(v))-14)/12)*(2+2*sin(v*.08+u*.16))
  let land=mix(1.4+grade[0]*u+grade[1]*(v-pin),hills,ease(sat((r-17)/20)))
  // Keep a sightline to the green from the main approach landing area.
  if(!inland&&hole===0&&r>21){
@@ -193,7 +204,7 @@ const [sky,turfDetail,sandDetail,poses,atlas,stoneSkin]=await Promise.all(
 sky.colorSpace=atlas.colorSpace=poses.colorSpace=T.SRGBColorSpace
 sky.wrapS=T.RepeatWrapping
 const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:sky},rotationX:{value:sunset?.565:[.732,.059,.68][hole%3]}},
+ side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:sky},rotationX:{value:sunset?.565:[.732,.059,.68][hole%3]+season*.132}},
  vertexShader:`varying vec3 ray;
  void main(){ray=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
  fragmentShader:`varying vec3 ray;uniform sampler2D panorama; uniform float rotationX;
@@ -212,6 +223,8 @@ skyDome.frustumCulled=false;skyDome.renderOrder=-100
 for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
 }
+// Course-specific cuts, from the short river grass to late autumn rough.
+const tone=[[0,0,0],[0,0,0],[-6,7,8],[12,4,-3],[-7,1,9],[2,8,2],[6,2,3],[-9,5,5]][season]
 const grass=texture(Math.round(span*(inland?4:6)),Math.ceil(depth*(inland?4:6)),(g,W,H)=>{
  const im=g.createImageData(W,H)
  let i=0
@@ -234,7 +247,7 @@ const grass=texture(Math.round(span*(inland?4:6)),Math.ceil(depth*(inland?4:6)),
    }else if(green<1){
     r=137;gc=183;b=85;noise+=sin(.93*u+.4*v)*3
    }else if(apron||edge<0&&v<pin-2){
-    const stripe=(Math.floor((v+u*.64)/8+200)%2)+(Math.floor((v-u*.9)/8+200)%2)
+    const stripe=season%3===1?2*(Math.floor(u/6+200)%2):season%3===2?2*(Math.floor((v+.2*u)/8+200)%2):(Math.floor((v+u*.64)/8+200)%2)+(Math.floor((v-u*.9)/8+200)%2)
     noise+=(stripe-1)*16
     r=103;gc=155;b=53
     if(apron){r=71;gc=128;b=47;noise*=.5}
@@ -244,6 +257,7 @@ const grass=texture(Math.round(span*(inland?4:6)),Math.ceil(depth*(inland?4:6)),
    if(u>sides||zone===3) {r=100;gc=94;b=72}
    // Soft cloud patches and the edges of the dunes.
    const light=1-.24*sat((sin(u*.076+v*.109)+.45*sin(v*.183+u*.126)-.43)*1.5)
+   if(zone!==2&&zone!==3){r+=tone[0];gc+=tone[1];b+=tone[2]}
    im.data[i++]=(r+noise)*light;im.data[i++]=(gc+noise)*light;im.data[i++]=(b+noise)*light;im.data[i++]=255
   }
  }
@@ -327,7 +341,7 @@ const ocean=mesh(new T.PlaneGeometry(1550,1550),waterMat);ocean.rotation.x=-PI/2
 // Paint the other holes in quieter colors, in the same orientation as this tee.
 // The active fairway still uses the high resolution terrain and collision mask.
 {
- const data=inland?await fetch('./map.json').then(r=>r.json()):null,route=inland?data.hole[hole]:[[0,0],[0,pin]]
+ const data=overview,route=inland?data.hole[hole]:[[0,0],[0,pin]]
  const [e0,n0]=route[0],de=route.at(-1)[0]-e0,dn=route.at(-1)[1]-n0
  const factor=pin/(de*de+dn*dn)
  const world=(e,n)=>[factor*((e-e0)*dn-(n-n0)*de),factor*((e-e0)*de+(n-n0)*dn)]
@@ -405,7 +419,7 @@ if(!inland)scatter(outcrop,530,i=>{
 // Layered foliage atlas. Each rooted tree faces the camera in azimuth only.
 {
  const C=384,H=512,N=3
- let state=512573099+hole*17
+ let state=512573099+hole*17+season*43
  const r=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
  const grove=[]
  function plant(u,v,b,k){
@@ -416,7 +430,7 @@ if(!inland)scatter(outcrop,530,i=>{
  }
  // A layered, uneven forest edge. Leave sightlines open to the keeper's house.
  if(inland){
- for(let v=-8;v<pin+30;v+=3.6+r()*2.3){
+ for(let v=-8;v<pin+30;v+=3.6+(season%4)*.52+r()*2.3){
   for(const sign of [-1,1])for(const gap of [24,36,49]){
    const u=axis(v)+sign*(gap+r()*11)
    plant(u,v+r()*6,8+r()*11,Math.floor(r()*6))
@@ -648,7 +662,7 @@ function beacon(u,v,scale){
 // Inland course fixtures. One mesh for masonry, joinery, planting and flowers,
 // one instanced mesh for specimen trees. Coordinates are in course yards.
 function parkLandmarks(){
-  let state=50293+hole*22391
+  let state=50293+hole*22391+season*377
   const r=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
   const pavilion=hole===8||hole===17
   const ctx=grass.image.getContext('2d')
@@ -990,6 +1004,18 @@ function recommend(){
   }
  }
  target(a,b)
+ // In the presence of water, suggest a fairway layup with room to roll.
+ if(inland&&d>limit+5&&z<b&&hazard(model())){
+  let safe=false
+  for(let v=b-12;v>z+min(30,limit*.4);v-=5){
+   const u=axis(v)
+   if(surface(u,v)!=='Fairway'||surface(axis(v+6),v+6)!=='Fairway')continue
+   target(u,v)
+   const f=model()
+   if(!hazard(f)&&surface(...f.end)==='Fairway'){safe=true;break}
+  }
+  if(!safe)target(a,b)
+ }
  // A stock shot aims at the flag. Players can read the break and wind,
  // or place a precise assisted target from the aerial camera.
  if(a===0&&b===pin&&d>1/3){
@@ -1172,11 +1198,11 @@ function update(){
  $('bag').setAttribute('aria-label','Club · '+bag[club][1])
  $('guide').textContent=planning?(putt?measure(hypot(f.end[0],pin-f.end[1]))+' from cup · '+(cos(angle)*grade[0]-sin(angle)*grade[1]<0?'Break →':'Break ←')+' · Drag to aim':Math.round(f.carry)+' yd carry · '+measure(hypot(f.end[0],pin-f.end[1]))+' left · Drag to aim'):
  power?'Sweep straight up through the ball':putt?(cos(angle+aim)*grade[0]-sin(angle+aim)*grade[1]<0?'Break →':'Break ←')+' · Tap Swing or swipe down and up':
- 'Swipe down then up · Or tap Swing for the meter'
+ 'Slide sideways to aim · Lift, then swipe down & up'
  if(!planning&&!power&&d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
  if(!planning&&!power&&shots===0&&hole===1&&!inland)$('guide').textContent='Carry the cove · Pull to the mark and sweep up'
  if(!power&&['Water','Out','Sand'].includes(landing))$('guide').textContent=({Water:'Water hazard',Out:'Out of bounds',Sand:'In the sand'})[landing]+' · Adjust your aim'
- if(drag||planPointer){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won)address()})}
+ if(drag||planPointer){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
  else address()
 }
 function beep(f){
@@ -1334,59 +1360,152 @@ function dragTarget(e){
  if(hypot(u-x,v-z)<.05)return
  target(u,v);update()
 }
+// A contact has one job until it ends. Slight vertical travel while panning
+// must never start a backswing or let a returning thumb fire a shot.
 canvas.onpointerdown=e=>{
- if(!ready()||!e.isPrimary)return
+ if(!ready()||!e.isPrimary||e.button>0)return
  soundOn()
  canvas.setPointerCapture(e.pointerId)
  if(planning){planPointer=e.pointerId;dragTarget(e);return}
- drag={id:e.pointerId,X:e.clientX,Y:e.clientY,a:aim,pull:0,start:e.clientX}
+ drag={id:e.pointerId,X:e.clientX,Y:e.clientY,a:aim,pull:0,mode:'pending'}
 }
 canvas.onpointermove=e=>{
  if(planPointer===e.pointerId){dragTarget(e);return}
  if(!drag||drag.id!==e.pointerId)return
- const dy=e.clientY-drag.Y
- if(drag.pull<8){
-  aim=clamp(drag.a+(e.clientX-drag.X)/w*(putt?.42:1.12),-1.49,1.49)
-  drag.start=e.clientX
+ const dx=e.clientX-drag.X,dy=e.clientY-drag.Y
+ if(drag.mode==='pending'){
+  if(abs(dx)>=7&&abs(dx)*1.5>=abs(dy))drag.mode='aim'
+  else if(dy>=12&&dy>abs(dx)*1.5)drag.mode='swing'
+  else if(dy<=-10)drag.mode='aim'
+  else return
+ }
+ if(drag.mode==='aim'){
+  const turn=Math.sign(dx)*max(0,abs(dx)-5)
+  aim=clamp(drag.a+turn/w*(putt?.42:1.12),-1.49,1.49)
+  update()
+  $('guide').textContent='Aiming · Lift to set your line'
+  return
  }
  drag.pull=max(dy,drag.pull)
- const raw=clamp(drag.pull/min(h*.155,138),0,1)
+ // Give delicate chips and short putts enough travel above the gesture threshold.
+ const full=min(h*.155,138),mark=max(22,goal*full)
+ const raw=clamp(drag.pull<=mark?goal*drag.pull/mark:goal+(1-goal)*(drag.pull-mark)/max(1,full-mark),0,1)
  power=abs(raw-goal)<(putt?.014:.021)?goal:raw
- const diff=e.clientX-drag.start
- alignment=Math.sign(diff)*min(.16,max(0,abs(diff)-9)/w*(putt?.31:.86))
+ alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))
  update()
- if(drag.pull>=3&&drag.pull-dy>max(15,drag.pull*.42)){drag=null;address();hit()}
+ if(drag.pull-dy>max(15,drag.pull*.42)){drag=null;address();hit()}
 }
 function release(e){
  if(planPointer===e.pointerId){planPointer=null;update()}
- if(drag&&drag.id===e.pointerId){drag=null;power=alignment=0;update()}
+ if(drag&&drag.id===e.pointerId){
+  if(e.type==='pointercancel')aim=drag.a
+  drag=null;power=alignment=0;update()
+ }
 }
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
+function interruptContact(){
+ if(drag)release({pointerId:drag.id,type:'pointercancel'})
+ if(planPointer!==null)release({pointerId:planPointer,type:'pointercancel'})
+}
+window.addEventListener('blur',interruptContact)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptContact()})
 function reset(){
  cancelAnimationFrame(frame);won=busy=review=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true
  $('view').textContent='Flyover';$('result').hidden=true;setup();storeRound()
 }
 $('reset').onclick=()=>{if(!busy){$('courses').close();reset()}}
+const routesById={
+'parker':'M52,91 46,63 47,55M40,61 50,34 57,26M62,19 36,35 33,38M24,40 43,22 55,16 62,14M64,9 74,36 76,41M71,43 64,29M64,21 53,47 50,52M53,54 63,75 75,76M76,80 55,89',
+'segregansett':'M53,76 52,61 52,57M43,54 53,49 53,39 52,37M47,31 55,33M57,31 46,26 41,23M39,22 44,10 46,9M50,10 43,18M41,19 55,28 61,29 62,28M60,35 63,48 65,54M63,54 59,40 58,36M55,36 59,48 60,52M54,56 57,67 58,70M58,74 53,84 49,87M50,85 51,77M49,76 47,86 39,90 38,91M35,91 44,82 46,78M43,81 44,66 43,62M45,63 45,56M48,53 49,64 50,71 50,74',
+'hazelton':'M35,49 38,31 39,28M37,28 45,13 47,10M50,9 46,27 42,33 41,35M43,37 38,46M39,49 48,34 49,30M55,28 64,30M65,32 61,49 62,56 63,59M60,57 54,39 54,34M51,33 45,47 40,52M40,59 57,65 60,67M59,69 49,85 46,91M43,91 46,79 54,70M56,69 45,65M44,69 42,86 41,90M38,90 40,73 41,68M38,69 37,58M40,58 56,61 61,64M63,63 51,55 41,55',
+'swansea':'M64,35 53,33 46,30M45,24 57,25 68,28 74,27M76,23 62,21 52,18M44,16 55,12M55,10 43,13 37,9M35,13 38,19M38,25 31,37 28,44M28,50 35,40 40,32 41,27M44,33 54,40 66,40M63,49 51,50 44,50M43,55 40,64M38,69 37,81 38,90M35,89 34,74 38,61 40,54M36,54 32,62 31,70M31,74 30,86M31,91 24,84 28,74M28,68 30,54 38,44M41,39 53,45 65,44',
+'fall-river':'M42,90 51,71 52,62M55,65 59,48 62,35 65,31M54,24 57,11M60,9 63,24 70,26M69,29 65,45 63,52M62,54 59,63M62,77 68,59 69,53M72,53 69,71 67,76M60,66 48,85 44,91M38,90 32,73 30,64 30,59M28,59 39,50 43,45M44,46 45,54M48,54 48,33 51,27M56,32 52,49 51,54M49,56 36,57M32,56 36,74 38,78M38,74 42,61 52,58M50,63 42,80 41,86',
+'ledgemont':'M64,51 66,69 72,79 75,83M77,91 57,86 52,86M50,88 29,81 24,76M21,79 16,63M14,58 28,44 34,40M41,45 50,58M55,66 38,56 24,54M20,56 40,64 50,68 54,69M56,79 60,63 56,52M66,50 75,71 78,77M80,71 85,50 85,33 85,28M86,25 72,24M72,27 80,47 79,55M76,58 72,38 70,29M68,24 66,10M63,9 60,31 62,41M54,56 45,38 35,31M34,26 53,37 57,45',
+'triggs':'M35,86 31,63 29,50M33,50 24,30 12,19M10,14 37,13 51,9M48,14 33,22 31,23M24,20 25,22 36,37 37,48M42,49 44,26 52,15 63,11M68,10 57,23M55,21 47,44 47,52M40,49 42,73 43,86M55,91 59,65 62,52 63,44M67,43 74,21 76,13M80,15 79,33M79,37 68,56 67,68 67,69 65,76M68,81 79,88M79,80 78,63 85,47 87,38M90,34 86,13 79,9M70,12 58,34 53,47M55,50 49,71 50,85',
+}
+function miniMap(entry){
+ const path=routesById[entry.id]
+ return '<svg viewBox="0 0 100 100" aria-hidden="true">'+(path?'<path d="'+path+'" stroke="'+entry.tint+'" stroke-width="5" fill="none"/><path d="'+path+'" stroke="#fff5ce" stroke-opacity=".6" stroke-width="1" fill="none"/>':'<rect width="100" height="100" fill="#287388"/><path d="M0 0H74Q34 38 57 59T26 100H0Z" fill="#a4bf6a"/><path d="M30 77V21L52 31 30 36" fill="#ffcf7c" stroke="#fff5ce" stroke-width="4"/>')+'</svg>'
+}
+// Each list entry has a thumbnail of its own routes. The round view draws
+// the full course from the same coordinates as the terrain backdrop.
+function routingGraphic(data,active){
+ const points=data.hole.flat(),xs=points.map(t=>t[0]),ys=points.map(t=>t[1])
+ const x0=min(...xs),x1=max(...xs),y0=min(...ys),y1=max(...ys)
+ const scale=548/max(x1-x0,y1-y0)
+ function xy([a,b]){return [Math.round(320+(a-(x1+x0)/2)*scale),Math.round(320-(b-(y1+y0)/2)*scale)]}
+ const path=pts=>'M'+pts.map(p=>xy(p).join(',')).join(' ')
+ let out='<svg viewBox="0 0 640 640" role="img" aria-label="Course map with numbered tees">'
+ for(const [type,color] of [['base','#214e3b'],['rough','#365d38'],['wood','#143427'],['fairway','#79a554'],['water_hazard','#448ca6'],['lateral_water_hazard','#448ca6'],['bunker','#ffd89a'],['green','#b3d675']]){
+  for(const pts of data[type]||[])out+='<path fill="'+color+'" d="'+path(pts)+'Z"/>'
+ }
+ const labels=data.hole.map((pts,i)=>{
+  const [a,b]=xy(pts[0]),color=i<9?'#ffdb8b':'#8df5e3'
+  out+='<path fill="none" stroke="'+(i===active?'#fff':color)+'" stroke-width="'+(i===active?4:2.2)+'" stroke-dasharray="7 5" d="'+path(pts)+'"/>'
+  return {a,b,color}
+ })
+ for(let k=0;k<14;k++)labels.forEach((p,i)=>{
+  for(const q of labels.slice(i+1)){
+   const a=p.a-q.a||.01,b=p.b-q.b,l=hypot(a,b)
+   if(l>=39)continue
+   const f=(39-l)/l*.5;p.a+=a*f;q.a-=a*f;p.b+=b*f;q.b-=b*f
+  }
+ })
+ labels.forEach(({a,b,color},i)=>{
+  out+='<g transform="translate('+a+','+b+')"><circle r="18" stroke="'+(i===active?'white':'#092820')+'" stroke-width="'+(i===active?5:2)+'" fill="'+color+'"/><text fill="#072f28" y="7" text-anchor="middle" font-size="20" font-weight="800">'+(i+1)+'</text></g>'
+ })
+ return out+'</svg>'
+}
+function bookPage(id){
+ for(const tab of ['browse','myround','practiceTab'])$(tab).setAttribute('aria-pressed',String(tab===id))
+ $('choices').hidden=id!=='browse'
+ $('mycourse').hidden=id==='browse'
+ $('scoreBox').hidden=id!=='myround'
+ $('practiceBox').hidden=id!=='practiceTab'
+ $('courses').scrollTop=0
+ if(inland&&id!=='browse'&&!$('routing').firstChild)$('routing').innerHTML=routingGraphic(overview,hole)
+}
+for(const id of ['browse','myround','practiceTab'])$(id).onclick=()=>bookPage(id)
 $('menu').onclick=()=>{
  if(timing||busy||drag||planPointer)return
- for(const id of ['triggs','ocean']){
-  let data={},best=0
-  data=loadRound('fairway.v5.'+id)
+ $('mass').replaceChildren();$('coast').replaceChildren()
+ for(const entry of catalog){
+  const id=entry.id,data=loadRound('fairway.v5.'+id)
+  let best=0
   try{best=Number(localStorage.getItem('fairway.v5.'+id+'.best'))}catch{}
   const progress=data.scores?.length||data.shots
-  $(id).querySelector('em').textContent=(best?'Best '+best+' · ':'')+(slug===id&&!isPractice?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play')
-  $(id).onclick=()=>{if(slug===id&&!isPractice)$('courses').close();else nav(id)}
+  const current=id===slug&&!isPractice
+  const b=document.createElement('button');b.className='venue';b.id=id
+  if(current)b.setAttribute('aria-current','true')
+  const action=current?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play'
+  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+'</b>'+entry.town+' · '+entry.count+' holes · Par '+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
+  b.onclick=()=>current?$('courses').close():nav(id)
+  $(entry.season?'mass':'coast').append(b)
  }
- $('practice').innerHTML=''
+ $('practice').replaceChildren()
  course.forEach((o,i)=>{
   const b=document.createElement('button')
   b.innerHTML='<b>'+pad(i+1)+'</b><span>'+ (o.yards||o.pin)+' yd</span>'
   b.onclick=()=>nav(slug,i+1);$('practice').append(b)
  })
- $('ledger').innerHTML=course.map((o,i)=>'<div><span>'+o.title+'</span><span>Par '+o.par+'</span><b>'+(scores[i]||(i===hole&&!isPractice?shots+'*':'—'))+'</b></div>').join('')
- $('ledger').parentElement.hidden=isPractice
- $('practiceTitle').textContent='Practice · '+venue
+ const card=isPractice?loadRound(key):{scores,shots,complete:won}
+ const history=Array.isArray(card.scores)?card.scores.slice():[]
+ const played=history.length
+ if(card.complete)history.push(card.shots)
+ const over=history.reduce((sum,j,i)=>sum+j-course[i].par,0)
+ $('ledger').innerHTML=course.map((o,i)=>'<div><span>'+o.title+'</span><span>'+(o.yards||o.pin)+' yd</span><span>Par '+o.par+'</span><b>'+(history[i]||(i===played&&card.shots?card.shots+'*':'—'))+'</b></div>').join('')
+ $('tally').textContent=history.length?'Thru '+history.length+' · '+relative(over):'Even'
+ $('region').textContent=selected.town+(inland?season?' · Massachusetts':' · Rhode Island':'')
+ $('courseName').textContent=local?.course||venue
+ $('courseStats').textContent=(inland?(local.tee||'Blue')+' tees · ':'')+course.reduce((n,o)=>n+(o.yards||o.pin),0).toLocaleString('en-US')+' yd · Par '+parSum
+ $('mapBox').hidden=!inland
+ if(inland){
+  const src=local.scorecard||'https://triggs.us/the-course/'
+  $('links').innerHTML='<a target="_blank" rel="noopener" href="'+src+'">Scorecard source</a><a download href="./'+slug+'.json">Course data</a>'+(slug==='triggs'?'<a href="./map.json" download>Map data</a><a target="_blank" href="./routing.svg">Full map</a>':'')
+  $('mapBox').querySelector('p').firstChild.textContent=course.length===9?'Nine holes · Tees in gold':'Front nine in gold · Back nine in mint'
+ }
  $('restart').textContent='Start new round'
+ bookPage('browse')
  $('courses').showModal()
 }
 $('restart').onclick=()=>{
