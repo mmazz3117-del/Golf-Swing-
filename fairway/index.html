@@ -45,19 +45,115 @@ header{text-shadow:0 1px 5px #00182e88}
 @media(max-width:390px){#crest{display:none}#stats{font-size:11px}button{gap:4px;padding:8px}#guide{font-size:12px}small{font-size:9px}.row{gap:5px}}
 @media(max-width:355px){#view:before{display:none}#stats,#dist{font-size:10px}#club{font-size:15px}#guide{font-size:11px}#view svg{display:none}small{letter-spacing:1px}}
 @media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-left)) 9px}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#result{padding:10px}#card{margin:3px}#result button{margin-top:4px}#crest{display:none}#power,#club{font-size:17px}}
+[hidden]{display:none!important}
+#overlay{pointer-events:none}
+#stats{font-size:11px}#dist{font-size:12px}
+#wind{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:22px;background:#062533bd;font-size:12px}
+#windArrow{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffdf93;color:#102933;font-size:20px;line-height:1}
+#menu{background:#052a37c7}
+#aim{font-size:15px;font-weight:750;color:#062d30;background:linear-gradient(#fff0be,#ffd689);border-color:#f9e7b6;min-width:78px;box-shadow:0 4px 16px #02201a40}
+#bag{display:block;border:0;padding:0;background:transparent;text-align:left;height:auto;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:62px;text-shadow:0 1px 4px #001a14}
+#bag:not(:disabled) #club:after{content:'⌄';font-size:14px;margin-left:5px;color:#ffdf93}
+#power{font-weight:660}
+#center{padding:7px 10px}
+#tools,#planTools{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#tools{margin-top:12px}
+#planTools{display:none}
+.planning #planTools{display:flex}
+.planning main{background:linear-gradient(#03252ddd,transparent 25%,transparent 59%,#041a1df2 100%)}
+.planning #aim{background:#6cf5d6}
+#planTools button{height:36px;font-size:12px;padding:5px 11px;background:#05282de3}
+#planTools #left,#planTools #right{width:38px;font-size:18px}
+#guide{font-size:12px;margin:2px 0 6px}
+#tools button{font-size:12px;height:38px}
+#credit{color:white;text-shadow:1px 1px 3px #132c17;font-size:10px;position:absolute;right:12px;bottom:max(4px,calc(env(safe-area-inset-bottom) - 22px));pointer-events:auto}
+footer{padding-bottom:5px}
+#card,#ledger{max-height:min(32dvh,230px);overflow-y:auto;touch-action:pan-y;pointer-events:auto}
+#ledger div{display:grid;grid-template-columns:1fr 65px 30px;border-bottom:1px solid #fff2;font-size:13px;padding:6px 4px}
+#ledger b{text-align:right}
+#result{pointer-events:auto;z-index:8}
+#result:not([hidden])~footer{visibility:hidden}
+#result button{width:100%}
+dialog{color:white;background:#09282a;border:1px solid #fff3;border-radius:23px;padding:20px;width:min(440px,93vw);max-height:88dvh;overflow:auto;box-shadow:0 20px 50px #0005;touch-action:pan-y;overscroll-behavior:contain}
+dialog *{touch-action:pan-y}dialog::backdrop{background:#031c26a1;backdrop-filter:blur(5px)}
+dialog form{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+dialog form button{font-size:20px;width:36px;height:36px}
+dialog a{color:#ffe9b2}dialog p{font-size:13px;line-height:1.5;font-weight:450;color:#e1ece5}dialog small{margin:14px 0 8px}
+.venue{display:flex;align-items:center;justify-content:space-between;border:1px solid #ffffff3d;width:100%;height:85px;padding:14px;text-align:left;border-radius:15px;margin-bottom:10px;background:linear-gradient(90deg,#022e2bee,#03273092),url('./art/clouds.webp') center 45%/cover}
+#triggs{background:linear-gradient(90deg,#21281de8,#422a20a3),url('./art/sunset.webp') center 43%/cover}
+.venue b{display:block;font:italic bold 21px Georgia;margin-bottom:4px}
+.venue span{font-size:11px}.venue em{font-size:12px;background:#fff0c2;color:#1b3226;border-radius:30px;padding:9px 10px;font-style:normal}
+#practice{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#practice button{flex-direction:column;gap:1px;border-radius:10px;padding:0;height:48px;border:1px solid #fff3}
+#practice button span{font-size:9px;color:#c0d5cc}
+#clubs button{width:100%;justify-content:space-between;height:42px;margin-bottom:4px;border:1px solid #ffffff12;border-radius:10px}
+#clubs button.active{background:#72e5c3;color:#123738}
+#clubs span{font-size:12px}
+#reset{width:auto}.actions button{font-size:12px}
+#courseMap{display:block;width:100%;margin-top:12px;border-radius:12px}
+summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
+.busy #aim,.busy #center,.busy #menu,.busy #bag{pointer-events:none;opacity:.5}
+@media(max-width:390px){#stats,#dist{font-size:10px}#aim{min-width:62px;font-size:14px}#center{padding:5px 8px}#power,#club{font-size:16px}#planTools button{font-size:11px}#guide{font-size:11px}#readout{letter-spacing:.5px}#controls{gap:5px}#bag{min-width:44px}.venue b{font-size:17px}#practice{grid-template-columns:repeat(4,1fr)}}
+@media(max-height:530px){#tools{position:absolute;top:14px;right:8px;margin:0}#tools button{display:none}#wind{font-size:10px;padding:4px}#windArrow{height:18px;width:18px;font-size:14px}header{width:calc(100% - 180px)}#credit{right:2px;font-size:8px}#planTools{position:absolute;top:24%;right:12px;flex-direction:column;gap:4px}#planTools button{height:32px}#guide{margin:0}footer{padding:0;width:75%}#result{max-height:92dvh;overflow:auto;touch-action:pan-y}#result button{height:32px}#card{margin:0}#bar{margin-top:9px}}
+@media(max-width:460px){header strong{font-size:23px;white-space:nowrap}header .row{gap:6px}header button{padding:8px 10px;font-size:12px}#crest{width:24px}}
+@media(max-width:360px){header strong{font-size:20px}header button{padding:6px 8px;font-size:11px}#planTools button{padding:5px 7px}.venue{padding:10px}.venue em{font-size:11px}}
+#club,#readout{white-space:nowrap}
+#center{min-width:62px;height:40px;font-size:13px;background:#0d3937dc}
+.timing #center{background:#77f5db;border-color:#9bf9e2;color:#073132;font-weight:800}
+.timing #aim{background:#062632;color:#fff;border-color:#99ab98}
+.timing #menu,.timing #view,.timing #bag{opacity:.55;pointer-events:none}
+@media(max-width:370px){#center{min-width:53px}#controls{gap:3px}#guide{font-size:11px}#aim{padding-inline:8px}}
 </style></head>
 <body>
 <canvas></canvas><div id="shade" hidden></div><div id="swing" hidden></div>
-<main>
+<canvas id="overlay"></canvas><main>
 <header><section>
 <div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
 <div><small>Ocean State Links</small><strong>Beacon Point</strong></div></div>
-<div class="row"><button id="view">Flyover</button><button aria-label="Restart hole" id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.4 8.4 0 1 1 2 7"/></svg></button></div>
-</section><section id="stats"><span>01 / 03 · Par 4</span><span id="dist"></span><span id="shot"></span></section></header>
-<div hidden id="result"><small></small><strong id="score"></strong><div id="card"></div><div id="total"></div><button id="again">Play again</button></div>
-<footer><div id="guide"></div><section><div class="row"><div><div id="lie"></div><span id="club"></span></div><button id="center">Re-aim</button></div>
-<div style="text-align:right"><div id="readout"></div><span id="power"></span></div></section><div id="bar"><div id="fill"></div><div id="mark"></div></div></footer>
+<div class="row"><button id="menu">Courses</button><button id="view">Flyover</button></div>
+</section><section id="stats"><span></span><span id="dist"></span><span id="shot"></span></section>
+<div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div></div>
+</header>
+<div hidden id="result"><small></small><strong id="score"></strong><div id="card"></div><div id="total"></div><button id="again">Next</button></div>
+<footer>
+<div id="planTools">
+ <button id="zoom">Closer</button><button id="spin">Roll · Normal</button>
+ <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
+</div>
+<div id="guide"></div>
+<section id="controls">
+<button id="bag"><span id="lie"></span><span id="club"></span></button>
+<button id="center">Reset</button>
+<div style="text-align:right"><div id="readout"></div><span id="power"></span></div>
+<button id="aim">Aim</button>
+</section>
+<div id="bar"><div id="fill"></div><div id="mark"></div></div>
+</footer>
+<a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" id="credit" hidden>© OpenStreetMap contributors</a>
 </main>
+<dialog id="courses">
+<form method="dialog"><strong>Play a course</strong><button aria-label="Close">×</button></form>
+<button class="venue" id="ocean"><span><b>Ocean State Links</b>3 holes · Par 12 · Coast</span><em>Play</em></button>
+<button class="venue" id="triggs"><span><b>Triggs Memorial</b>18 holes · Par 72 · Providence</span><em>Play</em></button>
+<details><summary>Triggs map &amp; details</summary>
+<a target="_blank" href="./routing.svg"><img id="courseMap" src="./routing.svg" alt="Map of all 18 holes at Triggs Memorial"></a>
+<p>Blue tees · 6,588 yards along the hole routes. The distance to the pin is a straight line. This independent adaptation uses mapped fairways, greens, sand and water. Scenery, elevation, pin locations, wind and green speeds are simulated.</p>
+<p>© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> via Geofabrik. <a href="./triggs.json" download>Course data</a> and <a href="./map.json" download>map data</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank">ODbL 1.0</a>.</p>
+</details>
+<small id="practiceTitle"></small>
+<div id="practice"></div>
+<p>Choose a hole to practice. Your round saves on this device after each shot.</p>
+<details><summary>Scorecard</summary><div id="ledger"></div></details>
+<details><summary>How to play</summary>
+<p>Tap Aim, then drag the ring to choose your finish. The white dot shows the first bounce. Use Closer and the arrows for fine adjustments. Placing a target compensates for wind and break. Tap the club to choose your own.</p>
+<p>Backspin shortens the roll. Topspin extends it. Tap Done to return to your ball. Tap Swing to start the power meter, then Hit! at the white mark. You can also pull down on the course until the arc reaches the mark and sweep straight up. Lift early to cancel. Inside one foot, tap in for a stroke.</p>
+<p>Water or out of bounds adds one penalty stroke. Replay from your last position.</p></details>
+<section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
+</dialog>
+<dialog id="bagDialog">
+<form method="dialog"><strong>Choose a club</strong><button aria-label="Close">×</button></form>
+<p>Full swing from this lie, before wind and spin.</p><div id="clubs"></div>
+</dialog>
 <div id="load">Preparing the course…</div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload in Safari.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=4"></script></body></html>
+<script type=module src="./game.js?v=5"></script></body></html>
