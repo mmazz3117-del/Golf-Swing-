@@ -1,13 +1,37 @@
 import * as T from './three.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 const {sin,cos,hypot,atan2,min,max,abs,PI}=Math, clamp=(n,a,b)=>max(a,min(b,n))
-const pin=382
+const course=[
+ {title:'Beacon Point',par:4,pin:382,bunkers:[[-16,365,7,9],[17,388,6,10],[15,237,8,16]]},
+ {title:'Gull Cove',par:3,pin:154,bunkers:[[-14,140,8,7],[17,162,7,10]]},
+ {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
+]
+const historyScores=location.hash.slice(1).split(',').map(Number)
+const scores=historyScores.length<course.length&&historyScores.every(n=>Number.isInteger(n)&&n>0&&n<1000)?historyScores:[]
+const hole=scores.length,{pin,par,title,bunkers}=course[hole],depth=pin+74
+const coastAt=v=>34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/40)**4)):0)
+const label='0'+(hole+1)+' / 03 · Par '+par
+document.querySelector('header strong').textContent=title
+document.querySelector('#stats span').textContent=label
+document.querySelector('#result small').textContent=title+' · Par '+par
+function finishHole(){
+ const card=scores.concat(shots),diff=shots-par
+ const sum=card.reduce((a,b)=>a+b,0),over=sum-course.slice(0,card.length).reduce((n,v)=>n+v.par,0)
+ const relative=n=>n===0?'E':n>0?'+'+n:String(n)
+ $('result').hidden=false
+ $('score').textContent=shots===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+ $('total').textContent=sum+' strokes · '+relative(over)
+ $('card').innerHTML=course.map((v,i)=>'<div><span>'+v.title+'</span><span>Par '+v.par+'</span><b>'+(card[i]||'—')+'</b></div>').join('')
+ $('again').textContent=hole===2?'New round':'Next · '+course[hole+1].title
+ $('again').onclick=()=>{location.hash=hole===2?'':card.join(',');location.reload()}
+ $('guide').textContent=hole===2?'Round complete · Par 12':title+' complete'
+}
 let w,h,H,F,back,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame,ac
 function surface(X,Z){
- if(X>34+6*sin(Z*.045)||X< -66||Z>421||Z< -18)return 'Water'
+ if(X>coastAt(Z)||X< -66||Z>pin+39||Z< -18)return 'Water'
  if(hypot(X/16,(Z-pin)/17)<1)return 'Green'
- if(((X+16)/7)**2+((Z-365)/9)**2<1||((X-17)/6)**2+((Z-388)/10)**2<1||((X-15)/8)**2+((Z-237)/16)**2<1)return 'Sand'
- return abs(X+6*sin(Z/43))<16+3*cos(Z/26)&&Z<380?'Fairway':'Rough'
+ if(bunkers.some(([a,b,r,t])=>((X-a)/r)**2+((Z-b)/t)**2<1))return 'Sand'
+ return abs(X+(hole===2?12:6)*sin(Z/43))<16+3*cos(Z/26)&&Z<pin-2?'Fairway':'Rough'
 }
 const V=T.Vector3, scene=new T.Scene(), cam=new T.PerspectiveCamera(47,1,.018,1100)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -16,12 +40,12 @@ scene.fog=new T.FogExp2(0xe2eee8,.0022)
 scene.add(new T.HemisphereLight(0xfffbeb,0xb4c6d5,1.7))
 const sun=new T.DirectionalLight(0xffedcc,2.05)
 sun.position.set(80,95,48);scene.add(sun)
-let seed=831
+let seed=831+hole*379
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const mix=(a,b,t)=>a+(b-a)*t,sat=t=>clamp(t,0,1),ease=t=>t*t*(3-2*t)
 // World coordinates are yards, positive course distance runs along negative Z.
 function height(u,v){
- const r=hypot(u,v-pin),coast=min(34+6*sin(v*.045)-u,u+66,421-v,v+18)
+ const r=hypot(u,v-pin),coast=min(coastAt(v)-u,u+66,pin+39-v,v+18)
  const hills=2.1*cos(v*.04)+1.1*sin(.074*v+.06*u)+sat((abs(u)-14)/12)*(2+2*sin(v*.08+u*.16))
  const land=mix(1.4-.009*u+.004*(v-pin),hills,ease(sat((r-17)/20)))
  return mix(-6,land,sat(1+coast/4))
@@ -45,7 +69,7 @@ function texture(width,rows,draw){
 const sky=texture(2048,1024,(g,W,H)=>{
  const grad=g.createLinearGradient(0,380,0,524)
  for(let [a,b] of [[0,'#1366aa'],[.57,'#54b5dc'],[.88,'#ffe6bc'],[1,'#fff4da']])grad.addColorStop(a,b)
- g.fillStyle=grad;g.fillRect(0,0,W,H)
+ if(hole===2){grad.addColorStop(.62,'#f99872');grad.addColorStop(.84,'#ffcc85')}g.fillStyle=grad;g.fillRect(0,0,W,H)
  for(let i=0;i<60;i++){
  let a=rand()*W,b=422+rand()*70
  for(let k=0;k<30;k++){g.fillStyle='rgba(255,250,235,.12)';g.beginPath();g.ellipse(a+rand()*95,b-rand()*9,rand()*28,rand()*8,0,0,7);g.fill()}
@@ -55,7 +79,7 @@ sky.mapping=T.EquirectangularReflectionMapping;scene.background=sky
 const grass=texture(768,3072,(g,W,H)=>{
  let im=g.createImageData(W,H),i=0
  for(let j=0;j<H;j++)for(let k=0;k<W;k++){
- let u=k/W*128-76,v=j/H*456-26,type=surface(u,v)
+ let u=k/W*128-76,v=j/H*depth-26,type=surface(u,v)
  let rgb=type==='Fairway'?[98,158,62]:type==='Green'?[137,189,77]:type==='Sand'?[243,212,154]:[111,139,51]
  let n=(rand()-.5)*(type==='Rough'?32:10)+sin(u*1.4+v*.3)*2
  if(type==='Fairway')n+=Math.floor(100+(v+u*.35)/8)%2*12+Math.floor(100+(v-u*.8)/10)%2*5
@@ -66,7 +90,7 @@ const grass=texture(768,3072,(g,W,H)=>{
  g.putImageData(im,0,0)
 })
 grass.flipY=false;grass.anisotropy=4
-const land=new T.PlaneGeometry(128,456,128,456);land.rotateX(-PI/2);land.translate(-12,0,-202)
+const land=new T.PlaneGeometry(128,depth,128,depth);land.rotateX(-PI/2);land.translate(-12,0,26-depth/2)
 let pos=land.attributes.position
 for(let i=0;i<pos.count;i++)pos.setY(i,height(pos.getX(i),-pos.getZ(i)))
 land.computeVertexNormals()
@@ -89,16 +113,16 @@ function scatter(geo,count,fn){
  }scene.add(m)
 }
 scatter(new T.DodecahedronGeometry(),640,i=>{
- let v=rand()*445-17,u=36+6*sin(v*.045)+rand()*5
+ let v=rand()*(depth-11)-17,u=coastAt(v)+2+rand()*5
  return [u,v,-3,1+rand()*4,1+rand()*3,2+rand()*3,rand()<.5?0x646961:0x8a887b]
 })
-let trees=Array.from({length:185},()=>[-27-rand()*36,rand()*430-10,4+rand()*13])
+let trees=Array.from({length:185},()=>[-27-rand()*36,rand()*(pin+48)-10,4+rand()*13])
 scatter(new T.ConeGeometry(1,1,9),trees.length*4,i=>{
  let [u,v,b]=trees[i>>2],k=i%4,r=b*(.29-k*.046)
  return [u,v,height(u,v)+b*(.25+k*.19),r,b*.53,r,[0x174736,0x205638,0x31693f,0x467f4b][k]]
 })
 scatter(new T.ConeGeometry(1,1,4),7500,()=>{
- let v=rand()*422-8,u=(rand()<.5?-1:1)*(20+rand()*12)
+ let v=rand()*(pin+40)-8,u=(rand()<.5?-1:1)*(20+rand()*12)
  return [u,v,height(u,v),.07,.3+rand()*.9,.07,rand()<.5?0xceaf52:0x839132]
 })
 // Beacon and keeper's cottage
@@ -112,7 +136,7 @@ function beacon(u,v,scale){
  part(g,box,0xfff1d1,5,1.35,0,6,3,4)
  for(let s of [-1,1])part(g,box,0xad4734,5,3.6,s*1.2,6.6,.25,3).rotation.x=s*.55
 }
-beacon(23,401,1.6)
+beacon(hole===1?-23:23,pin+19,hole===1?.85:1.6)
 const cup=mesh(new T.CylinderGeometry(.064,.064,.02,32),new T.MeshBasicMaterial({color:0x101c19}));cup.position.copy(point(0,pin,.002))
 const flag=new T.Group();scene.add(flag);flag.position.copy(point(0,pin))
 tube(flag,0xfffefd,new V(),new V(0,2.6,0),.018)
@@ -178,6 +202,7 @@ function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);aim=0;lie=surface(x,z);putt=lie==='Green';power=0
  let list=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
  let [yards,name]=list.find(([n])=>n>=d)||list.at(-1)
+ if(shots&&name==='Driver'){name='3 wood';yards=246}
  if(putt){yards=max(1.5,d*1.25);name='Putter'}
  if(lie==='Sand'){yards=min(85,max(20,d*1.3));name='Sand wedge'}
  if(lie==='Rough'){yards=min(185,yards);name='Rough · '+(yards===185?'5 iron':name)}
@@ -188,6 +213,8 @@ function update(){
  $('center').textContent=d<=1/3?'Tap in':'Re-aim'
  $('fill').style.width=power*100+'%';$('power').textContent=measure(range*(power||1))
  $('guide').textContent=power?(d>range?'Sweep up to hit':'Sweep up to hit · White tick marks target power'):putt?''+(cos(angle+aim)-.44*sin(angle+aim)>0?'Break →':'Break ←')+' · Pull back, sweep up':'Drag sideways to aim · Pull back, then sweep up'
+ if(!power&&!shots&&hole===1)$('guide').textContent='Carry the cove · Aim for the white power tick'
+ if(!power&&!shots&&hole===2)$('guide').textContent='Center bunker at 264 yd · Aim slightly left'
  if(d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
  address()
 }
@@ -234,10 +261,10 @@ function hit(){
  },()=>{
  busy=false
  if(caught||hypot(X,Z-pin)<.064){
- won=true;ball.visible=shadow.visible=false;draw();$('result').hidden=false;$('score').textContent=['','Ace!','Eagle','Birdie','Par','Bogey','Double bogey'][shots]||'+'+(shots-4);$('total').textContent=shots+' strokes';$('guide').textContent='Beacon Point complete';return
+ won=true;ball.visible=shadow.visible=false;draw();finishHole();return
  }
- if(surface(X,Z)==='Water'){shots++;setup();$('guide').textContent='Out of play · One penalty stroke · Replay shot'}
- else{x=X;z=Z;setup()}
+ if(surface(X,Z)==='Water'||(!putt&&surface(x+.90*len*sin(dir),z+.90*len*cos(dir))==='Water')){shots++;setup();$('guide').textContent='Out of play · One penalty stroke · Replay shot'}
+ else{x=X;z=Z;setup();if(lie==='Sand')$('guide').textContent='Bunker · Sand wedge selected'}
  })
  })
 }
@@ -246,9 +273,9 @@ $('view').onclick=()=>{
  if(busy){if($('view').textContent==='Skip'){cancelAnimationFrame(frame);finish()}return}
  function finish(){busy=false;$('view').textContent='Flyover';setup()}
  busy=true;$('view').textContent='Skip';player.visible=guide.visible=marker.visible=false;flag.visible=true
- $('guide').textContent='Beacon Point  /  382 yards'
+ $('guide').textContent=title+'  /  '+pin+' yards'
  animate(6600,t=>{
- const v=380*ease(t),u=16*sin(t*6.28)
+ const v=(pin-2)*ease(t),u=16*sin(t*6.28)
  cam.position.set(u,12+24*sin(t*PI),25-v);cam.lookAt(0,1,-min(pin,v+48))
  },finish)
 }
@@ -266,6 +293,6 @@ canvas.onpointermove=e=>{
 }
 canvas.onpointerup=canvas.onpointercancel=e=>{if(drag&&drag.id===e.pointerId){drag=null;power=0;update()}}
 function reset(){cancelAnimationFrame(frame);won=busy=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true;$('view').textContent='Flyover';$('result').hidden=true;setup()}
-$('reset').onclick=$('again').onclick=reset;$('center').onclick=()=>{if(!busy&&!won&&!drag){aim=0;if(d<=1/3){power=d/range;hit()}else update()}}
+$('reset').onclick=reset;$('center').onclick=()=>{if(!busy&&!won&&!drag){aim=0;if(d<=1/3){power=d/range;hit()}else update()}}
 function size(){w=innerWidth;h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!busy&&!won&&range)address();else draw()}
 window.onresize=size;size();reset();$('load').textContent=''
