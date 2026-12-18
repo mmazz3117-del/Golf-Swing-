@@ -1,17 +1,63 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fairway • Ocean State Links</title>
+<!doctype html><html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#082e38">
+<title>Ocean State Links · Fairway</title>
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none}body{margin:0;overflow:hidden;background:#103b38;color:white;font:600 14px system-ui;touch-action:none}
-canvas,main{position:absolute;inset:0;width:100%;height:100%}main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 15px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#05344b88,transparent 24%,transparent 67%,#052621c9)}
-header,footer{width:min(100%,540px)}section{display:flex;align-items:center;justify-content:space-between;gap:8px}
-small{font:700 10px system-ui;letter-spacing:2px;color:#fff1bb}strong{font:italic bold 29px Georgia;display:block}
-button{pointer-events:auto;color:white;font:inherit;background:#072f37bb;border:1px solid #ffffff55;padding:11px 15px;border-radius:30px;cursor:pointer}
-#stats{border-top:1px solid #fff6;margin-top:12px;padding-top:10px;text-shadow:0 1px 4px #143e48}
-footer{text-align:center}#guide{font-size:13px;text-shadow:0 1px 4px #143e48;margin:8px 0 16px}#bar{height:7px;background:#fff5;border-radius:9px;position:relative;margin-top:14px}#fill{height:100%;background:#fadd84;border-radius:9px}#mark{position:absolute;top:-5px;height:17px;width:3px;background:white}
-#result{margin:auto;background:#093834f5;border:1px solid #fff5;padding:30px;border-radius:24px;text-align:center}#result button{background:#ffdf93;color:#13382c;margin-top:20px}
-button{padding:10px 12px}canvas{touch-action:none}#club{background:#0a2929b0;padding:9px 13px;border-radius:20px}#power{min-width:65px}#guide{background:#092c2ebd;padding:9px;border-radius:22px}#stats{font-size:14px}header{text-shadow:0 2px 6px #08354b}#bar{margin:14px 8px 5px}#load{position:fixed;top:45%;width:100%;text-align:center} @media(max-height:490px){main{padding:6px}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:20px}#bar{margin-top:5px}}#card{margin:12px 0;font-size:13px}#card div{display:grid;grid-template-columns:115px 56px 26px;text-align:left;padding:6px 0;border-top:1px solid #ffffff35}#card b{text-align:right;color:#ffdf93}#result{z-index:2;position:absolute;top:50%;transform:translateY(-50%);padding:20px 24px}#result strong{margin-top:4px}#stats{font-size:13px}header strong{font-size:clamp(21px,6.4vw,29px)}@media(max-height:460px){#result{padding:10px}#card{margin:3px}#result button{margin-top:4px}}@media(max-width:360px){button{padding:9px}#stats,#guide{font-size:11px}small{letter-spacing:1px}}</style>
-<canvas></canvas><main><header><section><div><small>OCEAN STATE LINKS</small><strong>Beacon Point</strong></div><div><button id="view">Flyover</button> <button aria-label="Restart hole" id="reset">↻</button></div></section><section id="stats"><span>01 &nbsp; / &nbsp; Par 4</span><span id="dist"></span><span id="shot"></span></section></header>
-<div hidden id="result"><small>HOLE 01 &nbsp; • &nbsp; PAR 4</small><strong id="score"></strong><div id="card"></div><div id="total"></div><button id="again">Play again</button></div>
-<footer><div id="guide"></div><section><button id="center">Re-aim</button><span id="club"></span><span id="power"></span></section><div id="bar"><div id="fill"></div><div id="mark"></div></div></footer></main>
-<div id="load">Loading Ocean State Links…</div>
-<script>window.addEventListener('error',()=>document.getElementById('load').textContent='Could not start 3D. Try a WebGL 2 browser.')</script>
-<script type=module src="./game.js?v=3"></script></html>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#082e38;color:#fff;font:600 14px system-ui,sans-serif;touch-action:none;font-variant-numeric:tabular-nums}
+canvas,main,#load,#load:not(:empty):after{position:absolute;inset:0;width:100%;height:100%}
+canvas{touch-action:none}
+#swing,#shade{position:absolute;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%;pointer-events:none}
+#swing{filter:drop-shadow(0 1px 1.2px #0a172742)}
+#shade{filter:brightness(.06) blur(2px);transform-origin:29% 91%;transform:matrix(1,0,.7,.245,0,0);mix-blend-mode:multiply}
+main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) clamp(16px,4.9vw,42px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#0821369e,transparent 23%,transparent 67%,#06262056 77%,#041e20f7 100%),radial-gradient(ellipse at center,transparent 51%,#04263036 100%)}
+header,footer{width:min(100%,740px)}
+section,.row,button{display:flex;align-items:center;gap:9px}
+section{justify-content:space-between}
+small,#lie,#readout,#stats{display:block;font:700 10px/1.3 system-ui;letter-spacing:1.8px;text-transform:uppercase;color:#ffe4ab}
+strong{font:italic bold clamp(24px,6.6vw,34px)/1.2 Georgia,serif;display:block}
+button{pointer-events:auto;color:white;justify-content:center;font:600 13px system-ui;background:#06263c77;border:1px solid #fff6;padding:10px 13px;border-radius:24px;cursor:pointer;height:40px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+button:active{background:#264948}
+#reset{padding:0;width:40px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#crest{width:29px;height:44px;color:#ffe4ab;stroke-width:1.5}
+header{text-shadow:0 1px 5px #00182e88}
+#stats{display:flex;border-top:1px solid #ffffff69;margin-top:12px;padding-top:10px;font-size:12px;color:#fff;letter-spacing:1px}
+#dist{font-size:13px;letter-spacing:.3px}
+#stats span:first-child{color:#fff3d1}
+#guide{text-align:center;font-weight:500;font-size:13px;color:#fff;letter-spacing:.15px;text-shadow:0 1px 3px #031b0c,0 1px 7px #031b0c;background:radial-gradient(ellipse at 50% 52%,#17342852,transparent 75%);padding:8px 0;margin-bottom:5px}
+#bar{height:6px;background:#d4eee162;position:relative;border-radius:9px;margin:14px 2px 6px}
+#bar:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(10% - 1px),#092b2eaa calc(10% - 1px) 10%)}
+#fill{height:100%;background:linear-gradient(90deg,#95efb3,#ffda87);border-radius:9px}
+#mark{position:absolute;top:-4px;height:14px;width:3px;background:white;border-radius:4px;box-shadow:0 0 5px #0006}
+#mark:before{content:"";display:block;transform:translate(-3px,-6px);border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-top:4px solid white}
+#result{position:absolute;top:50%;transform:translateY(-50%);background:#092b30f7;border:1px solid #fff6;padding:24px 26px;border-radius:18px;text-align:center;box-shadow:0 10px 36px #03171a38}
+#result button{background:#ffdf93;color:#13382c;margin:20px auto 0}
+#card{margin:12px 0;font-size:13px}#card div{display:grid;grid-template-columns:115px 56px 26px;text-align:left;padding:6px 0;border-top:1px solid #ffffff35}#card b{text-align:right;color:#ffdf93}#result strong{margin-top:4px}
+#club,#power{font-size:clamp(18px,4.7vw,24px);font-weight:600;letter-spacing:-.45px}
+#lie,#readout{font-size:9px;letter-spacing:1.4px;margin-bottom:2px}
+#center{background:#092b2780;font-size:12px;height:36px}
+#load{pointer-events:none;display:grid;place-content:center;font:italic 24px Georgia;text-align:center}
+#load:not(:empty){background:linear-gradient(#0d3945,#07222d);z-index:4}
+#load:not(:empty):after{content:"OCEAN STATE LINKS";font:700 11px system-ui;letter-spacing:3px;top:39%;color:#ffdf93;height:20px}
+@media(max-width:390px){#crest{display:none}#stats{font-size:11px}button{gap:4px;padding:8px}#guide{font-size:12px}small{font-size:9px}.row{gap:5px}}
+@media(max-width:355px){#view:before{display:none}#stats,#dist{font-size:10px}#club{font-size:15px}#guide{font-size:11px}#view svg{display:none}small{letter-spacing:1px}}
+@media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-left)) 9px}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#result{padding:10px}#card{margin:3px}#result button{margin-top:4px}#crest{display:none}#power,#club{font-size:17px}}
+</style></head>
+<body>
+<canvas></canvas><div id="shade" hidden></div><div id="swing" hidden></div>
+<main>
+<header><section>
+<div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
+<div><small>Ocean State Links</small><strong>Beacon Point</strong></div></div>
+<div class="row"><button id="view">Flyover</button><button aria-label="Restart hole" id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.4 8.4 0 1 1 2 7"/></svg></button></div>
+</section><section id="stats"><span>01 / 03 · Par 4</span><span id="dist"></span><span id="shot"></span></section></header>
+<div hidden id="result"><small></small><strong id="score"></strong><div id="card"></div><div id="total"></div><button id="again">Play again</button></div>
+<footer><div id="guide"></div><section><div class="row"><div><div id="lie"></div><span id="club"></span></div><button id="center">Re-aim</button></div>
+<div style="text-align:right"><div id="readout"></div><span id="power"></span></div></section><div id="bar"><div id="fill"></div><div id="mark"></div></div></footer>
+</main>
+<div id="load">Preparing the course…</div>
+<script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload in Safari.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
+<script type=module src="./game.js?v=4"></script></body></html>
