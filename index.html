@@ -12,6 +12,7 @@
 <meta name="description" content="Play 120 holes across eight courses, including local favorites in Rhode Island and southeastern Massachusetts.">
 <!-- This page owns the game. Keep course data, graphics and modules relative to fairway/. -->
 <base href="./fairway/">
+<link rel="preload" href="./art/golfer.webp" as="image" type="image/webp">
 <link rel="manifest" href="../ocean-state.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/ocean-links-180.png">
 <link rel="icon" type="image/x-icon" href="../ocean-state-links.ico">
@@ -19,10 +20,24 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../icons/ocean-links-192.png">
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;overflow:hidden;background:#082e38;color:#fff;font:600 14px system-ui,sans-serif;touch-action:none;font-variant-numeric:tabular-nums}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;left:0;top:0;height:100vh;height:100dvh;min-height:var(--installed-height,0px);
+ --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+ --header-top:max(18px,calc(max(var(--safe-top),var(--installed-inset,0px)) + 15px));
+ background:#082e38;color:#fff;font:600 14px system-ui,sans-serif;touch-action:none;font-variant-numeric:tabular-nums}
 canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
-main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) clamp(16px,4.9vw,42px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(#0821369e,transparent 23%,transparent 67%,#06262056 77%,#041e20f7 100%),radial-gradient(ellipse at center,transparent 51%,#04263036 100%)}
+#stance,#swing,#shade{position:absolute;pointer-events:none}
+#stance{aspect-ratio:2/3;background:
+ radial-gradient(ellipse 11% 1.65% at 20% 90%,#1620069e,transparent),
+ radial-gradient(ellipse 13% 1.6% at 36% 91.7%,#122005aa,transparent)}
+#swing,#shade{inset:0;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%}
+#swing{filter:drop-shadow(0 1px 1px #0a172738)}
+#stance.iron #swing{clip-path:polygon(0 0,100% 0,100% 61.25%,50% 61.25%,50% 100%,0 100%)}
+#iron{position:absolute;inset:0;width:100%;height:100%;display:none;stroke:none;overflow:visible}
+#stance.iron #iron{display:block}
+#shade{transform-origin:29% 91%;transform:matrix(1,0,.49,.205,0,0);filter:brightness(.07) blur(2.6px);opacity:.34}
+main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--header-top) clamp(16px,4.9vw,42px) max(22px,calc(var(--safe-bottom) + 5px))}
 header,footer{width:min(100%,740px)}
 section,.row,button{display:flex;align-items:center;gap:9px}
 section{justify-content:space-between}
@@ -56,7 +71,7 @@ header{text-shadow:0 1px 5px #00182e88}
 #load span{color:#ffdf93;font:700 11px system-ui;letter-spacing:2px;text-transform:uppercase}
 @media(max-width:390px){#crest{display:none}#stats{font-size:11px}button{gap:4px;padding:8px}#guide{font-size:12px}small{font-size:9px}.row{gap:5px}}
 @media(max-width:355px){#view:before{display:none}#stats,#dist{font-size:10px}#club{font-size:15px}#guide{font-size:11px}#view svg{display:none}small{letter-spacing:1px}}
-@media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-left)) 9px}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#result{padding:10px}#card{margin:3px}#result button{margin-top:4px}#crest{display:none}#power,#club{font-size:17px}}
+@media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-right)) max(9px,var(--safe-bottom)) max(15px,env(safe-area-inset-left))}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#result{padding:10px}#card{margin:3px}#result button{margin-top:4px}#crest{display:none}#power,#club{font-size:17px}}
 [hidden]{display:none!important}
 #overlay{pointer-events:none}
 #stats{font-size:11px}#dist{font-size:12px}
@@ -102,7 +117,7 @@ dialog a{color:#ffe9b2}dialog p{font-size:13px;line-height:1.5;font-weight:450;c
 summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 .busy #aim,.busy #center,.busy #menu,.busy #bag{pointer-events:none;opacity:.5}
 @media(max-width:390px){#stats,#dist{font-size:10px}#aim{min-width:62px;font-size:14px}#center{padding:5px 8px}#power,#club{font-size:16px}#planTools button{font-size:11px}#guide{font-size:11px}#readout{letter-spacing:.5px}#controls{gap:5px}#bag{min-width:44px}.venue b{font-size:17px}#practice{grid-template-columns:repeat(4,1fr)}}
-@media(max-height:530px){#tools{position:absolute;top:14px;right:8px;margin:0}#tools button{display:none}#wind{font-size:10px;padding:4px}#windArrow{height:18px;width:18px;font-size:14px}header{width:calc(100% - 180px)}#credit{right:2px;font-size:8px}#planTools{position:absolute;top:24%;right:12px;flex-direction:column;gap:4px}#planTools button{height:32px}#guide{margin:0}footer{padding:0;width:75%}#result{max-height:92dvh;overflow:auto;touch-action:pan-y}#result button{height:32px}#card{margin:0}#bar{margin-top:9px}}
+@media(max-height:530px){#tools{position:absolute;top:14px;right:max(8px,env(safe-area-inset-right));margin:0}#tools button{display:none}#wind{font-size:10px;padding:4px}#windArrow{height:18px;width:18px;font-size:14px}header{width:calc(100% - 180px)}#credit{right:max(4px,env(safe-area-inset-right));font-size:8px}#planTools{position:absolute;top:24%;right:max(12px,env(safe-area-inset-right));flex-direction:column;gap:4px}#planTools button{height:32px}#guide{margin:0}footer{padding:0;width:75%}#result{max-height:92dvh;overflow:auto;touch-action:pan-y}#result button{height:32px}#card{margin:0}#bar{margin-top:9px}}
 @media(max-width:460px){header strong{font-size:23px;white-space:nowrap}header .row{gap:6px}header button{padding:8px 10px;font-size:12px}#crest{width:24px}}
 @media(max-width:360px){header strong{font-size:20px}header button{padding:6px 8px;font-size:11px}#planTools button{padding:5px 7px}.venue{padding:10px}.venue em{font-size:11px}}
 #club,#readout{white-space:nowrap}
@@ -140,7 +155,7 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 #mycourse summary{font-size:15px}
 #mycourse .actions{padding-top:10px}
 @media(max-width:380px){.venue svg{width:42px;height:46px}.venue b{font-size:18px}.venue span{font-size:11px}.venue{gap:8px}.venue em{font-size:12px}#courses{padding:14px 12px}#pages button{font-size:13px}}
-main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 71%,#062b2461 81%,#021f22f2)}
+main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25%,transparent 72%,#062b2461 81%,#021f22f2)}
 #tools{align-items:flex-start}#sound{height:39px;width:39px;padding:0;background:#052938b5;border-color:#ffffff55;margin-left:auto}
 #sound svg{width:20px;height:20px}
 #sound[aria-pressed="true"] #muted,#sound[aria-pressed="false"] #waves{display:none}
@@ -148,7 +163,7 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 #view,#center{background:#052938a3}#guide{letter-spacing:0;font-weight:570}
 #bar{height:7px}#fill{box-shadow:0 0 8px #b3ef943b}
 #feedback,#flightReadout{position:absolute;left:50%;transform:translateX(-50%);text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
-#feedback{top:max(117px,calc(env(safe-area-inset-top) + 100px));width:max-content;max-width:min(90%,420px);color:white;padding:9px 21px;border:1px solid #fff4;background:linear-gradient(120deg,#052f37f2,#064839e8);box-shadow:0 5px 26px #02292c33;border-radius:12px;animation:impact .2s ease-out}
+#feedback{top:max(117px,calc(var(--header-top) + 100px));width:max-content;max-width:min(90%,420px);color:white;padding:9px 21px;border:1px solid #fff4;background:linear-gradient(120deg,#052f37f2,#064839e8);box-shadow:0 5px 26px #02292c33;border-radius:12px;animation:impact .2s ease-out}
 #feedback b{display:block;font:italic bold 22px/1.1 Georgia,serif;color:#ffdf94}
 #feedback span{display:block;margin-top:4px;font-size:12px}
 @keyframes impact{from{opacity:0;transform:translate(-50%,6px) scale(.92)}}
@@ -159,7 +174,7 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 .striking footer,.striking #tools,.striking header button{opacity:0;visibility:hidden}
 #tools,header button,footer{transition:opacity .18s ease-out}
 #bag{min-height:42px}#center,#aim{height:42px}#center{min-width:66px}
-@media(max-width:660px){#feedback{top:max(165px,calc(env(safe-area-inset-top) + 151px));padding:7px 15px}#feedback b{font-size:20px}}
+@media(max-width:660px){#feedback{top:max(165px,calc(var(--header-top) + 151px));padding:7px 15px}#feedback b{font-size:20px}}
 @media(max-height:530px){#feedback{top:23%;padding:5px 12px}#feedback b{font-size:16px}#tools button#sound{display:flex;width:32px;height:32px}#flightReadout{bottom:5%}#center,#aim{height:35px}}
 @media(prefers-reduced-motion:reduce){#feedback{animation:none}#tools,header button,footer{transition:none}}
 #courses .version{display:inline-block;vertical-align:middle;margin:0 0 4px 4px;color:#ffe1a3;letter-spacing:1px;font:700 10px system-ui}
@@ -172,6 +187,20 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 </style></head>
 <body>
 <canvas></canvas>
+<div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
+<svg id="iron" viewBox="0 0 740 1110" focusable="false">
+ <defs>
+  <linearGradient id="chrome" x1="0" y1="0" x2=".22" y2="1">
+   <stop stop-color="#253040"/><stop offset=".23" stop-color="#fefffe"/><stop offset=".44" stop-color="#bfc7d0"/><stop offset=".7" stop-color="#586779"/><stop offset="1" stop-color="#141f27"/>
+  </linearGradient>
+ </defs>
+ <g id="shaft" stroke-linecap="round">
+  <path d="M0 0L222 252" stroke="#23303b" stroke-width="6.4"/>
+  <path d="M1 0L223 252" stroke="url(#chrome)" stroke-width="4.4"/>
+  <path d="M211 240L222 252Q224 255 231 255L259 255Q269 255 267 244L264 232Q263 228 257 231L230 243Q227 245 224 242L216 235Z" stroke="#232c32" stroke-width="2" fill="url(#chrome)"/>
+  <path d="M228 247L261 235M233 251L262 241" stroke="#3a4858" stroke-width="2"/>
+ </g>
+</svg></div>
 <canvas id="overlay"></canvas><main>
 <header><section>
 <div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
@@ -205,7 +234,7 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" id="credit" hidden>© OpenStreetMap contributors</a>
 </main>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V8.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V8.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -244,4 +273,4 @@ main{background:linear-gradient(to bottom,#04223899,transparent 21%,transparent 
 </dialog>
 <div id="load" role="status"><img src="../icons/ocean-links-180.png" width="180" height="180" alt=""><b>Ocean State Links</b><span>Preparing the course…</span></div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload to try again.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=8.1"></script></body></html>
+<script type=module src="./game.js?v=8.2"></script></body></html>

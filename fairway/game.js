@@ -275,20 +275,28 @@ skyDome.frustumCulled=false;skyDome.renderOrder=-100
 // Parallax ridgelines close the gaps behind the canopy at ground level.
 const ridges=new T.Group();scene.add(ridges)
 for(let layer=0;layer<3;layer++){
- const pts=[],indices=[]
+ const pts=[],indices=[],colors=[]
+ const tint=new T.Color([0x426952,0x638985,0x83a5b4][layer])
+ const mist=new T.Color(0xc0d5d9)
  const radius=370+layer*86
- for(let i=0;i<=1024;i++){
-  const a=i*PI/512,r=radius+13*sin(5*a)+7*cos(11*a+layer)
+ for(let i=0;i<=3072;i++){
+  const a=i*PI/1536,r=radius+13*sin(5*a)+7*cos(11*a+layer)
   const t=a+season*.79+layer*3
   const summit=10+layer*11+5*sin(9*t)+7*cos(5*t)+4*cos(t*24)+sin(60*t)+1.65*sin(373*a+cos(261*t)*2)
-  const top=inland?summit:mix(summit,-17,ease(sat((sin(a)+.22)*3.5)))
+  const treetops=.8*cos(1199*a+3*sin(447*t))+.54*sin(183*t+12*cos(521*a))
+  const top=(inland?summit:mix(summit*.68,-17,ease(sat((sin(a)+.22)*3.5))))+treetops
+  // Cool blue haze in the valleys, with sunlit faces along the skyline.
+  const face=.98+.12*sin(t*27+sin(81*a))+.06*cos(79*a)+treetops*.023
+  const base=tint.clone().lerp(mist,.67),crown=tint.clone().multiplyScalar(face)
+  colors.push(base.r,base.g,base.b,crown.r,crown.g,crown.b)
   const u=r*sin(a),v=pin*.5+r*cos(a)
   pts.push(u,-23,-v,u,top,-v)
   if(i){const j=i*2;indices.push(j-2,j-1,j,j,j-1,j+1)}
  }
  const geo=new T.BufferGeometry()
  geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
- mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:[0x60866c,0x71958a,0x92acb0][layer]}),ridges)
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),ridges)
 }
 for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
@@ -328,19 +336,19 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     const lip=inland?atMap(u+.5,v+.6)!==2:((u-sand[0])/sand[2])**2+((v-sand[1])/sand[3])**2>.84
     r=244;gc=221;b=175;noise+=lip?-42:2
    }else if(green){
-    r=147;gc=201;b=88;noise=noise*.55+3.6*strip((u+v*.26)/2.25)+2*strip((v-u*.26)/2.25)
+    r=151;gc=194;b=81;noise=noise*.55+2.8*strip((u+v*.26)/2.25)+1.2*strip((v-u*.26)/2.25)
    }else if(tee){
-    r=103;gc=171;b=74;noise+=strip((u-.25*v)/1.35)*5.2
+    r=116;gc=162;b=65;noise+=strip((u-.25*v)/1.35)*3.2
     if(v>3.04||abs(u)>4.09)noise-=13
    }else if(fair||runup||!inland&&distGreen<1.13){
     // Warm and cool grain alternate on successive passes of the mower.
     const across=u-.11*mid+lengthwise*.055
     const stripe=(season+hole)%3
-    const scissors=strip((across+v*.78)/5.9)+strip((across-v*.86)/6.3)
-    const cut=stripe===1?strip((across+.045*v)/3.36):stripe===2?strip((v*.48+across)/5.1):scissors*.56
+    const cut=stripe===1?strip((across+.045*v)/3.36):stripe===2?strip((v*.48+across)/5.1):
+     strip((across+.14*v)/4.65)*.83+strip((across-v*.83)/6.3)*.17
     const light=runup?.87:1
     const blade=light*cut
-    r=(runup?86:94)+blade*14;gc=(runup?157:171)+blade*14;b=(runup?62:69)+blade*5
+    r=(runup?97:111)+blade*10;gc=(runup?151:164)+blade*10;b=(runup?54:62)+blade*5
     if(runup){
      const rim=ease(sat((side-throat+1.45)/1.45))
      const edge=ease(sat((v-firstCut+4+3.5*sin(u*.42))/17))
@@ -350,7 +358,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    }else{
     // The outer rough is a deeper green. Keep the central sightline sunlit.
     let bank=ease(sat((side-12)/18))
-    r=69-13*bank;gc=130-17*bank;b=47-3*bank
+    r=78-15*bank;gc=126-17*bank;b=44-3*bank
     noise+=4.1*sin(u*.48+sin(v*.31)*2)+2.75*sin(v*.89+u*.12)
     if(!inland&&side<width+1.8&&v<pin||inland&&v>0&&side<throat+1.4&&v<firstCut+6)noise-=6
    }
@@ -358,7 +366,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    // mowing pass. The visible edge follows the hill rather than a hard seam.
    if(zone!==2&&zone!==3&&v>0&&v<9){
     const teeMix=(1-ease(sat((v-2.7)/6.3)))*(1-ease(sat((abs(u)-3.9)/2.2)))
-    r=mix(r,103,teeMix);gc=mix(gc,171,teeMix);b=mix(b,74,teeMix)
+    r=mix(r,116,teeMix);gc=mix(gc,162,teeMix);b=mix(b,65,teeMix)
    }
    if(banks&&zone===0&&v>5){
     const bank=banks(u,v)
@@ -440,9 +448,9 @@ turf.onBeforeCompile=s=>{
  vec3 cut=texture2D(blades,yard*vec2(.217,.274)).rgb-.5;
  vec3 grassPatch=texture2D(blades,yard*.013).rgb-.5;
  float gold=clamp((grassPatch.b*1.8+growth*3.)*(.35+.65*rough),-.5,.5);
- float grain=cut.r*.83+cut.g*.19+detail*1.36+growth*.75;
+ float grain=cut.r*1.05+cut.g*.22+detail*1.59+growth*.91;
  float turfLight=clamp(.913+grain*(.33+outsideGreen*.54+rough*.24),.38,1.55);
- vec3 turfColor=diffuseColor.rgb*vec3(1.04+gold*.52,1.-gold*.045,1.-gold*.25)*turfLight;
+ vec3 turfColor=diffuseColor.rgb*vec3(1.055+gold*.50,1.-gold*.045,1.-gold*.25)*turfLight;
  // Fine sand ridges catch the light along the rake direction. Fade as soon
  // as their spacing is too small for the screen, avoiding distant shimmer.
  float rake=yard.y*58.+yard.x*19.+1.2*sin(yard.x*2.+grassPatch.b*5.);
@@ -1043,23 +1051,53 @@ silk.computeVertexNormals()
 mesh(silk,new T.MeshLambertMaterial({color:0xff3516,emissive:0x580b00,side:T.DoubleSide}),flag)
 part(flag,sphere,0xfef4cc,0,2.66,0,.048,.048,.048)
 const ball=mesh(sphere,new T.MeshBasicMaterial({color:0xffffff})),shadow=mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x152518,transparent:true,opacity:.55}));shadow.rotation.x=-PI/2
-const player=createGolfer(T,scene)
-let pose=0,settled=1
+// The original swing photographs are taken from the playing camera.
+// Keep the separate articulated model for the orbiting replay camera only.
+const player={visible:false},stance=$('stance'),stroke=$('swing'),silhouette=$('shade')
+let replayRig,pose=0
 function swing(a){pose=a}
+// The eight 740 x 1110 cells have different crops. Register them at the
+// planted foot and put the face of the club just behind the ball at address.
+const footX=[55,0,55,55,6,2,4,-31],footY=[2,0,2,0,0,0,2,0]
+// At address and through impact a steel iron replaces the photographed
+// wood below the grip. The shaft follows the hands in the original frames.
+const ironPoses={0:[433,681,1.10,1.21],1:[409,679,1,1],4:[403,679,.80,.82],5:[405,679,.76,.76]}
 function positionStance(clock){
- player.shadow.visible=player.visible
- if(!player.visible)return
- const dir=replaying?replaying.dir:angle+aim,co=cos(dir),si=sin(dir)
- const u0=replaying?replaying.x:x,v0=replaying?replaying.z:z
- // Keep club contact registered in world space on both wide and tall displays.
- const b=clamp(4.6/cam.aspect,7.35,10.1)
- const scale=replaying?replaying.scale:b*min(.166,.277*cam.aspect)
- const base=meshFloor(u0,v0)
- function elevation(u,v){
-  return (meshFloor(u0+scale*(u*co-v*si),v0-scale*(u*si+v*co))-base)/scale
+ const sideView=!!replaying&&player.visible
+ if(sideView&&!replayRig)replayRig=createGolfer(T,scene)
+ if(replayRig)replayRig.visible=replayRig.shadow.visible=sideView
+ stance.hidden=!player.visible||sideView
+ if(sideView){
+  const {dir,x:u0,z:v0,scale,swing,address}=replaying,co=cos(dir),si=sin(dir)
+  const base=meshFloor(u0,v0)
+  const elevation=(u,v)=>(meshFloor(u0+scale*(u*co-v*si),v0-scale*(u*si+v*co))-base)/scale
+  replayRig.rotation.y=-dir;replayRig.position.set(u0,base,-v0);replayRig.scale.setScalar(scale)
+  replayRig.pose(pose,swing.club,clock,elevation,sun.position,.081/scale,address)
+  return
  }
- player.rotation.y=-dir;player.position.set(u0,base,-v0);player.scale.setScalar(scale)
- player.pose(pose,replaying?replaying.swing.club:bag[club][1],clock,elevation,sun.position,.081/scale,replaying?replaying.address:settled)
+ if(stance.hidden)return
+ const cell=pose< -1.34?3:pose<-.44?2:pose<-.09?0:pose<.04?1:pose<.26?4:pose<.67?5:pose<1.44?6:7
+ cam.updateMatrixWorld()
+ const origin=new V(x,meshFloor(x,z)+.081,-z).applyMatrix4(cam.matrixWorldInverse)
+ const radius=.081*h/(-2*origin.z*Math.tan(cam.fov*PI/360))
+ origin.applyMatrix4(cam.projectionMatrix)
+ const edge=w*(1+origin.x)*.5-radius
+ const scale=min(.33*h/740,.525*w/740,(edge-4)/650)
+ stance.style.left=(edge-677*scale)+'px'
+ stance.style.top=(h*(1-origin.y)*.5-918*scale)+'px'
+ stance.style.width=740*scale+'px'
+ stance.style.opacity=busy?1-ease(sat((distanceTravelled-.061)/.044)):1
+ const iron=ironPoses[cell]&&!['Driver','3 wood','Hybrid'].includes(bag[club][1])
+ stance.classList.toggle('iron',!!iron)
+ if(iron){
+  const [left,top,sx,sy]=ironPoses[cell]
+  $('shaft').setAttribute('transform','translate('+left+' '+top+') scale('+sx+' '+sy+')')
+ }
+ for(const el of [stroke,silhouette]){
+  el.style.left=footX[cell]*scale+'px';el.style.right=-footX[cell]*scale+'px'
+  el.style.top=footY[cell]*scale+'px';el.style.bottom=-footY[cell]*scale+'px'
+  el.style.backgroundPosition=(cell%4)*100/3+'% '+(cell<4?0:100)+'%'
+ }
 }
 let distanceTravelled=0
 // The cup and ball have small, feathered contact shadows.
@@ -1518,7 +1556,7 @@ function ambient(){
  })
 }
 function address(){
- lastPlay=performance.now();settled=1
+ lastPlay=performance.now()
  distanceTravelled=0;player.visible=!putt&&!planning;flag.visible=pennantShadow.visible=!putt&&!planning
  flag.scale.setScalar(clamp(d/85,1,2.15))
  setCamera();place(x,z);swing(-power*1.98);draw()
@@ -1586,7 +1624,7 @@ function hit(){
  const quality=1-sat(abs(alignment)*13),clean=quality>.96,flush=clean&&abs(power-goal)<.005
  const swingData={club:bag[club][1],putt,power,lie,quality}
  const penalty=hazard(shot),firstBounce=surface(shot.cx,shot.cz)
- lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:player.scale.x,swing:swingData,path:shot}
+ lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:clamp(4.6/cam.aspect,7.35,10.1)*min(.166,.277*cam.aspect),swing:swingData,path:shot}
  $('replay').hidden=!lastSwing
  const duration=putt?136:Math.round(188+power*90)
  $('guide').textContent=putt?'Rolling…':''
@@ -1596,7 +1634,7 @@ function hit(){
  feedback()
  audio.swing({...swingData,delay:duration/1000})
  animate(duration,t=>{
-  settled=1-ease(t);swing(-power*1.98*(1-t*t))
+  swing(-power*1.98*(1-t*t))
  },()=>{
   audio.impact(swingData)
   if(putt)audio.roll({lie,putt,ms:shot.ms,power})
@@ -1637,7 +1675,7 @@ function hit(){
     const follow=new V(cx,max(height(cx,cv)+1.35,look.y+b*(.54+.20*sin(PI*t))),-cv)
     cam.position.copy(begin).lerp(follow,blend)
     cam.lookAt(look.add(new V(0,b*.117,0)));cam.quaternion.slerp(q,1-ease(sat(t*14)))
-    player.visible=t<.192&&cam.position.distanceTo(begin)<begin.distanceTo(player.position)*.91
+    player.visible=t<.105
     if(splashed)return
     if(!landed&&t>=.75){
      audio.bounce({lie:firstBounce,power})
@@ -1694,10 +1732,11 @@ function startMeter(){
   $('fill').style.width=power*100+'%'
   $('readout').textContent='Power · '+Math.round(power*100)+'%'
   $('power').textContent=measure(model(power).total)
-  // Very slow renderers keep the last complete address while timing.
-  // The selected backswing is posed once on release before impact.
-  if(tier===2)overlay()
-  else {swing(-power*1.98);draw()}
+  // The swing sheet and the meter can advance without redrawing the course.
+  swing(-power*1.98)
+  if(!putt){positionStance(now*.001);overlay()}
+  else if(tier===2)overlay()
+  else draw()
   frame=requestAnimationFrame(tick)
  }
  tick(start)
@@ -1970,14 +2009,36 @@ $('restart').onclick=()=>{
  try{localStorage.removeItem(key)}catch{}
  nav(slug)
 }
+// Measure the same fixed surface the HUD, WebGL and touch layer share.
+// A Home Screen launch can report a viewport one status bar shorter than
+// the display. Only use the full phone screen when its width also matches.
+const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
+const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)
+let resizeFrame=0,lastRatio=0
 function size(){
- w=innerWidth;h=innerHeight
+ resizeFrame=0
+ if(installedPhone){
+  const wide=innerWidth>innerHeight
+  const {width:a,height:b}=window.screen
+  const sw=wide?max(a,b):min(a,b),sh=wide?min(a,b):max(a,b)
+  const fits=abs(sw-innerWidth)<=2&&sh>=innerHeight&&sh-innerHeight<=108
+  document.body.style.setProperty('--installed-height',fits?sh+'px':'0px')
+  document.body.style.setProperty('--installed-inset',fits&&!wide?min(64,sh-innerHeight)+'px':'0px')
+ }
+ const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight
+ if(!width||!height||(width===w&&height===h&&lastRatio===devicePixelRatio))return
+ w=width;h=height;lastRatio=devicePixelRatio
  fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)))
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
  const ratio=min(devicePixelRatio,2);screen.width=w*ratio;screen.height=h*ratio;ink.setTransform(ratio,0,0,ratio,0,0)
  if(!busy&&!won&&range)address();else if(busy||won)draw()
 }
-window.onresize=size;size()
+function queueSize(){if(!resizeFrame)resizeFrame=requestAnimationFrame(size)}
+window.addEventListener('resize',queueSize)
+window.addEventListener('pageshow',queueSize)
+window.visualViewport?.addEventListener('resize',queueSize)
+if(window.ResizeObserver)new window.ResizeObserver(queueSize).observe(document.body)
+size()
 busy=won=false
 const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
 x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
