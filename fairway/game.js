@@ -182,7 +182,9 @@ function finishHole(){
 }
 const V=T.Vector3, scene=new T.Scene(), cam=new T.PerspectiveCamera(47,1,.018,1100)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
-renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(2450000/(innerWidth*innerHeight))))
+let fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(innerWidth*innerHeight)))
+let renderScale=fullScale
+renderer.setPixelRatio(renderScale)
 scene.fog=new T.FogExp2(0xc6e2ed,.00172)
 // Low blue skylight, a warm moving key and a cool rim on the shaded side.
 scene.add(new T.HemisphereLight(sunset?0xffecd9:0xe6f5ff,0xc3b8a0,sunset?1.54:1.59))
@@ -1457,7 +1459,12 @@ function guideInk(sx,sy,gap){
   pill(sx,sy-radius-26,measure(f.total)+' · '+Math.round(power*100)+'%')
  }
 }
+// Keep the text, sight line, and power arc at native resolution. Only the
+// 3D viewport changes resolution during movement on slower graphics devices.
 function draw(idle=false){
+ const motion=busy||timing||drag||power>0||planPointer!==null
+ const next=motion&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
+ if(abs(next-renderScale)>.001){renderer.setPixelRatio(next);renderScale=next}
  // Use a deeper near plane for the overview to preserve the depth buffer.
  const chart=planning&&!review,near=chart?max(.08,cam.position.y*.12):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
@@ -1483,11 +1490,32 @@ function draw(idle=false){
 }
 // Repaint wind, flag and idle posture at low cadence. While a finger is
 // down or a shot is in flight, its own animation owns the renderer.
-let lastPlay=performance.now()
-function ambient(){
- if(!document.hidden&&ready()&&!planning&&!document.querySelector('dialog[open]'))draw(true)
+let lastPlay=performance.now(),tier=0
+let slowFrames=0,verySlow=0
+function measureFrame(ms){
+ if(document.hidden||ms<1)return
+ slowFrames=ms>42?slowFrames+1:max(0,slowFrames-1)
+ verySlow=ms>115?verySlow+1:max(0,verySlow-1)
+ if(slowFrames>=3)tier=max(tier,1)
+ if(verySlow>=2||ms>370)tier=2
+}
+function scheduleAmbient(){
+ if(tier===2||won)return
  const rest=performance.now()-lastPlay
- setTimeout(()=>requestAnimationFrame(ambient),rest>60000?400:rest>21000?132:69)
+ const wait=rest>60000?480:rest>21000||tier?175:76
+ setTimeout(()=>requestAnimationFrame(ambient),wait)
+}
+function ambient(){
+ if(tier===2)return
+ if(document.hidden||!ready()||planning||document.querySelector('dialog[open]')){
+  scheduleAmbient();return
+ }
+ const before=performance.now()
+ draw(true)
+ requestAnimationFrame(()=>{
+  if(ready()&&!planning)measureFrame(performance.now()-before)
+  scheduleAmbient()
+ })
 }
 function address(){
  lastPlay=performance.now();settled=1
@@ -1540,7 +1568,15 @@ function feedback(title,detail,ms=1550){
 }
 function animate(ms,step,end){
  const start=performance.now()
- function tick(now){let t=sat((now-start)/ms);step(t);draw();if(t<1)frame=requestAnimationFrame(tick);else end()}
+ let previous
+ function tick(now){
+  if(previous!==undefined)measureFrame(now-previous)
+  previous=now
+  const t=sat((now-start)/ms)
+  step(t);draw()
+  if(t<1)frame=requestAnimationFrame(tick)
+  else end()
+ }
  frame=requestAnimationFrame(tick)
 }
 function hit(){
@@ -1647,15 +1683,21 @@ function startMeter(){
  $('bag').disabled=true
  const start=performance.now()
  const limit=min(1,max(.12,goal*1.40))
+ let previous
  function tick(now){
   if(!timing)return
+  if(previous!==undefined)measureFrame(now-previous)
+  previous=now
   const v=((now-start)/1440)%2
   const amount=limit*(1-abs(v-1))
   power=abs(amount-goal)<=min(.024,limit*.032)?goal:clamp(amount,.012,1)
   $('fill').style.width=power*100+'%'
   $('readout').textContent='Power · '+Math.round(power*100)+'%'
   $('power').textContent=measure(model(power).total)
-  swing(-power*1.98);draw()
+  // Very slow renderers keep the last complete address while timing.
+  // The selected backswing is posed once on release before impact.
+  if(tier===2)overlay()
+  else {swing(-power*1.98);draw()}
   frame=requestAnimationFrame(tick)
  }
  tick(start)
@@ -1929,7 +1971,9 @@ $('restart').onclick=()=>{
  nav(slug)
 }
 function size(){
- w=innerWidth;h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
+ w=innerWidth;h=innerHeight
+ fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)))
+ renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
  const ratio=min(devicePixelRatio,2);screen.width=w*ratio;screen.height=h*ratio;ink.setTransform(ratio,0,0,ratio,0,0)
  if(!busy&&!won&&range)address();else if(busy||won)draw()
 }
