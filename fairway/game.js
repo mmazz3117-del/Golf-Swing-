@@ -1,5 +1,5 @@
 import {createGolfer} from './golfer.js?v=9'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.1'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.2'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=9'
 import {playRival} from './rival.js?v=9'
@@ -16,16 +16,7 @@ const coast=[
 ]
 import {available,forecast,solve} from './flight.js?v=7'
 const params=new URLSearchParams(location.search)
-const catalog=[
- {id:'segregansett',name:'Segregansett',town:'Dighton / Taunton',count:18,par:72,tint:'#7cad69',season:2},
- {id:'hazelton',name:'Hazelton',town:'Rehoboth',count:18,par:70,tint:'#eea967',season:3},
- {id:'parker',name:'John F. Parker',town:'Taunton',count:9,par:35,tint:'#a4cea9',season:4},
- {id:'swansea',name:'Swansea',town:'Swansea',count:18,par:72,tint:'#90d7c8',season:5},
- {id:'fall-river',name:'Fall River',town:'Fall River',count:18,par:70,tint:'#e4ba73',season:6},
- {id:'ledgemont',name:'Ledgemont',town:'Seekonk',count:18,par:71,tint:'#b2c882',season:7},
- {id:'triggs',name:'Triggs Memorial',town:'Providence',count:18,par:72,tint:'#efb059',season:0},
- {id:'ocean',name:'Ocean State Links',town:'Original coast',count:3,par:12,tint:'#9bd4da',season:0}
-]
+import {catalog} from './courses.js?v=9.2'
 const selected=catalog.find(entry=>entry.id===params.get('course'))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const inland=slug!=='ocean'
@@ -45,6 +36,7 @@ function loadRound(id){
 saved=loadRound(key)
 const practice=Number(params.get('practice'))||0
 const isPractice=practice>0&&practice<=course.length&&Number.isInteger(practice)
+if(!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const pad=n=>String(n).padStart(2,'0')
 const relative=n=>n===0?'E':n>0?'+'+n:String(n)
 const parSum=course.reduce((a,b)=>a+b.par,0)
@@ -162,7 +154,8 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.1')
+ u.searchParams.set('v','9.2')
+ u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
  if(u.pathname===location.pathname&&u.search===location.search){
@@ -231,7 +224,7 @@ function showResult(){
   const tee=lastHole?0:teeHonor(card,rivalCard)
   const fresh=paired?{balls:[atTee(),atTee()],last:null,handoff:localPair&&last!==tee}:{}
   storeRound({scores:lastHole?[]:card,opponents:lastHole?[]:rivalCard,shots:0,x:0,z:0,complete:false,run:lastHole?null:run,...fresh})
-  location.reload()
+  const next=new URL(location.href);next.searchParams.set('play','round');location.replace(next.href)
  }
  $('guide').textContent=isPractice?'Practice complete':lastHole?'Round complete · Par '+parSum:title+' complete'
  if(!isPractice&&lastHole)try{
@@ -2395,6 +2388,10 @@ $('restart').onclick=()=>{
 // Measure the same fixed surface the HUD, WebGL and touch layer share.
 // A Home Screen launch can report a viewport one status bar shorter than
 // the display. Only use the full phone screen when its width also matches.
+$('welcomeMenu').onclick=()=>{
+ const home=new URL(location.href);home.search='';home.hash=''
+ home.searchParams.set('v','9.2');location.replace(home.href)
+}
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)
 let resizeFrame=0,lastRatio=0

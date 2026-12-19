@@ -12,7 +12,10 @@
 <meta name="description" content="Play 120 holes across eight courses, including local favorites in Rhode Island and southeastern Massachusetts.">
 <!-- This page owns the game. Keep course data, graphics and modules relative to fairway/. -->
 <base href="./fairway/">
-<link rel="preload" href="./art/golfer.webp" as="image" type="image/webp">
+<script>
+const entry=new URLSearchParams(location.search);
+if(entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
+</script>
 <link rel="manifest" href="../ocean-state.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/ocean-links-180.png">
 <link rel="icon" type="image/x-icon" href="../ocean-state-links.ico">
@@ -197,6 +200,32 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 .replaying #flightReadout{display:block}
 .replaying #travel{font-size:26px}
 @media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
+/* Keep the tee box and heavy renderer out of the default launch. */
+html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([data-playing]) main,html:not([data-playing]) #load,html[data-playing] #welcome{display:none}
+#welcome{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:max(22px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+ display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#204e59,transparent 65%),linear-gradient(165deg,#10343c,#061f24 80%)}
+#welcome *,#welcome button{touch-action:pan-y}
+.welcome-inner{width:min(100%,480px);margin:auto;display:grid;gap:16px}
+.welcome-brand{text-align:center;padding:14px 0 6px}
+.welcome-brand img{width:clamp(68px,15vmin,100px);height:auto;border-radius:23%;box-shadow:0 12px 28px #00141b77}
+.welcome-brand h1{font:italic bold clamp(33px,8.5vw,55px)/1.02 Georgia,serif;margin:12px 0 7px;color:#fff9e7}
+.welcome-brand p,.welcome-version{margin:0;color:#ffdf93;font:650 11px system-ui;letter-spacing:.15em;text-transform:uppercase}
+.welcome-actions{display:grid;gap:9px}
+.welcome-actions button,#welcomeBack{height:auto;min-height:47px;border-radius:13px;background:#113b3e;border-color:#ffffff35;font-size:15px;padding:9px 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.welcome-actions button:focus-visible,#welcomeBack:focus-visible{outline:2px solid #ffe5b0;outline-offset:3px}
+.welcome-actions .primary{background:#ffdf93;color:#173a32;border-color:#ffdf93;min-height:54px;flex-direction:column;gap:2px;font-weight:780}
+.welcome-actions .primary span{font-weight:600;font-size:11px}
+.welcome-version{text-align:center;color:#cee0d7;font-size:10px}
+#homeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#homeChoices button{min-height:60px;flex-direction:column;text-align:center;gap:3px}
+#homeChoices button span{color:#d1e2d9;font-size:11px;font-weight:500}
+#homeHeading{margin:0;color:#fff9e7;font:italic bold 28px Georgia,serif}
+#welcomeBack{justify-self:start;min-height:42px}
+#homeHoles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#homeHoles button{padding:7px;white-space:nowrap}
+#welcomeMenu{margin:0 0 8px;width:100%;border-radius:12px}
+@media(max-height:530px){.welcome-inner{gap:9px}.welcome-brand{padding:0}.welcome-brand img{width:54px}.welcome-brand h1{font-size:34px}.welcome-actions button{min-height:40px}}
 </style>
 <link rel="stylesheet" href="./clubhouse.css?v=9.1"></head>
 <body>
@@ -283,12 +312,13 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
  <button id="practiceTab">Practice</button>
 </nav>
+<button id="welcomeMenu">Welcome menu</button>
 <button id="visitClub">Clubhouse <span>Players · Matches · Gear ›</span></button>
 <div id="choices">
  <small>Southeastern Massachusetts</small>
@@ -326,4 +356,25 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 </dialog>
 <div id="load" role="status"><img src="../icons/ocean-links-180.png" width="180" height="180" alt=""><b>Ocean State Links</b><span>Preparing the course…</span></div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload to try again.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=9.1"></script></body></html>
+<div id="welcome">
+ <div class="welcome-inner">
+  <div class="welcome-brand">
+   <img src="../icons/ocean-links-180.png" width="100" height="100" alt="">
+   <h1>Ocean State Links</h1><p>New England golf</p>
+  </div>
+  <div class="welcome-actions" id="welcomeActions">
+   <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
+   <button id="chooseCourse" class="primary">Play / Choose Course</button>
+   <button id="choosePractice">Practice</button>
+   <button id="openWelcomeClub">Clubhouse</button>
+  </div>
+  <div class="welcome-actions" id="welcomeSelect" hidden>
+   <button id="welcomeBack">‹ Back</button>
+   <h2 id="homeHeading" tabindex="-1"></h2>
+   <div id="homeChoices"></div><div id="homeHoles" hidden></div>
+  </div>
+  <div class="welcome-version">V9.2</div>
+  <noscript>Enable JavaScript to play.</noscript>
+ </div>
+</div>
+<script type="module" src="./launch.js?v=9.2"></script></body></html>

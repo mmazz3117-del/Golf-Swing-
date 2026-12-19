@@ -68,7 +68,7 @@ export function clubhouse(){
    previewLook($('badge'),id,'portrait')
   }
  }
- function open({golfer,venue,slug,isPractice,start,progress,changed}){
+ function open({golfer,venue,slug,isPractice,atWelcome=false,start,progress,changed}){
   const modal=$('clubhouse'),panel=$('clubPanel')
   let draft={...config},tab='play',id=config.first,notice='',preview='',confirm=''
   const pic=(look,mode='portrait',flip=false)=>'<canvas class="'+(flip?'mirrored':'')+'" aria-hidden="true" data-look="'+look+'" data-crop="'+mode+'"></canvas>'
@@ -91,7 +91,7 @@ export function clubhouse(){
     }else if(draft.mode==='local'){
      options='<div class="tierTitle">Second player</div><div class="switches">'+players.filter(q=>q!==me).map(q=>choice('partner',q.id,esc(q.name),q.id===draft.second)).join('')+'</div>'
     }
-    const action=currentGame&&!isPractice?'Return to game':progressText?'Resume':'Play'
+    const action=currentGame&&!isPractice&&!atWelcome?'Return to game':progressText?'Resume':'Play'
     const detail={solo:'Your own scorecard and personal best.',local:'After both tee shots, whoever is farther from the cup plays next. Pass the phone when prompted.',cpu:'After both tee shots, whoever is farther from the cup plays next. Watch or skip each computer shot.'}[draft.mode]
     markup+='<div class="identity"><button id="rename">'+esc(p.name)+edit+'</button><span>'+p.holes+' holes played</span></div>'+
      '<div class="switches">'+['Solo','vs CPU','2 players'].map((m,i)=>choice('mode',modes[i],m,modes[i]===draft.mode)).join('')+'</div>'+
@@ -126,7 +126,7 @@ export function clubhouse(){
      notice='Allow local storage to switch players or start a match.';render();return
     }
     modal.close()
-    if(!currentGame||isPractice)start()
+    if(!currentGame||isPractice||atWelcome)start()
    }
   }
   function choose(){
