@@ -1,0 +1,99 @@
+/* Game controls */
+#locker,#matchStrip{background:#052938ce;border-color:#ffffff55;display:flex;align-items:center}
+#tools #locker{padding:3px 11px 3px 4px;gap:6px;margin-left:auto}
+#tools #sound{margin-left:0}
+#tools #wind[hidden]+#locker{margin-right:auto;margin-left:0}
+.planning #tools #locker,.timing #tools #locker,.busy #tools #locker,.planning #matchStrip,.timing #matchStrip,.busy #matchStrip{display:none}
+.planning #tools #sound,.timing #tools #sound,.busy #tools #sound{margin-left:auto}
+#badge,#clubhouse canvas{position:static;display:block;border-radius:50%;background:linear-gradient(160deg,#708881,#304f48);pointer-events:none}
+#badge{height:29px;width:29px;border:1px solid #ffdf92}
+#matchStrip{margin:6px 0 0 auto;height:28px;font-size:11px;padding:2px 10px;color:#faf6dd;letter-spacing:.1px;max-width:100%;overflow:hidden}
+#visitClub{margin:12px 0 2px;width:100%;justify-content:space-between;background:#86ddc015;color:#9ef0d7;font-size:14px}
+#visitClub span{font-size:12px;font-weight:500;color:white}
+#result{max-height:calc(100% - 2 * max(30px,var(--header-top)));overflow:auto;touch-action:pan-y;max-width:94vw}
+#earned{color:#99edcf;font-size:12px;margin-top:8px}
+#earned:empty{display:none}
+#matchScore,#rivalTally{font-size:13px;color:#b0efdc;line-height:1.45;margin:8px 0}
+#matchScore strong{font:700 16px system-ui;color:#ffdf93}
+#card.pair div,#ledger.pair div{grid-template-columns:minmax(78px,1fr) 42px 52px 52px;gap:4px}
+.pair div>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pair div b:last-child{color:#8eead7}
+.pair div.names{font-size:11px!important;background:#0d3030;position:sticky;top:0;z-index:1}
+#result .pair{max-height:24dvh}
+.rivalTurn #tools,.rivalTurn footer,.rivalTurn #menu{visibility:hidden}
+.rivalTurn #flightReadout{display:block}
+.rivalTurn #travel{font:italic bold 26px Georgia,serif}
+.rivalTurn #phase{font-size:12px;letter-spacing:1px}
+/* Clubhouse */
+#clubhouse,.subClub{background:linear-gradient(154deg,#164543,#082e31 46%,#071f26);border:1px solid #e8fff533;box-shadow:0 26px 90px #01121477}
+#clubhouse{width:min(96vw,444px);max-height:min(92dvh,calc(100% - var(--safe-top) - var(--safe-bottom) - 20px));padding:18px;scrollbar-width:thin}
+#clubhouse form strong{font-size:27px}
+#clubhouse form{gap:10px;margin-bottom:16px}
+#clubhouse button,#purchase button,#naming button{backdrop-filter:none;-webkit-backdrop-filter:none}
+#balance{margin-left:auto;color:#ffe3a4;font-size:14px;display:flex;align-items:center;gap:5px}
+#balance svg{height:22px;width:22px;stroke-width:1.5}
+#balance path{fill:#ffde8d;stroke:none}
+#clubhouse nav,.switches,.lineup,.swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#clubhouse nav,.switches{background:#041e23ba;border-radius:32px;padding:4px;border:1px solid #bddfd224}
+#clubhouse nav button,.switches button{background:none;border:none;font-size:14px;padding:0;height:36px;white-space:nowrap;overflow:hidden}
+#clubhouse nav button[aria-pressed=true],#clubhouse .gold,.subClub .gold{color:#082d2e;background:linear-gradient(#fff0bd,#ffda8b);font-weight:750}
+.switches button{font-size:13px}
+.switches button[aria-pressed=true]{color:#073330;background:#8eead7;font-weight:700}
+#clubhouse .gold{width:100%;height:46px;font-size:15px}
+.lineup,.swatches{grid-template-columns:repeat(4,minmax(0,1fr));margin:15px 0 11px}
+.lineup button,.swatches button{border-radius:14px;flex-direction:column;padding:8px 1px;gap:6px;height:auto;font-size:12px;background:#315e571f;border:1px solid #b5e4d41f}
+#clubhouse .avatar canvas{width:clamp(42px,12vw,56px);height:auto;aspect-ratio:1/1}
+#clubhouse button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#clubhouse .avatar[aria-pressed=true],#clubhouse .levels [aria-pressed=true],#clubhouse .swatches [aria-pressed=true]{border:1px solid #84efd2;background:#77dbbd1f;color:#b9ffeb}
+.identity{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px 0}
+.identity span{font-size:12px;color:#c0d9d6}
+#rename{padding:0;border:none;background:none;font-size:17px;height:34px;gap:8px;overflow:hidden}
+#rename svg{color:#f9df99;width:16px}
+#saveName{display:block}
+#nameBox{font:600 17px system-ui;color:white;padding:14px 10px;background:#072229;border:1px solid #ffffff55;width:100%;border-radius:10px;margin:18px 0;user-select:text;-webkit-user-select:text;touch-action:auto}
+.subClub{max-width:340px}
+.subClub button{width:47%;font-size:14px;white-space:nowrap}
+.subClub form,.subClub section{margin:0;display:flex;justify-content:space-between}
+.subClub strong{font-size:22px}
+#clubhouse .tip{font-size:13px;color:#c1d7d1;margin:11px 1px;line-height:1.5}
+.ticket{margin:13px 0;text-align:center;border-top:1px solid #ecfff628;padding-top:14px}
+#clubhouse small{font-weight:600}
+.ticket small,.fashion small,.tierTitle{font-size:11px;color:#ffdc98;text-transform:uppercase;letter-spacing:1.2px;margin:0 0 4px}
+.ticket b{font:italic bold 21px Georgia,serif;overflow-wrap:anywhere}
+.tierTitle{margin:18px 0 10px}
+.levels{display:grid;gap:6px;margin-top:10px}
+.levels button{min-height:57px;height:auto;padding:7px 9px;width:100%;border-radius:13px;background:#376d6260;border-color:#e2fff323;text-align:left}
+.levels button span{flex:1;font-size:15px}
+#clubhouse .levels small{display:block;margin:2px 0 0;font:500 12px/1.22 system-ui;text-transform:none;letter-spacing:0;color:#cadeda;white-space:normal}
+.levels b{font-size:12px;color:#ffdf9a}
+#clubhouse .levels canvas{width:42px;height:42px}
+.gearlist svg{color:#fbd797;width:28px;height:28px}
+.gearlist button:disabled b{color:#b8d8ce}
+.fashion{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;border-radius:15px;padding:4px 14px;margin:15px 0 12px;background:linear-gradient(120deg,#083e4b20,#042833ed 65%),linear-gradient(#84b7cb,#ffe7ab 42%,#8caa57 43%,#42683d 85%,#264332)}
+#clubhouse .fashion canvas{width:44%;height:auto;aspect-ratio:2/3;border-radius:0;background:transparent;filter:drop-shadow(-3px 5px 5px #02181055)}
+.fashion div{width:54%}
+.fashion strong{font-size:23px;margin:4px 0}
+.fashion p{margin:0 0 12px;color:#e0eee8}
+#clubhouse .gold:disabled{color:#d3ebe4;background:#1c4347;font-size:13px}
+.swatches{gap:6px;margin:0}
+.swatches button{font-size:11px;padding:9px 0}
+.swatches i{width:34px;height:34px;border-radius:50%;background:linear-gradient(140deg,var(--cap) 28%,var(--shirt) 29%);border:1px solid #ffffff30;box-shadow:inset -3px -4px 6px #0003,0 3px 10px #0111134d}
+.swatches .sphere{background:radial-gradient(circle at 30% 24%,white,var(--ball) 38%,var(--ball) 55%,#0007 120%)}
+#clubhouse .swatches small{margin:0;letter-spacing:0;text-transform:none}
+#clubNotice{position:sticky;bottom:0;color:#95efd6;background:#0a3033;font-size:13px;text-align:center}
+#clubNotice:not(:empty){margin-top:8px;padding:6px;border-radius:8px}
+@media(max-width:420px){#tools:has(#replay:not([hidden])) #locker span{display:none}#tools:has(#replay:not([hidden])) #locker{padding:3px}}
+@media(max-width:380px){#clubhouse{padding:13px}.switches button{font-size:12px}#tools{gap:4px}.levels button{padding:6px}#clubhouse .levels small{font-size:11px}.lineup button,.swatches button{font-size:10px}#tools #wind{padding-right:6px}#tools #replay{padding:0 7px}#clubhouse form strong{font-size:23px}}
+@media(max-height:530px){#tools #locker{display:none}#matchStrip{position:absolute;left:12px;top:23%;max-width:32%;line-height:1.2;height:auto;padding:5px 9px}#result{max-height:90dvh}.pair div.names{position:static}}
+
+#stance.southpaw,.mirrored{transform:scaleX(-1)}
+.southpaw #shade{transform:matrix(1,0,-.49,.205,0,0)}
+.hand{display:flex;align-items:center;gap:10px;margin:0 0 20px;font-size:15px;cursor:pointer}
+.hand input{width:20px;height:20px;accent-color:#9ef0d7}
+#result:has(#card.pair){width:min(375px,92vw)}
+#card.pair div{grid-template-columns:minmax(82px,1fr) 32px 22% 22%}
+@media(max-width:350px){#tools #locker span{display:none}#tools #locker{padding:3px}#result{padding:15px 11px}}
+@media(min-height:531px){
+ main{padding-bottom:max(22px,calc(var(--safe-bottom) + 5px),calc(var(--installed-inset,0px) + 10px))}
+ #credit{bottom:max(4px,calc(var(--safe-bottom) - 22px),var(--installed-inset,0px))}
+}

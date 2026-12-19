@@ -90,7 +90,20 @@ header{text-shadow:0 1px 5px #00182e88}
 .planning main{background:linear-gradient(#03252ddd,transparent 25%,transparent 59%,#041a1df2 100%)}
 .planning #aim{background:#6cf5d6}
 #planTools button{height:36px;font-size:12px;padding:5px 11px;background:#05282de3}
-#planTools #left,#planTools #right{width:38px;font-size:18px}
+#planTools #left,#planTools #right{width:clamp(34px,10vw,42px);font-size:21px;padding:0}
+#planTools>.row{gap:4px}
+#zoomBar{display:flex;align-items:center;border-radius:24px;background:#05282df0;border:1px solid #fff6}
+#zoomBar button{font-size:23px;line-height:1;padding:0;border:none;width:clamp(34px,10vw,43px);background:transparent}
+#zoomBar button:disabled{color:#abc3bc88}
+#zoomBar button:active:not(:disabled){background:#ffffff2b}
+#zoomBar #zoom{background:#ffdf93;color:#062d30;box-shadow:0 1px 5px #051e2840}
+#zoomBar #zoom:disabled{color:#52685e;background:#dae1df88}
+#zoomBar #zoomReset{font-size:12px;gap:4px;width:54px;border-radius:0}
+#zoomBar svg{width:15px;height:15px;stroke-width:2}
+#planTools #spin{padding-inline:8px;white-space:nowrap}
+@media(min-height:531px){#planTools button{height:42px}}
+@media(max-width:379px){#zoomBar #zoomReset{width:39px}#zoomBar svg{display:none}#planTools #spin{padding-inline:5px;font-size:10px}#planTools{gap:3px}}
+@media(max-width:339px){#planTools #spin{white-space:normal;line-height:1.1}}
 #guide{font-size:12px;margin:2px 0 6px}
 #tools button{font-size:12px;height:38px}
 #credit{color:white;text-shadow:1px 1px 3px #132c17;font-size:10px;position:absolute;right:12px;bottom:max(4px,calc(env(safe-area-inset-bottom) - 22px));pointer-events:auto}
@@ -184,7 +197,8 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 .replaying #flightReadout{display:block}
 .replaying #travel{font-size:26px}
 @media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
-</style></head>
+</style>
+<link rel="stylesheet" href="./clubhouse.css?v=9"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -208,18 +222,25 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 <div class="row"><button id="menu">Courses</button><button id="view">Flyover</button></div>
 </section><section id="stats"><span></span><span id="dist"></span><span id="shot"></span></section>
 <div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
+<button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
 <button id="sound" aria-label="Mute sound" aria-pressed="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke-width="1.2"/><path id="waves" d="M15.5 8.5q3 3.5 0 7M18.7 5.5q5.8 6.5 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
 </button>
 <button hidden id="replay" aria-label="Replay last swing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.1 10a8.5 8.5 0 1 1 .9 6"/><path d="M11 9.7v5.7l4.4-2.9Z" fill="currentColor"/></svg>Replay</button>
 </div>
+<button id="matchStrip" hidden></button>
 </header>
 <div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
 <div id="flightReadout"><span id="phase"></span><b id="travel"></b></div>
-<div hidden id="result"><small></small><strong id="score"></strong><div id="card"></div><div id="total"></div><button id="again">Next</button></div>
+<div hidden id="result"><small></small><strong id="score"></strong><div id="matchScore" hidden></div><div id="card"></div><div id="total"></div><div id="earned"></div><button id="again">Next</button></div>
 <footer>
 <div id="planTools">
- <button id="zoom">Closer</button><button id="spin">Roll · Normal</button>
+ <div id="zoomBar" role="group" aria-label="Aim zoom">
+  <button id="zoomOut" aria-label="Zoom out" disabled>−</button>
+  <button id="zoomReset" aria-label="Show full hole" title="Show full hole"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span id="scaleText">1×</span></button>
+  <button id="zoom" aria-label="Zoom in">+</button>
+ </div>
+ <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
 <div id="guide"></div>
@@ -233,13 +254,32 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 </footer>
 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" id="credit" hidden>© OpenStreetMap contributors</a>
 </main>
+<dialog id="clubhouse" aria-label="Clubhouse">
+ <form method="dialog"><strong>Clubhouse</strong><span id="balance"></span><button aria-label="Close clubhouse">×</button></form>
+ <nav aria-label="Player options"><button id="playTab">Play</button><button id="outfitsTab">Outfits</button><button id="gearTab">Gear</button></nav>
+ <div id="clubPanel"></div>
+ <div role="status" id="clubNotice"></div>
+</dialog>
+<dialog id="naming" class="subClub">
+ <form id="saveName">
+ <strong>Edit player</strong>
+ <input id="nameBox" aria-label="Player name" autocomplete="off" maxlength="12" required>
+ <label class="hand"><input type="checkbox" id="leftHand"> Left-handed swing</label>
+ <section><button type="button" id="cancelName">Cancel</button><button class="gold">Save player</button></section>
+ </form>
+</dialog>
+<dialog id="purchase" class="subClub">
+ <strong id="purchaseText"></strong><p id="afterPurchase"></p>
+ <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
+</dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V8.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.0</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
  <button id="practiceTab">Practice</button>
 </nav>
+<button id="visitClub">Clubhouse <span>Players · Matches · Gear ›</span></button>
 <div id="choices">
  <small>Southeastern Massachusetts</small>
  <div id="mass"></div>
@@ -249,7 +289,7 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 </div>
 <div id="mycourse" hidden>
  <div id="roundHead"><small id="region"></small><strong id="courseName"></strong><p id="courseStats"></p></div>
- <div id="scoreBox"><section><b>Scorecard</b><b id="tally"></b></section><div id="ledger"></div></div>
+ <div id="scoreBox"><section><b>Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
  <div id="practiceBox" hidden><p>Choose a hole to practice. Your round stays saved.</p><div id="practice"></div></div>
  <div id="mapBox">
   <div id="routing"></div>
@@ -259,9 +299,11 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
   <p id="links"></p></details>
  </div>
  <details><summary>How to play</summary>
+ <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players. Each course saves each matchup separately on this device.</p>
+ <p>In a match both players finish the same hole before moving on. Tap the score at the top for the round standings. The lowest total wins. Skipping the computer’s turn keeps its score.</p>
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
- <p>Tap Aim and drag the ring to choose your finish. The white dot marks the first bounce when there’s room to show it. Use Closer and the arrows to fine-tune your shot. A placed target accounts for wind and break.</p>
+ <p>Tap Aim and tap a landing spot. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The ring marks the projected finish after wind, break and roll. A white dot shows first bounce when space allows.</p>
  <p>After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
@@ -273,4 +315,4 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 </dialog>
 <div id="load" role="status"><img src="../icons/ocean-links-180.png" width="180" height="180" alt=""><b>Ocean State Links</b><span>Preparing the course…</span></div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload to try again.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=8.2"></script></body></html>
+<script type=module src="./game.js?v=9"></script></body></html>

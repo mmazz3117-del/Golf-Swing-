@@ -1,14 +1,14 @@
-import {createHead} from './head.js?v=8'
+import {createHead} from './head.js?v=9'
 
 // Right-handed golfer in local metres. The ball is on the origin, +X is
 // across the stance, and the target is along -Z. One dynamic mesh contains
 // all the fitted clothing, limbs, hands, shoes and shaft.
-export function createGolfer(T,scene){
+export function createGolfer(T,scene,kitColors={}){
  const {sin,cos,PI,min,max,sqrt,abs}=Math
  const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
  const X=v(1),Y=v(0,1),Z=v(0,0,1)
  const group=new T.Group()
- const head=createHead(T)
+ const head=createHead(T,kitColors.cap)
  const body=new T.BufferGeometry()
  const kit=new T.Mesh(body,new T.MeshPhongMaterial({vertexColors:true,shininess:14,specular:0x101519,side:T.DoubleSide}))
  kit.frustumCulled=false
@@ -27,7 +27,8 @@ export function createGolfer(T,scene){
  const sat=x=>max(0,min(1,x))
  const smooth=x=>(x=sat(x),x*x*(3-2*x))
  const ink=0x14263e,blue=0x213452,seam=0x34475e,white=0xf4f3ea,ivory=0xdde2e0
- const skin=0xbb754b,tan=0xd18a5d,shade=0x965133,shirt=0x009ba5,fold=0x007684,edge=0x087781
+ const skin=0xbb754b,tan=0xd18a5d,shade=0x965133,shirt=kitColors.shirt||0x009ba5
+ const fold=new T.Color(shirt).multiplyScalar(.57),edge=new T.Color(shirt).multiplyScalar(.75)
  const colors=[],index=[],palette=new Map()
  const pos=new Float32Array(13500)
  let cursor=0,init=true
@@ -251,7 +252,7 @@ export function createGolfer(T,scene){
   // Soft fabric folds, tucked hem, yoke, collar and two-button placket.
   const top=[
    [-.023,.126,.163,fold],[.012,.136,.169,fold],[.036,.139,.177,shirt,.003,0,.019],
-   [.058,.131,.173,0x018d94,0,0,.012],[.083,.134,.178,shirt,.002,0,.016],
+   [.058,.131,.173,edge,0,0,.012],[.083,.134,.178,shirt,.002,0,.016],
    [.114,.137,.172,shirt,0,0,.01],[.17,.131,.172,shirt],[.24,.13,.19,shirt],
    [.312,.141,.207,shirt,.004],[.364,.135,.214,shirt],[.393,.125,.219,shirt],
    [.422,.111,.222,shirt],[.452,.085,.192,shirt],[.473,.071,.144,edge],[.485,.06,.091,edge]

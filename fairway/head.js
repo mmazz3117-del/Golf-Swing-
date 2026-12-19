@@ -1,6 +1,6 @@
 // Right-handed profile. Model the small details in millimetres, then emit a
 // single indexed mesh in metres so the whole head costs one draw call.
-export function createHead(T) {
+export function createHead(T,cap=0xfaf9f3) {
  const xyz=[],rgb=[],indices=[],palette=new Map()
  const {sin,cos,exp,abs,sqrt,PI}=Math
  const clamp=x=>Math.min(1,Math.max(0,x))
@@ -52,7 +52,7 @@ export function createHead(T) {
    return [p.x,p.y,p.z,tint,light]
   },true,true)
  }
- const skin=0xbb754b, hair=0x291f1e,navy=0x112338,ivory=0xfaf9f3
+ const skin=0xbb754b, hair=0x291f1e,navy=0x112338,ivory=cap
  // Jaw, lips, nose, cheeks, brow and forehead. Extra angular samples in the
  // sagittal plane keep the bridge continuous without welding on a nose.
  const sections=[
