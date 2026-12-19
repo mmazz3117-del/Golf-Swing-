@@ -7,7 +7,11 @@
 .planning #tools #sound,.timing #tools #sound,.busy #tools #sound{margin-left:auto}
 #badge,#clubhouse canvas{position:static;display:block;border-radius:50%;background:linear-gradient(160deg,#708881,#304f48);pointer-events:none}
 #badge{height:29px;width:29px;border:1px solid #ffdf92}
-#matchStrip{margin:6px 0 0 auto;height:28px;font-size:11px;padding:2px 10px;color:#faf6dd;letter-spacing:.1px;max-width:100%;overflow:hidden}
+#matchStrip{margin:6px 0 0 auto;min-height:30px;height:auto;font-size:11px;padding:5px 11px;color:#faf6dd;letter-spacing:.1px;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+#matchStrip:after{content:"";width:5px;height:5px;border:solid #8eead7;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);flex:none}
+@media(min-height:531px){
+ body:not(.busy) header:has(#matchStrip:not([hidden]))+#feedback{top:calc(var(--header-top) + 191px)}
+}
 #visitClub{margin:12px 0 2px;width:100%;justify-content:space-between;background:#86ddc015;color:#9ef0d7;font-size:14px}
 #visitClub span{font-size:12px;font-weight:500;color:white}
 #result{max-height:calc(100% - 2 * max(30px,var(--header-top)));overflow:auto;touch-action:pan-y;max-width:94vw}
@@ -20,10 +24,46 @@
 .pair div b:last-child{color:#8eead7}
 .pair div.names{font-size:11px!important;background:#0d3030;position:sticky;top:0;z-index:1}
 #result .pair{max-height:24dvh}
-.rivalTurn #tools,.rivalTurn footer,.rivalTurn #menu{visibility:hidden}
-.rivalTurn #flightReadout{display:block}
-.rivalTurn #travel{font:italic bold 26px Georgia,serif}
-.rivalTurn #phase{font-size:12px;letter-spacing:1px}
+/* Keep each computer shot legible from setup through the landing. */
+.rivalTurn #tools,.rivalTurn footer,.rivalTurn #menu{display:none}
+.rivalTurn #view{white-space:nowrap;background:#052938e3;border-color:#fff6}
+.rivalTurn #flightReadout,.turnCard{
+ background:linear-gradient(148deg,#114441f5,#04232af7);
+ border:1px solid #beffef52;border-radius:18px;box-shadow:0 8px 32px #001e204d;text-align:center
+}
+.rivalTurn #flightReadout{display:block;width:max-content;min-width:min(224px,92%);max-width:92%;bottom:max(5%,calc(var(--safe-bottom) + 10px),calc(var(--installed-inset,0px) + 21px))}
+.rivalTurn #travel{font:italic bold clamp(21px,6vw,26px)/1.2 Georgia,serif;margin-top:3px}
+.rivalTurn #phase{display:block;font-size:11px;letter-spacing:1.2px;color:#ffdf93}
+
+/* Cover the touch surface until the receiving player is ready. */
+.passing #tools,.passing header button,.passing footer,.passing #feedback,.passing #flightReadout{display:none}
+#passTurn{
+ position:absolute;inset:0;z-index:6;pointer-events:auto;touch-action:none;
+ display:grid;place-items:end center;
+ padding:0 max(14px,env(safe-area-inset-right)) max(24px,calc(var(--safe-bottom) + 8px),calc(var(--installed-inset,0px) + 21px)) max(14px,env(safe-area-inset-left))
+}
+.turnCard{display:grid;gap:12px;width:min(100%,365px);padding:14px 18px;line-height:1.4;overflow-wrap:anywhere}
+#passFrom{font-size:12px;color:#a7ead9}
+.nextPlayer{display:flex;align-items:center;justify-content:center;gap:10px;margin:5px 0 3px}
+.nextPlayer small{flex:none;letter-spacing:1.5px}
+#passName{font-size:clamp(21px,6.3vw,26px)}
+#passDetail{font-size:13px;font-weight:500;color:#e3f1eb}
+#takeTurn{height:44px;background:linear-gradient(#fff0bd,#ffda8b);color:#082d2e;font-weight:750;font-size:15px}
+#takeTurn:active{background:#ffc96f}
+@media(max-height:675px){
+ .turnCard{padding:9px 12px;gap:8px}
+ .nextPlayer{margin:1px 0}
+ #passDetail,#passFrom{font-size:12px}
+ #passName{font-size:21px}
+}
+@media(max-height:530px){
+ .rivalTurn header,.passing header{width:min(100%,740px)}
+ .rivalTurn #flightReadout{padding:6px 15px;bottom:max(17px,var(--safe-bottom))}
+ .rivalTurn #travel{font-size:21px;margin-top:1px}
+ #passTurn{padding-bottom:max(18px,var(--safe-bottom))}
+ .turnCard{width:min(100%,450px);grid-template-columns:1fr auto;align-items:center;padding:7px 12px}
+ #takeTurn{font-size:14px;white-space:nowrap}
+}
 /* Clubhouse */
 #clubhouse,.subClub{background:linear-gradient(154deg,#164543,#082e31 46%,#071f26);border:1px solid #e8fff533;box-shadow:0 26px 90px #01121477}
 #clubhouse{width:min(96vw,444px);max-height:min(92dvh,calc(100% - var(--safe-top) - var(--safe-bottom) - 20px));padding:18px;scrollbar-width:thin}

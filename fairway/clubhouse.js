@@ -92,7 +92,7 @@ export function clubhouse(){
      options='<div class="tierTitle">Second player</div><div class="switches">'+players.filter(q=>q!==me).map(q=>choice('partner',q.id,esc(q.name),q.id===draft.second)).join('')+'</div>'
     }
     const action=currentGame&&!isPractice?'Return to game':progressText?'Resume':'Play'
-    const detail={solo:'Your own scorecard and personal best.',local:'Pass the phone after each hole. Both players earn points.',cpu:'Finish each hole, then watch or skip the computer’s shots.'}[draft.mode]
+    const detail={solo:'Your own scorecard and personal best.',local:'After both tee shots, whoever is farther from the cup plays next. Pass the phone when prompted.',cpu:'After both tee shots, whoever is farther from the cup plays next. Watch or skip each computer shot.'}[draft.mode]
     markup+='<div class="identity"><button id="rename">'+esc(p.name)+edit+'</button><span>'+p.holes+' holes played</span></div>'+
      '<div class="switches">'+['Solo','vs CPU','2 players'].map((m,i)=>choice('mode',modes[i],m,modes[i]===draft.mode)).join('')+'</div>'+
      options+'<p class="tip">'+detail+(opp?' Lowest total wins.':'')+'</p>'+

@@ -1,5 +1,6 @@
 import {createGolfer} from './golfer.js?v=9'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.1'
+import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=9'
 import {playRival} from './rival.js?v=9'
 import {createWoods} from './woods.js?v=8'
@@ -48,12 +49,10 @@ const pad=n=>String(n).padStart(2,'0')
 const relative=n=>n===0?'E':n>0?'+'+n:String(n)
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<course.length?saved.scores:[]
-// Pass-and-play posts a score for the first golfer before the second
-// starts. Keep that score even if the second player restarts their hole.
 const {config,players,other}=clubRoom
 const localPair=!isPractice&&config.mode==='local',cpu=!isPractice&&config.mode==='cpu',paired=localPair||cpu
-const first=players[config.first],posted=localPair&&Number.isInteger(saved.posted)&&saved.posted>0?saved.posted:0
-const golfer=posted?other:first
+const first=players[config.first],roster=[first,other]
+let golfer=first
 const opponents=paired&&Array.isArray(saved.opponents)?saved.opponents:[]
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
 const hole=isPractice?practice-1:scores.length
@@ -155,14 +154,15 @@ document.title=venue+' · '+title
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
 function storeRound(extra={}){
  if(isPractice)return
- const value=JSON.stringify({scores,x,z,shots,run,opponents,posted,...extra})
+ const state=paired?{x:balls[0].x,z:balls[0].z,shots:balls[0].shots,balls,last,handoff,complete:balls.every(b=>b.done)}:{x,z,shots}
+ const value=JSON.stringify({scores,run,opponents,...state,...extra})
  try{localStorage.setItem(key,value)}catch{
   try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(value))}catch{}
  }
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9')
+ u.searchParams.set('v','9.1')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
  if(u.pathname===location.pathname&&u.search===location.search){
@@ -175,57 +175,66 @@ function lead(a,b,final=false){
  const delta=totalOf(b)-totalOf(a)
  return delta?(delta>0?first:other).name+(final?' wins by ':' leads by ')+Math.abs(delta):final?'Match tied':'All square'
 }
+const hasProgress=record=>record.scores?.length||record.shots||record.posted||record.balls?.some(b=>b.shots)
+function distanceLabel(yards){
+ return yards<1/3?Math.round(yards*36)+' in':yards<12?(yards*3).toFixed(1)+' ft':Math.round(yards)+' yd'
+}
 function matchLine(){
  const strip=$('matchStrip')
  strip.hidden=!paired||won
- if(paired){
-  const status=posted?first.name+' scored '+posted:lead(scores,opponents)
-  strip.textContent=posted?golfer.name+' to play · '+status:first.name+' vs '+other.name+' · '+status
+ if(!paired)return
+ const waiting=balls[1-active],name=roster[1-active].name
+ if(!waiting.shots){
+  strip.textContent=golfer.name+' tees off first · '+(hole?lead(scores,opponents):'vs '+name)
+  return
  }
+ const status=waiting.done?'in for '+waiting.shots:distanceLabel(remaining(waiting,pin))+' out'
+ strip.textContent=golfer.name+' to play · '+name+' '+status
 }
 const escapeName=p=>p.name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function matchCard(a,b){
  return '<div class="names"><span>Hole</span><span>Par</span><b>'+escapeName(first)+'</b><b>'+escapeName(other)+'</b></div>'+
   course.map((v,i)=>'<div><span>'+v.title+'</span><span>'+v.par+'</span><b>'+(a[i]||'—')+'</b><b>'+(b[i]||'—')+'</b></div>').join('')
 }
-function finishHole(restoring=false){
- if(!isPractice){
-  storeRound({complete:true})
-  if(cpu&&!restoring){watchRival();return}
- }
+function finishHole(){
+ if(!isPractice)storeRound({complete:true})
  showResult()
 }
 function showResult(){
  won=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;draw()
  $('matchStrip').hidden=true
- const handoff=localPair&&!posted
- const card=isPractice?[shots]:scores.concat(posted||shots),diff=shots-par
- const rivalCard=paired&&!handoff?opponents.concat(cpu?rival.score:shots):opponents
+ const score=paired?balls[0].shots:shots,diff=score-par
+ const card=isPractice?[score]:scores.concat(score)
+ const rivalCard=paired?opponents.concat(balls[1].shots):opponents
  const sum=totalOf(card),over=sum-(isPractice?par:totalOf(course.slice(0,card.length).map(v=>v.par)))
  $('result').hidden=false
- $('score').textContent=shots===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+ $('score').textContent=score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
  $('total').textContent=sum+' strokes · '+relative(over)
  $('matchScore').hidden=!paired
  if(paired){
-  $('score').textContent=golfer.name+' · '+$('score').textContent
-  $('matchScore').textContent=handoff?first.name+' took '+shots+' strokes. Pass to '+other.name+'.':
-   first.name+' '+card.at(-1)+' · '+other.name+' '+rivalCard.at(-1)+(cpu&&rival.pickedUp?' (picked up)':'')
-  $('total').textContent=handoff?'':(lastHole?'Final':'Thru '+(hole+1))+' · '+sum+' – '+totalOf(rivalCard)+' · '+lead(card,rivalCard,lastHole)
+  const next=teeHonor(card,rivalCard)
+  $('score').textContent=lastHole?lead(card,rivalCard,true):score===balls[1].shots?'Hole tied':roster[next].name+' wins the hole'
+  $('matchScore').textContent=first.name+' '+score+' · '+other.name+' '+balls[1].shots+(cpu&&rival.pickedUp?' (picked up)':'')
+  $('total').textContent=(lastHole?'Final':'Thru '+(hole+1))+' · '+sum+' – '+totalOf(rivalCard)+(lastHole?'':' · '+lead(card,rivalCard))
  }
  $('card').classList.toggle('pair',paired)
  $('card').innerHTML=paired?matchCard(card,rivalCard):(isPractice?[layout]:course).map((v,i)=>'<div><span>'+v.title+'</span><span>Par '+v.par+'</span><b>'+(card[i]||'—')+'</b></div>').join('')
  $('card').scrollTop=Math.max(0,(hole-3)*30)
- const pts=isPractice?0:clubRoom.award(golfer,key,run,hole,shots,par)
- $('earned').textContent=pts?'+'+pts+' pts · '+golfer.points+' in the Clubhouse':''
- $('again').textContent=isPractice?'Practice again':handoff?'Play as '+other.name:lastHole?(paired?'Rematch':'New round'):'Next · '+course[hole+1].title
+ const pts=isPractice?0:clubRoom.award(first,key,run,hole,score,par)
+ if(localPair){
+  const pts2=clubRoom.award(other,key,run,hole,balls[1].shots,par)
+  $('earned').textContent=first.name+' +'+pts+' pts · '+other.name+' +'+pts2+' pts'
+ }else $('earned').textContent=pts?'+'+pts+' pts · '+first.points+' in the Clubhouse':''
+ $('again').textContent=isPractice?'Practice again':lastHole?(paired?'Rematch':'New round'):'Next · '+course[hole+1].title
  $('again').onclick=()=>{
   if(isPractice)return reset()
-  if(handoff)storeRound({posted:shots,shots:0,x:0,z:0,complete:false})
-  else storeRound({scores:lastHole?[]:card,opponents:lastHole?[]:rivalCard,posted:0,shots:0,x:0,z:0,complete:false,run:lastHole?null:run})
+  const tee=lastHole?0:teeHonor(card,rivalCard)
+  const fresh=paired?{balls:[atTee(),atTee()],last:null,handoff:localPair&&last!==tee}:{}
+  storeRound({scores:lastHole?[]:card,opponents:lastHole?[]:rivalCard,shots:0,x:0,z:0,complete:false,run:lastHole?null:run,...fresh})
   location.reload()
  }
  $('guide').textContent=isPractice?'Practice complete':lastHole?'Round complete · Par '+parSum:title+' complete'
- if(!isPractice&&!handoff&&lastHole)try{
+ if(!isPractice&&lastHole)try{
   const best=Number(localStorage.getItem(key+'.best'))
   if(!best||sum<best)localStorage.setItem(key+'.best',sum)
  }catch{}
@@ -1722,92 +1731,186 @@ function feedback(title,detail,ms=1550){
  badge.hidden=false
  feedbackTimer=setTimeout(()=>{badge.hidden=true},ms)
 }
+// Time away from the game shouldn't fast-forward either player's shot.
+let hiddenAt=document.hidden?performance.now():null,pausedMs=0
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)hiddenAt=performance.now()
+ else if(hiddenAt!==null){pausedMs+=performance.now()-hiddenAt;hiddenAt=null}
+})
 function animate(ms,step,end){
- const start=performance.now()
+ const start=(hiddenAt??performance.now())-pausedMs
  let previous
  function tick(now){
+  if(document.hidden){frame=requestAnimationFrame(tick);return}
   if(previous!==undefined)measureFrame(now-previous)
   previous=now
-  const t=sat((now-start)/ms)
+  const t=sat((now-pausedMs-start)/ms)
   step(t);draw()
   if(t<1)frame=requestAnimationFrame(tick)
   else end()
  }
  frame=requestAnimationFrame(tick)
 }
-// One opponent plan per hole. The match seed, difficulty and terrain decide
-// their shots before we tee off. Watching or skipping cannot change the score.
+// Only completed strokes go into the save. Restoring a paused computer
+// swing replays that shot from the same spot, with the same outcome.
 const rival=cpu?playRival({level:config.skill,seed:run+':'+slug+':'+hole,pin,par,wind,grade,height,surface,axis}):null
-let humanState
+const honor=paired?teeHonor(scores,opponents):0
+const balls=paired?restoreBalls(saved,pin,rival):[atTee(),atTee()]
+const priorSwings=[null,null]
+let last=paired&&(saved.last===0||saved.last===1)?saved.last:null
+let active=honor,handoff=localPair&&!!(saved.handoff||(!saved.balls&&nextToPlay(balls,honor,last,pin)===1))
+let computerShot
+function passPhone(){
+ busy=true
+ document.body.classList.add('busy','passing')
+ const from=balls[1-active]
+ const where=from.done?'in for '+from.shots:distanceLabel(remaining(from,pin))+' to pin'
+ $('passFrom').textContent=from.shots?roster[1-active].name+' · '+where:'Hole '+number+' · First on the tee'
+ $('passName').textContent=golfer.name
+ const reason=!shots?'On the tee':from.done?'To finish':remaining(from,pin)<d?'Farthest away':'Your turn'
+ $('passDetail').textContent='Shot '+(shots+1)+' · '+distanceLabel(d)+' to pin · '+reason
+ $('passTurn').hidden=false
+}
+$('takeTurn').onclick=()=>{
+ if(!handoff||$('passTurn').hidden)return
+ handoff=busy=false
+ $('passTurn').hidden=true
+ document.body.classList.remove('busy','passing')
+ storeRound()
+ address()
+}
+function startTurn(){
+ const next=nextToPlay(balls,honor,last,pin)
+ if(next<0){
+  active=last??0
+  // On a reload there is no finishing camera yet.
+  if(!range){x=0;z=pin;shots=balls[0].shots;setup()}
+  showResult();return
+ }
+ active=next
+ feedback()
+ if(cpu&&active===1){watchRival();return}
+ const localGolfer=roster[active]
+ if(golfer.look!==localGolfer.look)releaseRig()
+ golfer=localGolfer
+ dress()
+ ;({x,z,shots}=balls[active])
+ lastSwing=priorSwings[active]
+ $('replay').hidden=!lastSwing
+ ball.visible=shadow.visible=true
+ setup()
+ if(handoff)passPhone()
+ else if(last===active&&!balls[1-active].done&&balls[1-active].shots){
+  feedback(golfer.name+' again','Still farthest from the pin',1250)
+ }else if(cpu&&last===1){
+  feedback('Your turn',balls[1].done?other.name+(rival.pickedUp?' picked up':' is in for '+balls[1].shots):!shots?'On the tee':'Farthest from the pin',1250)
+ }
+}
+function recordStroke(b){
+ balls[active]=b
+ last=active
+ const next=nextToPlay(balls,honor,last,pin)
+ handoff=localPair&&next>=0&&next!==active
+ storeRound()
+}
+function finishTurn(X,Z,holed,penalty){
+ priorSwings[active]=lastSwing
+ const b=holed?{x:0,z:pin,shots,done:true}:penalty?{x,z,shots:shots+1,done:false}:{x:X,z:Z,shots,done:false}
+ recordStroke(b)
+ $('phase').textContent=golfer.name+' · '+(holed?'In the cup':penalty||surface(X,Z))
+ $('travel').textContent=holed?'In for '+shots:penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
+ // Leave the landing in view long enough to read it before moving to
+ // the other ball. Keep input locked through this short pause.
+ animate(holed||penalty?1550:1150,()=>{},()=>{
+  busy=false
+  document.body.classList.remove('busy','striking')
+  startTurn()
+ })
+}
 function watchRival(){
- humanState={x,z,shots,d,lie,angle,aim,putt,club,bag,shot,power}
+ if(planning)setPlanning(false)
  busy=rivalTurn=true
  document.body.classList.add('busy','rivalTurn')
- $('view').textContent='Skip'
+ $('view').textContent='Skip shot'
  $('replay').hidden=true
  equipLook(other.look)
  ball.material.color.set(0xfffefa)
- let i=0
- function next(){
-  if(i>=rival.shots.length){endRival();return}
-  const action=rival.shots[i++]
-  x=action.x;z=action.z;shots=action.stroke;lie=action.lie;putt=action.putt
-  d=hypot(x,z-pin);angle=action.dir;aim=0;power=action.power;shot=action.path
-  bag=[[shot.total,action.club]];club=0
-  $('phase').textContent=other.name+' · '+other.label+' · Shot '+shots
-  $('travel').textContent=action.club
-  $('shot').textContent=other.name+' · '+shots
-  $('dist').textContent=measure(d)+' to pin'
-  ball.visible=shadow.visible=true;player.visible=flag.visible=pennantShadow.visible=!putt
-  distanceTravelled=0;flag.scale.setScalar(clamp(d/85,1,2.15))
-  setCamera();place(x,z)
-  const start=cam.position.clone(),orientation=cam.quaternion.clone()
-  const ms=clamp(shot.ms*.53,760,1880),hold=390
-  let sound=false,splash=false
-  animate(hold+ms+305,t=>{
-   const elapsed=t*(hold+ms+305)
-   if(elapsed<hold){
-    swing(-power*1.98*sin(PI*ease(elapsed/hold)))
-    return
+ // Find by stroke instead of array index. A penalty costs two strokes.
+ const action=computerShot=rival.shots.find(a=>a.stroke===balls[1].shots+1)
+ x=action.x;z=action.z;shots=action.stroke;lie=action.lie;putt=action.putt
+ d=hypot(x,z-pin);angle=action.dir;aim=0;power=action.power;shot=action.path
+ range=shot.total;goal=power;spin=action.spin;alignment=0
+ bag=[[range,action.club]];club=0
+ $('phase').textContent=other.name+' · Shot '+shots
+ $('travel').textContent=action.club+(shots===1?' · On the tee':last===1&&!balls[0].done?' · Still away':'')
+ $('shot').textContent='Shot '+shots
+ $('dist').textContent=measure(d)+' to pin'
+ ball.visible=shadow.visible=true;player.visible=flag.visible=pennantShadow.visible=!putt
+ distanceTravelled=0;flag.scale.setScalar(clamp(d/85,1,2.15))
+ setCamera();place(x,z);swing(0);draw()
+ const start=cam.position.clone(),orientation=cam.quaternion.clone()
+ // Use the same real-time flight clock as the human player, including
+ // time to address the ball, swing, and see the lie after the shot.
+ const addressMs=1250,backMs=putt?485:780,downMs=putt?160:285
+ const impact=addressMs+backMs+downMs,ms=shot.ms*action.t
+ const duration=impact+ms+1550
+ let sound=false,finished=false,downswing=false,bounced=false
+ animate(duration,t=>{
+  const elapsed=t*duration
+  if(elapsed<impact){
+   const back=sat((elapsed-addressMs)/backMs)
+   const down=sat((elapsed-addressMs-backMs)/downMs)
+   if(down>0&&!downswing){
+    audio.swing({...action,delay:(impact-elapsed)/1000})
+    downswing=true
    }
-   if(!sound){audio.impact({...action,quality:.9});sound=true}
-   const progress=sat((elapsed-hold)/ms)
-   distanceTravelled=progress*action.t
-   const [a,b,lift]=shot.at(distanceTravelled)
-   player.visible=!putt&&progress<.103
-   swing((.7+power*1.59)*ease(sat(progress*7)))
-   if(!putt){
-    const back=clamp(shot.total*.12,4.5,26)*(1-.58*ease(progress))
-    const look=point(a,b,lift)
-    const eye=new V(a-back*sin(angle),look.y+back*.6,-b+back*cos(angle))
-    eye.y=max(eye.y,height(eye.x,-eye.z)+1.5)
-    cam.position.copy(start).lerp(eye,ease(sat((progress-.105)*3.6)))
-    cam.lookAt(look.add(new V(0,back*.09,0)));cam.quaternion.slerp(orientation,1-ease(sat(progress*10)))
+   swing(-power*1.98*ease(back)*(1-down*down))
+   return
+  }
+  if(!sound){
+   audio.impact({...action,quality:.9})
+   if(putt)audio.roll({lie,putt,ms,power})
+   sound=true
+  }
+  if(finished)return
+  const progress=sat((elapsed-impact)/ms)
+  distanceTravelled=progress*action.t
+  const [a,b,lift]=shot.at(distanceTravelled)
+  player.visible=!putt&&progress<.103
+  swing((.7+power*1.59)*ease(sat(progress*7)))
+  if(!putt){
+   const back=clamp(shot.total*.12,4.5,26)*(1-.58*ease(progress))
+   const look=point(a,b,lift)
+   const eye=new V(a-back*sin(angle),look.y+back*.6,-b+back*cos(angle))
+   eye.y=max(eye.y,height(eye.x,-eye.z)+1.5)
+   cam.position.copy(start).lerp(eye,ease(sat((progress-.105)*3.6)))
+   cam.lookAt(look.add(new V(0,back*.09,0)));cam.quaternion.slerp(orientation,1-ease(sat(progress*10)))
+   if(!bounced&&!action.penalty&&distanceTravelled>=.75){
+    audio.bounce({lie:surface(shot.cx,shot.cz),power})
+    bounced=true
    }
-   place(a,b,lift)
-   if(progress>=1){
-    ball.visible=shadow.visible=!action.holed&&!action.penalty
-    if(!splash){
-     if(action.penalty==='Water')audio.water()
-     if(action.holed)audio.cup({under:par-rival.score,putt})
-     splash=true
-    }
-    $('travel').textContent=action.holed?'In for '+rival.score:action.penalty?action.penalty+' · +1':action.landing
-   }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
-  },next)
- }
- next()
+  }
+  place(a,b,lift)
+  if(progress>=1){
+   finished=true
+   ball.visible=shadow.visible=!action.holed&&!action.penalty
+   if(action.penalty==='Water')audio.water()
+   if(action.holed)audio.cup({under:par-rival.score,putt})
+   $('phase').textContent=other.name+' · '+(action.holed?'In the cup':action.landing)
+   $('travel').textContent=action.holed?'In for '+rival.score:action.penalty?'Penalty · +1':distanceLabel(action.remaining)+' to pin'
+  }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
+ },endRival)
 }
 function endRival(){
  if(!rivalTurn)return
  cancelAnimationFrame(frame)
- ;({x,z,shots,d,lie,angle,aim,putt,club,bag,shot,power}=humanState)
+ const action=computerShot
+ const [u,v]=action.penalty?[action.x,action.z]:action.end
+ recordStroke({x:u,z:v,shots:action.stroke+(action.penalty?1:0),done:action===rival.shots.at(-1)})
  rivalTurn=busy=false
  document.body.classList.remove('busy','rivalTurn')
  $('view').textContent='Flyover'
- $('dist').textContent=measure(d)+' to pin'
- $('shot').textContent='Shot '+shots
- dress();showResult()
+ startTurn()
 }
 
 function hit(){
@@ -1884,9 +1987,16 @@ function hit(){
    }
    if(!splashed)place(X,Z,Y)
   },()=>{
-   busy=false;document.body.classList.remove('busy','striking')
    feedback()
-   if(!penalty&&(caught||hypot(X,Z-pin)<.064)){if(!caught)drop();finishHole();return}
+   const holed=!penalty&&(caught||hypot(X,Z-pin)<.064)
+   if(holed&&!caught)drop()
+   if(paired){
+    if(penalty==='Water'&&!splashed)audio.water()
+    finishTurn(X,Z,holed,penalty)
+    return
+   }
+   busy=false;document.body.classList.remove('busy','striking')
+   if(holed){finishHole();return}
    const played=measure(len)
    if(penalty){
     if(penalty==='Water'&&!splashed)audio.water()
@@ -2155,9 +2265,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptCo
 function reset(){
  lastSwing=null;$('replay').hidden=true
  cancelAnimationFrame(frame);won=busy=review=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true
- $('view').textContent='Flyover';$('result').hidden=true;setup();storeRound()
+ $('view').textContent='Flyover';$('result').hidden=true
+ if(paired){
+  balls[0]=atTee();balls[1]=atTee()
+  priorSwings.fill(null);last=null;handoff=localPair&&active!==honor
+  storeRound();startTurn()
+ }else{setup();storeRound()}
 }
-$('reset').onclick=()=>{if(!busy){$('courses').close();reset()}}
+$('reset').onclick=()=>{
+ if(busy)return
+ if(paired&&$('reset').textContent!=='Restart both?'){
+  $('reset').textContent='Restart both?';return
+ }
+ $('courses').close();reset()
+}
 const routesById={
 'parker':'M52,91 46,63 47,55M40,61 50,34 57,26M62,19 36,35 33,38M24,40 43,22 55,16 62,14M64,9 74,36 76,41M71,43 64,29M64,21 53,47 50,52M53,54 63,75 75,76M76,80 55,89',
 'segregansett':'M53,76 52,61 52,57M43,54 53,49 53,39 52,37M47,31 55,33M57,31 46,26 41,23M39,22 44,10 46,9M50,10 43,18M41,19 55,28 61,29 62,28M60,35 63,48 65,54M63,54 59,40 58,36M55,36 59,48 60,52M54,56 57,67 58,70M58,74 53,84 49,87M50,85 51,77M49,76 47,86 39,90 38,91M35,91 44,82 46,78M43,81 44,66 43,62M45,63 45,56M48,53 49,64 50,71 50,74',
@@ -2217,7 +2338,7 @@ $('menu').onclick=()=>{
   const id=entry.id,data=loadRound(clubRoom.key(id))
   let best=0
   try{best=Number(localStorage.getItem(clubRoom.key(id)+'.best'))}catch{}
-  const progress=data.scores?.length||data.shots||data.posted
+  const progress=hasProgress(data)
   const current=id===slug&&!isPractice
   const b=document.createElement('button');b.className='venue';b.id=id
   if(current)b.setAttribute('aria-current','true')
@@ -2243,12 +2364,11 @@ $('menu').onclick=()=>{
  $('rivalTally').hidden=!paired
  if(paired){
   const a=scores.slice(),b=opponents.slice()
-  if(posted)a.push(posted)
-  if(won){
-   if(!posted)a.push(shots)
-   if(cpu||posted)b.push(cpu?rival.score:shots)
-  }else if(shots)(posted?b:a).push(shots+'*')
-  const through=b.length&&typeof b.at(-1)==='string'?b.length-1:b.length
+  for(const [i,row] of [a,b].entries()){
+   const state=balls[i]
+   if(state.shots)row.push(state.done?state.shots:state.shots+'*')
+  }
+  const through=scores.length+(won?1:0)
   $('ledger').innerHTML=matchCard(a,b)
   $('tally').textContent=clubRoom.modeName()
   $('rivalTally').textContent=first.name+' vs '+other.name+' · '+lead(a.slice(0,through),b.slice(0,through),through===course.length)
@@ -2262,6 +2382,7 @@ $('menu').onclick=()=>{
   $('links').innerHTML='<a target="_blank" rel="noopener" href="'+src+'">Scorecard source</a><a download href="./'+slug+'.json">Course data</a>'+(slug==='triggs'?'<a href="./map.json" download>Map data</a><a target="_blank" href="./routing.svg">Full map</a>':'')
   $('mapBox').querySelector('p').firstChild.textContent=course.length===9?'Nine holes · Tees in gold':'Front nine in gold · Back nine in mint'
  }
+ $('reset').textContent=paired?'Restart hole for both':'Restart hole'
  $('restart').textContent='Start new round'
  bookPage('browse')
  $('courses').showModal()
@@ -2304,6 +2425,18 @@ if(window.ResizeObserver)new window.ResizeObserver(queueSize).observe(document.b
 size()
 busy=won=false
 $('cancelName').onclick=()=>$('naming').close()
+function releaseRig(){
+ if(!replayRig)return
+ scene.remove(replayRig,replayRig.shadow)
+ const resources=new Set()
+ for(const node of [replayRig,replayRig.shadow])node.traverse(o=>{
+  if(o.material)resources.add(o.material)
+  if(o.material?.map)resources.add(o.material.map)
+  if(o.geometry)resources.add(o.geometry)
+ })
+ resources.forEach(o=>o.dispose())
+ replayRig=null
+}
 function dress(){
  clubRoom.badge(golfer)
  equipLook(golfer.look)
@@ -2314,17 +2447,7 @@ function openClub(){
  $('courses').close()
  const activeLook=golfer.look,woods=golfer.owned.includes('woods')
  $('clubhouse').onclose=()=>{
-  if(activeLook!==golfer.look&&replayRig){
-   scene.remove(replayRig,replayRig.shadow)
-   const resources=new Set()
-   for(const node of [replayRig,replayRig.shadow])node.traverse(o=>{
-    if(o.material)resources.add(o.material)
-    if(o.material?.map)resources.add(o.material.map)
-    if(o.geometry)resources.add(o.geometry)
-   })
-   resources.forEach(o=>o.dispose())
-   replayRig=null
-  }
+  if(activeLook!==golfer.look)releaseRig()
   if(!won&&woods!==golfer.owned.includes('woods')){
    const planned=planning,targetPoint=model().end
    setup()
@@ -2335,14 +2458,19 @@ function openClub(){
  clubRoom.open({golfer,venue,slug,isPractice,changed:dress,start:()=>nav(slug),
   progress:slot=>{
    const record=loadRound(slot)
-   return record.posted||record.shots||record.scores?.length?'Hole '+pad((record.scores?.length||0)+1):''
+   return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''
   }})
 }
 $('locker').onclick=$('visitClub').onclick=openClub
 $('matchStrip').onclick=()=>{$('menu').onclick();bookPage('myround')}
-dress()
-const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
-x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
-setup();if(continuing&&saved.complete)finishHole(true)
+if(paired){
+ storeRound()
+ startTurn()
+}else{
+ dress()
+ const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
+ x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
+ setup();if(continuing&&saved.complete)finishHole()
+}
 $('load').textContent=''
 if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(()=>requestAnimationFrame(ambient),305)

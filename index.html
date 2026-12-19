@@ -198,7 +198,7 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 .replaying #travel{font-size:26px}
 @media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
 </style>
-<link rel="stylesheet" href="./clubhouse.css?v=9"></head>
+<link rel="stylesheet" href="./clubhouse.css?v=9.1"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -228,10 +228,20 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 </button>
 <button hidden id="replay" aria-label="Replay last swing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.1 10a8.5 8.5 0 1 1 .9 6"/><path d="M11 9.7v5.7l4.4-2.9Z" fill="currentColor"/></svg>Replay</button>
 </div>
-<button id="matchStrip" hidden></button>
+<button id="matchStrip" title="View match scorecard" aria-live="polite" hidden></button>
 </header>
 <div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
 <div id="flightReadout"><span id="phase"></span><b id="travel"></b></div>
+<div id="passTurn" hidden>
+ <div class="turnCard">
+  <div role="status" aria-atomic="true">
+   <div id="passFrom"></div>
+   <div class="nextPlayer"><small>Up next</small><strong id="passName"></strong></div>
+   <div id="passDetail"></div>
+  </div>
+  <button id="takeTurn" aria-describedby="passName passDetail">Ready to play</button>
+ </div>
+</div>
 <div hidden id="result"><small></small><strong id="score"></strong><div id="matchScore" hidden></div><div id="card"></div><div id="total"></div><div id="earned"></div><button id="again">Next</button></div>
 <footer>
 <div id="planTools">
@@ -273,7 +283,7 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.0</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -300,7 +310,8 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
  </div>
  <details><summary>How to play</summary>
  <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players. Each course saves each matchup separately on this device.</p>
- <p>In a match both players finish the same hole before moving on. Tap the score at the top for the round standings. The lowest total wins. Skipping the computer’s turn keeps its score.</p>
+ <p>Both players tee off. After that, whoever is farther from the cup plays next, even if that means taking two shots in a row. The lower score on each hole earns the first shot on the next tee. A tie keeps the same tee order.</p>
+ <p>In a two-player game, pass the phone when the next name appears. Against the computer, tap Skip shot to jump to the result of that shot. The stroke still counts. Tap the player strip for the scorecard. The player with the fewest total strokes wins.</p>
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
  <p>Tap Aim and tap a landing spot. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The ring marks the projected finish after wind, break and roll. A white dot shows first bounce when space allows.</p>
@@ -315,4 +326,4 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 </dialog>
 <div id="load" role="status"><img src="../icons/ocean-links-180.png" width="180" height="180" alt=""><b>Ocean State Links</b><span>Preparing the course…</span></div>
 <script>function errorLoading(){document.getElementById('load').textContent='Course unavailable. Reload to try again.'}window.addEventListener('error',errorLoading);window.addEventListener('unhandledrejection',errorLoading)</script>
-<script type=module src="./game.js?v=9"></script></body></html>
+<script type=module src="./game.js?v=9.1"></script></body></html>
