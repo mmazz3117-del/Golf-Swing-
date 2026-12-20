@@ -16,11 +16,11 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=10.2">
-<link rel="modulepreload" href="./clubhouse.js?v=10.1">
+<link rel="modulepreload" href="./launch.js?v=10.3">
+<link rel="modulepreload" href="./clubhouse.js?v=10.3">
 <link rel="modulepreload" href="./studio.js?v=10.0">
 <link rel="modulepreload" href="./catalog-art.js?v=10.0">
-<link rel="modulepreload" href="./flight.js?v=10.1">
+<link rel="modulepreload" href="./flight.js?v=10.3">
 <link rel="manifest" href="../ocean-state.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/ocean-links-180.png">
 <link rel="icon" type="image/x-icon" href="../ocean-state-links.ico">
@@ -208,6 +208,7 @@ main{background:linear-gradient(to bottom,#042238aa,#07273849 14%,transparent 24
 #flightReadout{display:none;bottom:max(6%,calc(var(--safe-bottom) + 22px));padding:9px 22px 11px;min-width:128px;text-shadow:0 2px 12px #001b1c}
 #phase{font-size:11px;color:#ffebaf;text-transform:uppercase;letter-spacing:1.8px}
 #travel{display:block;font:italic bold 34px Georgia,serif}
+#windNote:not(:empty){display:block;width:max-content;margin:6px auto 0;padding:5px 12px;color:#ffefc2;background:#062c33dc;border:1px solid #ffe4a666;border-radius:18px;font-size:12px;white-space:nowrap}
 #watchShot{margin:10px auto 2px;min-height:44px;padding-inline:20px;gap:8px;background:#ffdf93;color:#0b3735;font-size:14px}
 #watchShot svg{width:15px;height:15px;fill:currentColor;stroke:none}
 .striking #flightReadout{display:block}
@@ -335,7 +336,7 @@ html:not([data-playing]) #welcome{background:
 <div><small>Ocean State Links</small><strong>Beacon Point</strong></div></div>
 <div class="row"><button id="menu">Courses</button><button id="view">Flyover</button></div>
 </section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
-<div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
+<div id="tools"><div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
 <span id="aimHint">Drag to aim · Pinch to zoom</span>
 <button hidden id="lieAim" aria-haspopup="dialog" aria-controls="lieBook"></button>
@@ -381,7 +382,7 @@ html:not([data-playing]) #welcome{background:
   <span id="scorer"></span>
  </div>
 </div>
-<div id="flightReadout"><span id="phase"></span><b id="travel"></b>
+<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span>
  <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
 </div>
 <div id="passTurn" hidden>
@@ -465,7 +466,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V10.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V10.3</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -519,7 +520,10 @@ html:not([data-playing]) #welcome{background:
  <p>In Daily Three, finish a full card to record your route. Turn on your best trace in Aim to see the shots from your best recorded card for that day.</p>
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
- <p>Tap Aim and place the finish ring. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The gold diamond marks first contact. Follow the dashed line to the finish ring. The ball stops the instant it touches sand. Use your sand wedge on the next shot with no penalty. A red × shows where you’ll take a penalty. On the green, the small trails point downhill.</p>
+ <p>Tap Aim and drag the ring, or tap a spot. Pinch or tap + and − to zoom around it. Drag anywhere while zoomed in for fine control, or use the arrows. Tap the magnification to see the full hole.</p>
+ <p>The diamond shows carry and the ring shows your target before wind and hazards. The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
+ <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
+ <p>On the green, the ring shows how far a putt would roll on level ground. The small trails point downhill. Start the putt on the high side and allow more break on longer putts.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
@@ -559,8 +563,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V10.2</div>
+  <div class="welcome-version">V10.3</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=10.2"></script></body></html>
+<script type="module" src="./launch.js?v=10.3"></script></body></html>

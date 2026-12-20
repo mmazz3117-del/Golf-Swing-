@@ -46,8 +46,7 @@ export function approach({practice,ready,reset,current}){
   const info=$('lieInfo')
   $('lieTitle').textContent=lie
   const roll=Math.hypot(f.cx-f.end[0],f.cz-f.end[1])
-  const forecast=f.penalty?(f.penalty==='Water'?'Water':'Out of bounds'):f.stuck?'Stops in sand':
-   g?Math.round(f.carry)+' yd carry · '+roll.toFixed(1)+' yd roll':'Read the slope in Aim'
+  const forecast=g?'Before wind · '+Math.round(f.carry)+' yd carry · '+roll.toFixed(1)+' yd roll':'Read the slope in Aim'
   let note=!g?'The firmer surface affects shots landing on the green. Putt speed stays the same.':
    g.lie==='Rough'?'Grass between the club and the ball reduces spin. Allow more room for roll, even with backspin.':
    g.lie==='Tee'?'Find the short grass for full spin control on the approach. The green plays firm, so leave room for roll.':

@@ -1,12 +1,17 @@
-// Triggs Memorial, six. Keep the transition in the woods along both legs
-// of the dogleg. Distances are in yards on the visual mesh only.
-function softenEdge(T,land,turf,axis,atMap,pin){
+// Follow the entire route, including both legs of a dogleg. Distances
+// are in yards on the visual mesh. Never write to the shot mask.
+function softenEdge(T,land,turf,axis,atMap,pin,coast,original){
  const pos=land.attributes.position
  const width=land.parameters.widthSegments+1
  const field=new Float32Array(pos.count)
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),v=-pos.getZ(i),along=Math.min(pin,Math.max(0,v))
-  field[i]=atMap(x,v)?0:Math.max(0,Math.hypot(x-axis(along),v-along)-13)
+ // Each row has one centre. The three original holes have no polygon
+ // raster. Keep their wider fairways and right-hand shoreline opaque.
+ for(let row=0;row<pos.count;row+=width){
+  const v=-pos.getZ(row),along=Math.min(pin,Math.max(0,v)),middle=axis(along)
+  for(let i=row;i<row+width;i++){
+   const x=pos.getX(i)
+   field[i]=atMap(x,v)||coast&&x>=0?0:Math.max(0,Math.hypot(x-middle,v-along)-(coast?31:13))
+  }
  }
  // Expand around mapped features, particularly the two ponds beyond the
  // green. Both passes are done once, without modifying the shot mask.
@@ -23,7 +28,7 @@ function softenEdge(T,land,turf,axis,atMap,pin){
  }
  land.setAttribute('toCut',new T.BufferAttribute(field,1))
  const shade=turf.onBeforeCompile
- turf.customProgramCacheKey=()=>'triggs-six-banks'
+ turf.customProgramCacheKey=()=>'course-banks'
  turf.onBeforeCompile=shader=>{
   shade(shader)
   shader.vertexShader='attribute float toCut; varying float verge;\n'+shader.vertexShader.replace(
@@ -33,7 +38,7 @@ function softenEdge(T,land,turf,axis,atMap,pin){
    // Stay opaque near ground level and inside the playing corridor.
    float clearing=smoothstep(1.8,14.,verge);
    float dapple=clamp(feather+5.*sin(localYard.y*.067+localYard.x*.094),-8.,8.);
-   float reach=mix(6.,mix(27.,48.,aerial)+dapple,clearing);
+   float reach=mix(${original?'6.':'2.'},mix(27.,48.,aerial)+dapple,clearing);
    float fringe=smoothstep(.35,reach,edgeDist.x)*smoothstep(.35,.84*reach,edgeDist.y);
    float belt=smoothstep(5.,42.+dapple,verge);
    float coverage=fringe*(1.-aerial*belt);
@@ -41,16 +46,18 @@ function softenEdge(T,land,turf,axis,atMap,pin){
  }
 }
 
-// Two maples beside the tee. Bark, forks and leaves are built in the same
-// coordinates and flex together in one draw call.
-export function triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading,wind}){
- softenEdge(T,land,turf,axis,atMap,pin)
+// One batch beside the tee. Branches and leaves share the same gusts.
+export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading,wind,
+ slug,hole,season,style,surface,isSea}){
+ const original=slug==='triggs'&&hole===5,coast=slug==='ocean'
+ softenEdge(T,land,turf,axis,atMap,pin,coast,original)
  const {sin,cos,hypot}=Math
- let seed=13841
+ const open=style==='links'||style==='cape'
+ let seed=original?13841:3677+hole*11369+season*3253+slug.charCodeAt(0)*109
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const roots=[],pos=[],rgb=[],faces=[],color=new T.Color()
  const V=T.Vector3
- const heading=teeHeading+.024,c=cos(heading),s=sin(heading),base=meshFloor(0,0)
+ const heading=teeHeading+(original?.024:(rnd()-.5)*.048),c=cos(heading),s=sin(heading),base=meshFloor(0,0)
  const point=(x,y,v)=>new V(c*x+s*v,base+y,s*x-c*v)
  function vertex(p,tint,l){
   pos.push(p.x,p.y,p.z)
@@ -72,7 +79,12 @@ export function triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading
    faces.push(j,k,j+1,j+1,k,k+1)
   }
  }
- const shades=[0x86ac47,0x75a445,0x557e37,0xa8b957,0x507746,0x88a44f]
+ const shades=open?[0x929046,0x6f7735,0x60692e,0xada45e,0x646d37]:
+  style==='melbourne'?[0x92a075,0x66856f,0x779767,0x829060,0x879a87]:
+  style==='pebble'||style==='kawana'||coast?[0x4f7955,0x5c8145,0x77a066,0x436950,0x366650]:
+  style?[0x649e47,0x448147,0x6e963e,0x599e57,0x346740]:
+  !original&&rnd()<[.075,.08,.035,.33,.055,.095,.21,.04][season]?[0xcc6327,0xc88534,0xb54629,0x927431,0x9a5429]:
+  [0x86ac47,0x75a445,0x557e37,0xa8b957,0x507746,0x88a44f]
  function sprig(p,size,near){
   const hue=shades[Math.floor(rnd()*shades.length)]
   for(let j=0;j<(near?16:10);j++){
@@ -90,19 +102,48 @@ export function triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading
    faces.push(i,i+1,i+2,i,i+2,i+3)
   }
  }
- for(const side of [-1,1]){
-  const x=side*9.5,v=side<0?12:10
-  const root=point(x,0,v)
-  root.y=meshFloor(root.x,-root.z)-.18
-  roots.push(root)
+ // Check the whole footprint against mapped water, paths, fairways and
+ // other tees. Wider tee complexes may only have space on one side.
+ function location(side){
+  if(original)return [side*9.5,side<0?12:10]
+  const offset=rnd(),forward=rnd()
+  const clear=(u,v)=>!isSea(u,v)&&surface(u,v)==='Rough'&&Math.abs(meshFloor(u,v)-base)<2
+  for(let j=0;j<10;j++){
+   const x=side*((open?5.35:8.95)+offset+j*1.18)
+   for(const dist of open?[18,20,15,22,12,9,6,3]:[11,9,13,7,15,5,17,19]){
+    const v=dist+2*forward-1,u=c*x+s*v,z=c*v-s*x
+    if(clear(u,z)&&clear(u-.6,z)&&clear(u+.6,z)&&clear(u,z-.6)&&clear(u,z+.6))return [x,v]
+   }
+  }
+ }
+ // The exposed links have low, spreading gorse and scrub, so leave
+ // their skylines open. Fan the sprigs out from the woody stems.
+ function scrub(root,side){
+  const rise=1.1+rnd()*.7
+  for(let j=0;j<21;j++){
+   const a=j*2.4,r=Math.sqrt((j+1)/21)
+   const tip=root.clone().add(new V(1.68*r*cos(a),rise*(1.12-.51*r)+.3*rnd(),1.24*r*sin(a)))
+   const mid=root.clone().lerp(tip,.57)
+   mid.x+=.18*side;mid.y+=.19
+   limb(root,mid,.067,.035)
+   limb(mid,tip,.035,.012)
+   for(let k=0;k<6;k++){
+    const p=mid.clone().lerp(tip,rnd())
+    sprig(p,.26+.28*rnd(),false)
+   }
+  }
+ }
+ function treeAt(root,x,v,side){
   const fork=point(x-.3,3.6,v),leader=point(x+.25,8,v-.7)
   limb(root,fork,.26,.186)
   limb(fork,leader,.19,.11)
   // The lowest lateral forks frame the drive, leaving a gap over the ball.
-  for(let j=0;j<9;j++){
+  const overhang=original?0:Math.max(0,Math.abs(x)-11)*.12+.55*rnd()
+  const lift=original?0:(rnd()-.41)*.88
+  for(let j=0;j<(original?9:7);j++){
    const near=j<3,t=near?j/3:(j-2)/7
    const start=fork.clone().lerp(leader,near?t*.48:t)
-   const tip=near?point(side*(j===0?3.34:j===1?4.46:3.81),4.84+1.53*j+side*.26,v+1.9*j-1):
+   const tip=near?point(side*((j===0?3.34:j===1?4.46:3.81)+overhang),4.84+1.53*j+side*.26+lift,v+1.9*j-1):
     point(x+3.4*cos(j*2.4),5.9+t*5.1,v+3.5*sin(j*2.4))
    const elbow=start.clone().lerp(tip,.36+.14*rnd())
    elbow.y+=.61*sin(j+side*.8)-.09;elbow.z+=.59*sin(j)
@@ -119,12 +160,23 @@ export function triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading
    }
   }
  }
+ for(const side of [-1,1]){
+  const site=location(side)
+  if(!site)continue
+  const [x,v]=site,root=point(x,0,v)
+  root.y=meshFloor(root.x,-root.z)-.18
+  const first=faces.length
+  if(open)scrub(root,side)
+  else treeAt(root,x,v,side)
+  roots.push({root,first,count:faces.length-first,side,v})
+ }
+ if(!roots.length)return null
  // Anchor the trunks in the same baked shadow layer as the distant woods.
  const image=turf.map.image,ctx=image.getContext('2d'),corner=land.attributes.position
  ctx.save()
  ctx.scale(image.width/land.parameters.width,image.height/land.parameters.height)
  ctx.translate(-corner.getX(0),-corner.getZ(0))
- for(const root of roots){
+ for(const {root} of roots){
   ctx.save()
   ctx.translate(root.x,-root.z)
   const occlusion=ctx.createRadialGradient(0,0,0,0,0,1.6)
@@ -134,7 +186,7 @@ export function triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading
   ctx.fillRect(-1.6,-1.6,3.2,3.2)
   ctx.rotate(-.395)
   ctx.fillStyle='#15292061'
-  ctx.fillRect(-5,-.24,5,.48)
+  if(!open)ctx.fillRect(-5,-.24,5,.48)
   ctx.restore()
  }
  ctx.restore()
@@ -144,24 +196,45 @@ export function triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading
  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
  geo.setIndex(faces)
  const clock={value:0},material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
- material.customProgramCacheKey=()=>'triggs-six-maples'
+ // Forward on the hole is negative world Z. Keep the lower stems fixed
+ // to their own bank, even when one side is higher than the tee.
+ const mph=hypot(...wind),speed=.71+.10*mph
+ const breeze=new V(wind[0],.5*mph,-wind[1]).multiplyScalar(Math.min(.015,.102/Math.max(1,mph)))
+ const left=roots[0].root.y+.18,right=roots.at(-1).root.y+.18
+ material.customProgramCacheKey=()=>'tee-boughs'
  material.onBeforeCompile=shader=>{
   shader.uniforms.boughTime=clock
-  shader.vertexShader='uniform float boughTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.boughWind={value:breeze}
+  shader.vertexShader='uniform float boughTime; uniform vec3 boughWind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   float high=smoothstep(1.,6.,position.y-${base.toFixed(3)});
-   float flex=.12+.88*smoothstep(2.5,8.,abs(dot(position.xz,vec2(${c.toFixed(5)},${s.toFixed(5)}))));
+   float lateral=dot(position.xz,vec2(${c.toFixed(5)},${s.toFixed(5)}));
+   float soil=mix(${left.toFixed(3)},${right.toFixed(3)},step(0.,lateral));
+   float high=smoothstep(${open?'.0,1.5':'1.,6.'},position.y-soil);
+   float flex=.12+.88*smoothstep(2.5,8.,abs(lateral));
    float gust=sin(boughTime+.39*position.x-.31*position.z)+.3*sin(boughTime*2.3+.78*position.z);
-   transformed+=vec3(-.093,.056,.044)*high*(1.14-flex*.76)*gust;
+   transformed+=boughWind*high*(1.14-flex*.76)*gust;
   `)
  }
  const tree=new T.Mesh(geo,material)
  scene.add(tree)
- const speed=.71+.10*hypot(...wind)
+ const view=new V()
  return (cam,seconds,animate,chart)=>{
   const eye=cam.position
-  tree.visible=!chart&&eye.y<23&&eye.lengthSq()<45*45&&
-   roots.every(root=>hypot(eye.x-root.x,eye.z-root.z)>11)
-  if(tree.visible&&animate)clock.value=seconds*speed
+  tree.visible=false
+  if(chart||eye.y>=23||eye.lengthSq()>=45*45)return
+  cam.getWorldDirection(view)
+  let start=0,length=0
+  for(const {root,first,count,side,v} of roots){
+   if(hypot(eye.x-root.x,eye.z-root.z)<=11)continue
+   // As the golfer pans around a dogleg, cull the near side if the
+   // sightline turns through the crown. Both sides share one draw call.
+   if(side*(view.x*c+view.z*s)*v>1.47)continue
+   if(!length)start=first
+   length+=count
+  }
+  if(!length)return
+  tree.visible=true
+  geo.setDrawRange(start,length)
+  if(animate)clock.value=seconds*speed
  }
 }

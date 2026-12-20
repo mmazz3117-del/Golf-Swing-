@@ -77,7 +77,7 @@ export function dailyRound(request,profile){
  const now=today(),day=validDay(request)&&request<=now?request:now
  const holes=routing(day),key='links.daily.v1.'+profile+'.'+day
  const url=new URL(location.href)
- url.hash='';url.search=new URLSearchParams({v:'10.2',daily:day})
+ url.hash='';url.search=new URLSearchParams({v:'10.3',daily:day})
  const state=read(key),validProgress=scoresOK(state.scores)&&state.scores.length<3&&
   Number.isInteger(state.shots)&&state.shots>=0&&state.shots<10000&&
   Number.isFinite(state.x)&&Math.abs(state.x)<600&&Number.isFinite(state.z)&&Math.abs(state.z)<950&&
@@ -89,7 +89,7 @@ export function dailyRound(request,profile){
  const card=saved.complete?saved.scores.concat(saved.shots):saved.scores
  // The route, course season (wind seed), date and physics edition define
  // a fair comparison. Advance the edition if Daily conditions change.
- const conditions='v1|'+key+'|'+holes.map(h=>[h.id,h.number,h.yards,h.par,catalog.find(c=>c.id===h.id).season].join(':')).join('|')
+ const conditions='v2|'+key+'|'+holes.map(h=>[h.id,h.number,h.yards,h.par,catalog.find(c=>c.id===h.id).season].join(':')).join('|')
  const readTrace=entry=>entry.trace?.conditions===conditions?entry.trace:{}
  const lines=readTrace(state)
  let run=matches(lines.run,saved.scores,saved.shots,saved.complete)?lines.run:

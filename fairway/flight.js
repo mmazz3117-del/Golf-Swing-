@@ -1,5 +1,5 @@
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
-// Both the camera and the guide sample this same deterministic shot.
+// The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
 export function available(lie,shots,dist){
  if(lie==='Green')return [[Math.max(1.25,dist*1.38),'Putter']]
@@ -48,8 +48,11 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const lengthYd=length*factor+boost
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
  const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))
- const driftX=putt?-grade[0]*length*1.5:wind[0]*force
- const driftZ=putt?-grade[1]*length*1.5:wind[1]*force
+ // Let the slope matter as the putt slows. Preserve the tap-in response
+ // inside a foot and ease up to the full break over the next eight feet.
+ const breakScale=putt?length*1.5*(1+ease(min(1,max(0,(length*3-1)/8)))):0
+ const driftX=putt?-grade[0]*breakScale:wind[0]*force
+ const driftZ=putt?-grade[1]*breakScale:wind[1]*force
  const stockAir=putt?0:.91-spin*.062-(ground?(1-ground.launch)*.04:0)
  const air=boost?(stockAir*length*factor+boost)/lengthYd:stockAir
  const start=height(x,z),cx=x+dx*air+driftX,cz=z+dz*air+driftZ
@@ -81,7 +84,27 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  }
  const end=at(1),total=hypot(end[0]-x,end[1]-z),carry=hypot(cx-x,cz-z)
  const ms=putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690
- return {at,end,total,carry,cx,cz,error,ground,ms:ground?ms*Math.sqrt(ground.launch):ms}
+ return {at,end,total,carry,cx,cz,error,ground,driftX,driftZ,ms:ground?ms*Math.sqrt(ground.launch):ms}
+}
+
+// The ring is a yardage reference. Keep the effects of the club, lie and
+// ball, but never move the player's line to compensate for wind or break.
+const zero=[0,0]
+export function sight(opts){
+ return launch({...opts,wind:zero,grade:zero})
+}
+export function lineUp(opts,u,v){
+ return solve({...opts,wind:zero,grade:zero},u,v)
+}
+
+// Reward precision without snapping several yards to the mark. Taper the
+// assist out continuously, so one pixel never jumps across the whole zone.
+export function swingPower(raw,goal,putt,milled){
+ const radius=min(1,goal*1.5)*(putt?.010:.0065)*(putt&&milled?1.5:1)
+ const miss=raw-goal,amount=abs(miss)
+ if(amount<=radius)return goal
+ const weight=1-ease(min(1,(amount-radius)/(3*radius)))
+ return raw-Math.sign(miss)*radius*weight
 }
 
 // Distance along a straight roll to the next quarter-yard course cell,

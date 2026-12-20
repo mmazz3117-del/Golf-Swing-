@@ -1,4 +1,4 @@
-import {clubs,forecast} from './flight.js?v=10.1'
+import {clubs,forecast} from './flight.js?v=10.3'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
