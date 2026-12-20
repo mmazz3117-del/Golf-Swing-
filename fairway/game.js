@@ -3,7 +3,8 @@ import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.5'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=9'
 import {playRival} from './rival.js?v=9'
-import {createWoods} from './woods.js?v=9.5'
+import {createWoods} from './woods.js?v=9.5.2'
+import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=8'
 import {createGolfAudio} from './audio.js?v=9.5.1'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
@@ -63,6 +64,9 @@ const coastAt=v=>inland?right:34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/4
 const offset=inland?Math.ceil(69-Math.min(...layout.line.map(a=>a[0]))):76
 const right=inland?Math.ceil(66+Math.max(...layout.line.map(a=>a[0]))):52
 const span=offset+right
+const localPoint=courseFrame(overview,hole,pin)
+const teeLeg=layout.line?.find(p=>p[1]>30)||[0,pin]
+const teeHeading=atan2(...teeLeg)
 function axis(v){
  if(!inland)return -(hole===2?12:6)*sin(v/43)
  const pts=layout.line
@@ -166,7 +170,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.5.1')
+ u.searchParams.set('v','9.5.2')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -413,6 +417,11 @@ for(const m of [turfDetail,sandDetail]){
 }
 // Keep the tee approach sunlit, but only mow stripes inside the fairway.
 const tone=({andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]
+const decor=groundPlan({overview,layout,hole,span,depth,offset,local:localPoint,heading:teeHeading})
+function scenerySurface(u,v){
+ const cut=decor.at(u,v)
+ return cut>=detail.otherGreen?'Reserved':surface(u,v)
+}
 const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),(g,W,H)=>{
  const im=g.createImageData(W,H)
  const strip=(n)=>clamp(Math.sin(n*PI)*2.95,-1,1)
@@ -424,11 +433,12 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
   const lengthwise=sin(v*.056+season)*2
   for(let k=0;k<W;k++){
    const u=(k+.5)/W*span-offset,zone=atMap(u,v),side=abs(u-mid)
-   const tee=abs(u)<4.4&&v> -5&&v<3.35
+   const cut=decor.mask[j*W+k]
    const distGreen=inland?0:hypot(u/16,(v-pin)/17)
    const green=inland?zone===1:distGreen<1
    const sand=!inland&&nearby.find(b=>((u-b[0])/b[2])**2+((v-b[1])/b[3])**2<1)
    const fair=inland?zone===4:side<width&&v<pin-2
+   const tee=cut===detail.tee||cut===detail.forward
    const wave=sin(v*.25+u*.19)*2.7+sin(v*.16-u*.51)*1.5
    let noise=(rand()-.5)*8+wave,r,gc,b
    if(zone===3){r=30;gc=107;b=163;noise=0}
@@ -439,7 +449,22 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    }else if(green){
     r=118;gc=171;b=83;noise=noise*.51+3.5*strip((u+v*.26)/1.96)+1.65*strip((v-u*.26)/2.12)
    }else if(tee){
-    r=102;gc=151;b=60;noise+=strip((u-.32*v)/1.18)*4+strip((v+.26*u)/2.18)*1.9
+    const active=cut===detail.tee
+    const pass=strip((u*cos(teeHeading)-v*sin(teeHeading)-.32*v)/1.45)
+    r=active?115:112;gc=active?171:167;b=active?72:68
+    noise=noise*.65+pass*4+strip((v+.26*u)/2.18)*2.2
+   }else if(cut===detail.bank||cut===detail.apron){
+    const apron=cut===detail.apron
+    r=apron?98:85;gc=apron?148:131;b=apron?58:51
+   }else if(cut===detail.path||cut===detail.verge){
+    const path=cut===detail.path
+    r=path?152:86;gc=path?148:106;b=path?132:58;noise*=.68
+   }else if(cut===detail.otherGreen){
+    r=104;gc=148;b=77;noise=noise*.62+strip((u-v*.33)/2)*2
+   }else if(fair&&cut===detail.neighbor){
+    r=91;gc=135;b=64;noise+=strip((u+.21*v)/4)*2
+   }else if(!fair&&cut===detail.collar){
+    r=92;gc=139;b=54
    }else if(fair||!inland&&distGreen<1.13){
     // Warm and cool grain alternate on successive passes of the mower.
     const across=u-.39*mid+lengthwise*.44+.18*sin(u*.4+v*.13)
@@ -456,12 +481,6 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     noise+=4.1*sin(u*.48+sin(v*.31)*2)+2.75*sin(v*.89+u*.12)
     if(!inland&&side<width+1.8&&v<pin)noise-=6
    }
-   // Soften the fringe between the very short tee cut and the first
-   // mowing pass. The visible edge follows the hill rather than a hard seam.
-   if(zone!==2&&zone!==3&&v>0&&v<9){
-    const teeMix=(1-ease(sat((v-2.7)/6.3)))*(1-ease(sat((abs(u)-3.9)/2.2)))
-    r=mix(r,102,teeMix);gc=mix(gc,151,teeMix);b=mix(b,60,teeMix)
-   }
    if(banks&&zone===0&&v>5){
     const bank=banks(u,v)
     if(bank<2.6){
@@ -471,7 +490,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     }
    }
    if(zone!==2&&zone!==3){
-    if(world&&!green&&!fair&&!tee){
+    if(world&&!green&&!fair&&!cut){
      const dry=slug==='andrews'||slug==='cape'?1:slug==='melbourne'?.67:0
      const patch=clamp(.41+.28*sin(v*.15+sin(u*.2))+.19*cos(u*.29)+noise*.017,0,1)
      r+=dry*patch*62;gc+=dry*patch*19;b+=dry*patch*13
@@ -488,11 +507,11 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
   const pixels=im.data
   for(let k=W+1;k<ground.length-W-1;k++){
    const zone=ground[k]
-   if(zone!==4&&zone!==0)continue
+   if(zone!==4&&zone!==0||decor.mask[k]>detail.neighbor)continue
    const other=4-zone
    if(ground[k-1]!==other&&ground[k+1]!==other&&ground[k-W]!==other&&ground[k+W]!==other)continue
    const col=k%W
-   if(!col||col===W-1||k<35*W&&abs(col-4*offset)<25)continue
+   if(!col||col===W-1)continue
    const p=k*4
    for(let c=p;c<p+3;c++){
     const val=pixels[c]
@@ -756,17 +775,14 @@ const ocean=mesh(new T.PlaneGeometry(1550,1550),waterMat);ocean.rotation.x=-PI/2
 // Paint the other holes in quieter colors, in the same orientation as this tee.
 // The active fairway still uses the high resolution terrain and collision mask.
 {
- const data=overview,route=inland?data.hole[hole]:[[0,0],[0,pin]]
- const [e0,n0]=route[0],de=route.at(-1)[0]-e0,dn=route.at(-1)[1]-n0
- const factor=pin/(de*de+dn*dn)
- const world=(e,n)=>[factor*((e-e0)*dn-(n-n0)*de),factor*((e-e0)*de+(n-n0)*dn)]
+ const data=overview
  const edge=1640
  hinterland=texture(1280,1280,(g,W,H)=>{
   // A low-res canopy density mask clears the actual routes, ponds and greens.
   // All map coordinates use the tee's rotation, including the neighbouring holes.
   const layers={}
   if(data)for(const k of ['base','sea','hole','wood','rough','fairway','green','tee','bunker','water_hazard','lateral_water_hazard','cartpath']){
-   layers[k]=(data[k]||[]).map(ring=>ring.map(p=>world(...p)))
+   layers[k]=(data[k]||[]).map(ring=>ring.map(p=>localPoint(...p)))
   }
   const paths=(k,paint,closed=true)=>{
    for(const ring of layers[k]||[]){
@@ -907,7 +923,7 @@ if(!inland)scatter(outcrop,530,i=>{
  let v=rand()*(depth-11)-17,u=coastAt(v)+2+rand()*5
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
-const woods=createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
+const woods=createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
 const horizon=createHorizon({T,scene,inland,pin,season,hole,sunset,windMph})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
@@ -1463,7 +1479,10 @@ const lacquer=texture(64,128,(g,W,H)=>{
 const teeFinish=new T.MeshPhongMaterial({map:lacquer,shininess:34,specular:0x788e98})
 const boxMarkers=new T.Group();scene.add(boxMarkers)
 for(const s of [-1,1]){
- const m=new T.Group();m.position.copy(point(s>0?1.77:-2.75,1.2));boxMarkers.add(m)
+ // The markers face the opening drive, even when the pin is around a bend.
+ const u=s*1.8*cos(teeHeading)+1.1*sin(teeHeading)
+ const v=1.1*cos(teeHeading)-s*1.8*sin(teeHeading)
+ const m=new T.Group();m.position.set(u,meshFloor(u,v),-v);boxMarkers.add(m)
  part(m,sphere,teeFinish,0,.079,0,.107,.092,.107)
  part(m,new T.PlaneGeometry(.65,.4),shadow.material,-.083,.018,-.031,1,1,1).rotation.x=-PI/2
 }
@@ -1559,7 +1578,9 @@ function recommend(){
   // On a sharp dogleg offer a layup to the corner, not a drive across trees.
   const bend=!shots&&inland&&layout.line.length>2?layout.line[1]:null
   const elbow=bend&&abs(atan2(...bend))>.40&&hypot(...bend)>90?hypot(...bend):Infinity
-  const length=min(limit-2,d-5,elbow)
+  // Pebble's opening drive plays to the corner, short of the bunker.
+  const corner=slug==='pebble'&&hole===0&&!shots?hypot(...teeLeg)+6:elbow
+  const length=min(limit-2,d-5,corner)
   if(inland&&z<pin){
    let lo=z,hi=min(pin,z+length)
    for(let i=0;i<13;i++){
@@ -1623,10 +1644,17 @@ function setPlanning(on){
 }
 // Zoom is the base-2 logarithm of magnification. Buttons snap to full
 // stops and pinch changes it continuously without changing the shot.
+// Look along the first leg of a dogleg from the tee. Keep the flag
+// within the frame and return to a pin-up view as the player zooms in.
+function mapBearing(level=zoom){
+ if(shots||putt||level>=1)return angle
+ return angle+clamp(teeHeading*.74,-cam.aspect*.43,cam.aspect*.43)*(1-ease(level))
+}
 function holeDistance(){
- let distance=max(putt?1.2:15,d)*1.65
+ let distance=max(putt?1.2:15,d)*(shots?1.65:1.70)
  if(inland&&shots===0){
-  const wide=Math.max(...layout.line.map(p=>abs(p[0])))+19
+  const bearing=mapBearing(0)
+  const wide=Math.max(...layout.line.map(([u,v])=>abs(u*cos(bearing)-v*sin(bearing))))+19
   distance=max(distance,wide*2.75/cam.aspect)
  }
  return distance
@@ -1662,7 +1690,9 @@ function setCamera(){
   return
  }
  const dist=holeDistance()/2**zoom,focus=ease(min(1,zoom))
+ const bearing=mapBearing()
  let u=x*.60,v=z*.60+pin*.40
+ if(!shots){u=pin*.375*sin(bearing);v=pin*.375*cos(bearing)}
  if(zoom){
   // Share the close view with the cup when both fit comfortably.
   // A stable anchor keeps the terrain still while the ring moves.
@@ -1673,14 +1703,14 @@ function setCamera(){
  }
  const cy=meshFloor(u,v),pitch=.806+.47*ease(min(1,zoom*.45))
  const back=dist*cos(pitch)
- cam.position.set(u-back*sin(angle),cy+dist*sin(pitch),-v+back*cos(angle))
+ cam.position.set(u-back*sin(bearing),cy+dist*sin(pitch),-v+back*cos(bearing))
  cam.lookAt(u,cy,-v)
 }
 function place(u,v,Y=0){
  const floor=meshFloor(u,v)
  const size=putt&&!replaying?.029:.081
  ball.position.set(u,floor+size+Y,-v)
- const radius=max(size,cam.position.distanceTo(ball.position)*.0062)
+ const radius=max(size,cam.position.distanceTo(ball.position)*(planning&&!shots?.0048:.0062))
  ball.scale.setScalar(radius)
  if(ball.rotation)ball.rotation.x=-hypot(u-x,v-z)/size
  const altitude=(size*.77+Y)/sun.position.y
@@ -1783,6 +1813,16 @@ function guideInk(sx,sy,gap){
  const [px,py,pok]=project(0,pin,putt?.003:.018)
  const warning=['Sand','Water','Out'].includes(landing)
  if(planning){
+  if(!shots&&!zoom&&sx>38&&sx<w-38&&sy>90&&sy<h*.80){
+   // Real markers are too small to pick out at 1×. Place the same pair
+   // either side of the ball in screen space, clear of the projected line.
+   for(const side of [-1,1]){
+    const X=sx+side*15
+    circle(X,sy+1,4.3,'#001b22ad')
+    circle(X,sy,3.7,'#ffdf95')
+    circle(X,sy,2.25,'#123b49')
+   }
+  }
   // One projected route with a single carry marker and a finish reticle.
   // Using the ball-to-target plane avoids doubling back over steep banks.
   const start=meshFloor(x,z),end=max(-2.74,meshFloor(a,b))
@@ -1912,7 +1952,7 @@ function draw(idle=false){
  // Lay out the ropes once, after the opening direction of a dogleg is known.
  if(!gallery&&faces){
   const teeAngle=x===0&&z===0?angle+aim:inland&&pin>270?atan2(axis(250),250):0
-  gallery=createGallery({T,scene,atlas:faces,pin,hole,season,inland,sunset,axis,widthAt,meshFloor,surface,coastAt,lastHole,teeAngle})
+  gallery=createGallery({T,scene,atlas:faces,pin,hole,season,inland,sunset,axis,widthAt,meshFloor,surface:scenerySurface,coastAt,lastHole,teeAngle})
  }
  gallery?.update(cam,ball,galleryOn&&!chart,cheering,clock)
  tufts(!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
@@ -1964,7 +2004,7 @@ function update(){
  $('mark').style.left=goal*100+'%'
  $('readout').textContent=power?'Power · '+Math.round(power*100)+'%':'Target · '+Math.round(goal*100)+'%'
  $('power').textContent=measure(f.total)
- $('windArrow').style.transform='rotate('+(windDir-angle-(planning?0:aim))+'rad)'
+ $('windArrow').style.transform='rotate('+(windDir-(planning?mapBearing():angle+aim))+'rad)'
  $('windSpeed').textContent=windMph.toFixed(1)+' mph'
  $('bag').setAttribute('aria-label','Club · '+bag[club][1])
  $('guide').textContent=planning?(putt?pinDistance(hypot(f.end[0],pin-f.end[1]))+' from cup · '+(cos(angle)*grade[0]-sin(angle)*grade[1]<0?'Break →':'Break ←')+' · Drag to aim':Math.round(f.carry)+' yd carry · '+pinDistance(hypot(f.end[0],pin-f.end[1]))+' left · '+(zoom?'Drag to refine':'Pinch to zoom')):
@@ -2761,7 +2801,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.5.1');location.replace(home.href)
+ home.searchParams.set('v','9.5.2');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)

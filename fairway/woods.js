@@ -163,6 +163,9 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  // Batches are organized by texture and distance. Keep the full 10.1-yard
  // camera-to-ball corridor clear on shots that finish in the woods.
  const batches=[[],[],[]],limbs=[]
+ // The crown reuses the first leaf tile. Its shallow side silhouette
+ // has a wider footprint seen from above, unlike the undergrowth.
+ const crownTile=4
  const color=new T.Color()
  function layer(batch,u,y,v,w,h,kind,x,z,tint,light,phase){
   color.set(tint).multiplyScalar(light)
@@ -178,7 +181,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   for(const [name,start,num] of [['centre',0,3],['dimensions',3,2],['tile',5,1],['phase',6,1],['baseXZ',7,2],['tint',9,3]])
    g.setAttribute(name,new T.InterleavedBufferAttribute(buf,num,start))
   const mat=new T.MeshBasicMaterial({map:id===0?atlas:localMap,side:T.DoubleSide,alphaTest:id===2?.16:.24,alphaToCoverage:true})
-  mat.customProgramCacheKey=()=>'wood-v93-'+id
+  mat.customProgramCacheKey=()=>'wood-crowns-'+id
   mat.onBeforeCompile=shader=>{
    shader.uniforms.woodClock=clock;shader.uniforms.aerial=topView
    shader.fragmentShader='varying vec3 leafLight;\n'+shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb*=leafLight;')
@@ -193,8 +196,8 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
      #include <uv_vertex>
      vec2 corners=uv;
      if(phase<0.)corners.x=1.-corners.x;
-     vMapUv=(vec2(mod(tile,3.),1.-step(3.,tile))+corners*.99+.005)/vec2(3.,2.);
-     ${id===0?'':'vMapUv=(vec2(tile,0.)+corners*.99+.005)/vec2(4.,1.);'}
+     ${id===0?'vMapUv=(vec2(mod(tile,3.),1.-step(3.,tile))+corners*.99+.005)/vec2(3.,2.);':
+       'vMapUv=(vec2(mod(tile,4.),0.)+corners*.99+.005)/vec2(4.,1.);'}
      // The lit side follows the world-space light as the camera turns.
      float sunSide=.923*viewMatrix[0].x+.385*viewMatrix[2].x;
      float light=.65+.74*uv.y+.44*(uv.x-.5)*sunSide;
@@ -203,10 +206,23 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    .replace('#include <project_vertex>',`
      vec3 across=normalize(vec3(viewMatrix[0].x,0.,viewMatrix[2].x));
      vec3 up=vec3(0.,1.,0.);
-     ${id===1?'up=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);':''}
+     vec2 spread=dimensions;
+     ${id===1?`
+       up=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y);
+       // Look down onto the leafy tops of the same branches. Transition
+       // with camera pitch so the effect follows flyovers and zoom too.
+       if(tile>=${crownTile.toFixed(1)}){
+         float above=smoothstep(.31,.80,viewMatrix[1].z);
+         spread.y=mix(dimensions.y,max(dimensions.y,1.13*dimensions.x),above);
+         spread.x*=1.+.10*above;
+         float tips=1.-abs(uv.y-.5)*1.45;
+         vec3 sky=vec3(.066,.098,.041)*tips;
+         leafLight+=above*(leafLight*vec3(.64,.45,.26)+sky);
+       }
+     `:''}
      float gust=sin(woodClock+baseXZ.x*.18+baseXZ.y*.13)+.4*sin(woodClock*2.6+phase);
      float drift=gust*(.4+.6*uv.y)*dimensions.y*${['.006*uv.y','.013','.135*uv.y'][id]};
-     vec3 world=centre+across*(position.x*dimensions.x+drift)+up*position.y*dimensions.y;
+     vec3 world=centre+across*(position.x*spread.x+drift)+up*position.y*spread.y;
      vec4 mvPosition=modelViewMatrix*vec4(world,1.);
      gl_Position=projectionMatrix*mvPosition;
      float proximity=distance(cameraPosition.xz,baseXZ);
@@ -286,10 +302,10 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    const wide=w*(near?.45:.63)*(.8+r()*.43)
    const tall=h*(cypress?.23:sandbelt?.34:.27)*(.75+r()*.48)
    const light=.71+.61*t+.27*cos(a-.39)+.23*r()
-   layer(1,tip.x,tip.y,-tip.z,wide,tall,0,x,v,leaves,light,a-5)
+   layer(1,tip.x,tip.y,-tip.z,wide,tall,crownTile,x,v,leaves,light,a-5)
    if(near){
     layer(1,tip.x+wide*.28*cos(a),tip.y+tall*(sandbelt?-.21:.18),-tip.z-.18*wide*sin(a),
-     wide*(sandbelt?.54:.73),tall*(sandbelt?.94:.61),sandbelt?3:0,x,v,leaves,light*(sandbelt?.93:1.12),-phase)
+     wide*(sandbelt?.54:.73),tall*(sandbelt?.94:.61),sandbelt?3:crownTile,x,v,leaves,light*(sandbelt?.93:1.12),-phase)
    }
   }
  }
