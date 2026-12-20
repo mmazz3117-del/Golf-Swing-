@@ -264,24 +264,24 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const evergreens=[0x4c7855,0x4d7359,0x40665c,0x5a834e]
  const summer=[0x769e43,0x678c3c,0x55864e,0x879655,0x799345,0x688f5b]
  const maple=[0xcb682c,0xdca33e,0xbb4924,0xd68839,0xbd472a]
- const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04][season]:.012
- const needle=[.37,.33,.26,.17,.44,.19,.25,.41][season]
- const augusta=style==='augusta',sandbelt=style==='melbourne'
+ const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04,0,0,0][season]:.012
+ const needle=[.37,.33,.26,.17,.44,.19,.25,.41,.42,.14,.18][season]
+ const florida=style==='sawgrass',augusta=style==='augusta',sandbelt=style==='melbourne'
  const cypress=style==='pebble',coastalPine=style==='kawana'
  // Long, clear pine trunks give way to high, loose crowns in Georgia.
  // Silvery gums fork lower, and the Pacific trees lean into the breeze.
  // Each cluster uses the same cutout and branch batches as New England.
  function crownTree(x,v,h,near){
-  const pine=augusta||coastalPine
-  h*=augusta?1.32:sandbelt?.81:cypress?.70:.88
-  const w=h*(cypress?1.08:sandbelt?.86:coastalPine?.70:.44)*(.79+r()*.38)
+  const pine=augusta||coastalPine||florida&&r()<needle
+  h*=florida?(pine?1.18:.74):augusta?1.32:sandbelt?.81:cypress?.70:.88
+  const w=h*(cypress?1.08:florida&&!pine?1.12:sandbelt?.86:coastalPine?.70:.44)*(.79+r()*.38)
   const y=meshFloor(x,v),phase=r()*6.28,tilt=sin(hole+season)>0?1:-1
   const bend=h*(cypress?tilt*(.12+r()*.21):coastalPine?tilt*(.02+r()*.15):(.5-r())*(pine?.115:.37))
   const bark=sandbelt?pick([0xbeb6a1,0xaaa18b,0x948d78,0x978b78]):pine?pick([0x463729,0x5a4230,0x6e503d]):pick([0x544d43,0x605547,0x3f3e36])
-  const leaves=sandbelt?pick([0x69866e,0x6c8b6a,0x718859,0x879767]):cypress?pick([0x396248,0x517350,0x3f5843,0x3e6749]):pick(evergreens)
-  const trunk=h*(cypress?.027:sandbelt?.021:.013)
+  const leaves=florida&&!pine?pick([0x548246,0x698f41,0x597c48,0x39694c]):sandbelt?pick([0x69866e,0x6c8b6a,0x718859,0x879767]):cypress?pick([0x396248,0x517350,0x3f5843,0x3e6749]):pick(evergreens)
+  const trunk=h*(florida&&!pine?.031:cypress?.027:sandbelt?.021:.013)
   const base=new T.Vector3(x,y-.21,-v)
-  const fork=new T.Vector3(x+bend*.38,y+h*(augusta?.57:.32),-v+.035*h*cos(phase))
+  const fork=new T.Vector3(x+bend*.38,y+h*(augusta||florida&&pine?.57:.32),-v+.035*h*cos(phase))
   const top=new T.Vector3(x+bend,y+h*.83,-v+.064*h*cos(phase))
   branch(base,fork,trunk,bark,x,v);branch(fork,top,trunk*.72,bark,x,v)
   shade(x,v,h,w,pine?1:3)
@@ -290,7 +290,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    const a=j*2.4+phase,t=j/(count-1)
    const radius=w*(.39-.26*t)*(.76+.38*r())
    const b=fork.clone().lerp(top,t*.61)
-   const high=cypress?.71+.19*t:augusta?.66+.23*t:.50+.36*t
+   const high=cypress?.71+.19*t:augusta||florida&&pine?.66+.23*t:.50+.36*t
    const tip=new T.Vector3(top.x+radius*cos(a),y+h*(high+.08*(r()-.5)),top.z+radius*sin(a))
    if(near){
     const elbow=b.clone().lerp(tip,.64)
@@ -326,7 +326,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   if(!style&&inland&&(hole===8||hole===17)&&v>pin+11&&x>0&&x<38)return
   if(v>pin-5 && abs(x)<(inland?8:26))return
   if(v<=pin && abs(x-axis(v))<19)return
-  if(augusta||sandbelt||cypress||coastalPine)return crownTree(x,v,h,near)
+  if(florida||augusta||sandbelt||cypress||coastalPine)return crownTree(x,v,h,near)
   const pine=r()<needle,k=(pine?0:3)+Math.floor(3*r())
   const w=h*(pine?.39+r()*.23:.68+r()*.34),y=meshFloor(x,v)
   const phase=r()*6.28,flip=r()<.5?-1:1
@@ -432,6 +432,8 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const scrub=[0x727f4f,0x7d8b66,0x576d52,0x808756]
  const azalea=[0xff4f86,0xf399c5,0xfa7381,0xfcede1,0xd82d69]
  const golds=[0xf3bf39,0xe4af21,0xf6d364]
+ const heather=[0xa47193,0xce8aa2,0x996498]
+ const irish=style==='links'&&(season===9||season===10)
  function shrub(x,v,size,petals){
   if(v>pin+36||abs(x-axis(v))<12&&v<pin+16||surface(x,v)!=='Rough'||isSea(x,v))return
   const y=meshFloor(x,v),wide=size*(1.46+1.16*r()),phase=(r()-.5)*6
@@ -468,8 +470,8 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   for(const side of [-1,1]){
    for(let v=-5;v<pin+30;v+=8+r()*21){
     const x=axis(v)+side*(21+26*r())
-    const mass=(thin?.65:1)*(.73+.9*r())
-    const flowers=flowering&&r()<.72?pick(golds):0
+    const mass=(thin?.65:irish?1.18:1)*(.73+.9*r())
+    const flowers=flowering&&r()<.72?pick(irish&&r()<.4?heather:golds):0
     for(let i=0;i<(thin?5:10);i++){
      const t=r()-.5
      shrub(x+7*t+6*r(),v+14*t,mass*(.54+.79*r()),r()<.63?flowers:0)

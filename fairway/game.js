@@ -1,16 +1,19 @@
 import {createGolfer} from './golfer.js?v=9'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=9.7'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=9.8'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=9.7'
-import {recordRound} from './records.js?v=9.7'
+import {recordRound} from './records.js?v=9.8'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=9.7'
 import {playRival} from './rival.js?v=9'
-import {createWoods} from './woods.js?v=9.5.2'
+import {createWoods} from './woods.js?v=9.8'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
-import {createHorizon} from './horizon.js?v=8'
+import {createHorizon} from './horizon.js?v=9.8'
+import {createAir} from './air.js?v=9.8'
+import {createFauna} from './fauna.js?v=9.8'
+import {islandGreen} from './island.js?v=9.8'
 import {createGolfAudio} from './audio.js?v=9.6'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
-import {worldTerrain} from './terrain.js?v=9.5'
+import {worldTerrain} from './terrain.js?v=9.8'
 import {landmarks} from './landmarks.js?v=9.5'
 import * as T from './three.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
@@ -22,7 +25,7 @@ const coast=[
 ]
 import {available,forecast,solve} from './flight.js?v=7'
 const params=new URLSearchParams(location.search)
-import {catalog} from './courses.js?v=9.5'
+import {catalog} from './courses.js?v=9.8'
 const selected=catalog.find(entry=>entry.id===params.get('course'))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
@@ -170,7 +173,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.7')
+ u.searchParams.set('v','9.8')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -213,6 +216,11 @@ let gallery,cheering,crowdFrame
 let galleryOn=true
 try{galleryOn=localStorage.getItem('links.gallery.v1')!=='off'}catch{}
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+let natureOn=!reducedMotion,air,fauna,natureClock=0,previousTime
+try{
+ const setting=localStorage.getItem('links.scenery.v1')
+ if(setting!==null)natureOn=setting==='on'
+}catch{}
 // Once the score is final, frame the gallery from the green. Leave the
 // gameplay camera, putting angle and score timing alone during the shot.
 function frameGallery(){
@@ -393,10 +401,14 @@ const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
 }))
 skyDome.frustumCulled=false;skyDome.renderOrder=-100
 // Parallax ridgelines close the gaps behind the canopy at ground level.
+// A layered silhouette south-west of the Newcastle links. Keep the
+// Florida treeline low, and leave sea-facing views open to the horizon.
+const skyline=({andrews:.16,melbourne:.28,cape:.43,sawgrass:.10,portrush:.24,down:.19})[slug]??.71
+const mournes=slug==='down'?atan2(layout.transform[3],layout.transform[2])-3.82:null
 const ridges=new T.Group();scene.add(ridges)
 for(let layer=0;layer<3;layer++){
  const pts=[],indices=[],colors=[]
- const tint=new T.Color((sunset?[0x3c4841,0x69706b,0x997e73]:[0x2b5842,0x4f7674,0x7198ad])[layer])
+ const tint=new T.Color((sunset?[0x3c4841,0x69706b,0x997e73]:mournes!==null?[0x495959,0x647587,0x828fa4]:[0x2b5842,0x4f7674,0x7198ad])[layer])
  const mist=new T.Color(sunset?0xe7b691:0xb2cfd9)
  const radius=462+layer*92
  for(let i=0;i<=3072;i++){
@@ -405,7 +417,10 @@ for(let layer=0;layer<3;layer++){
   const summit=13+layer*12+6*sin(9*t)+8*cos(5*t)+2.5*cos(t*24)+.86*sin(47*t)+.45*cos(91*t)
   const treetops=.43*cos(691*a+2*sin(223*t))+.34*sin(161*t+6*cos(201*a))
   const openSky=world&&isSea(r*sin(a),pin*.5+r*cos(a))
-  const top=openSky?-6:world?(summit*(slug==='andrews'?.16:slug==='melbourne'?.28:slug==='cape'?.43:.71)+treetops):(inland?summit:mix(summit*.68,-17,ease(sat((sin(a)+.22)*3.5))))+treetops
+  const bearing=(mournes??0)+a
+  const peaks=mournes===null?0:max(0,cos(bearing))**5*(
+   11+18*layer+summit*.65+layer*(6*sin(21*bearing+layer*2)+3*cos(38*bearing)+.8*sin(95*bearing)))
+  const top=openSky?-6:world?(summit*skyline+peaks+treetops):(inland?summit:mix(summit*.68,-17,ease(sat((sin(a)+.22)*3.5))))+treetops
   // Cool blue haze in the valleys, with sunlit faces along the skyline.
   const face=.92+.17*sin(t*15+sin(32*a))+.07*cos(43*a)
   const base=tint.clone().lerp(mist,.37),crown=tint.clone().multiplyScalar(face)
@@ -416,14 +431,15 @@ for(let layer=0;layer<3;layer++){
  }
  // Ease the skyline into open water rather than ending it in a vertical wall.
  if(world){
-  const falloff=new Uint8Array(3072).fill(52)
+  const fade=mournes===null?52:133
+  const falloff=new Uint8Array(3072).fill(fade)
   for(let i=0;i<3072;i++)if(pts[6*i+4]===-6){
-   for(let k=-51;k<=51;k++){
+   for(let k=1-fade;k<fade;k++){
     const j=(i+k+3072)%3072
     falloff[j]=min(falloff[j],abs(k))
    }
   }
-  for(let i=0;i<=3072;i++)pts[i*6+4]=mix(-6,pts[i*6+4],ease(falloff[i%3072]/52))
+  for(let i=0;i<=3072;i++)pts[i*6+4]=mix(-6,pts[i*6+4],ease(falloff[i%3072]/fade))
  }
  const geo=new T.BufferGeometry()
  geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -442,13 +458,27 @@ for(let layer=0;layer<3;layer++){
    diffuseColor.rgb*=1.+canopy*.71+gullies*.85;
   `)
  }
+ // Retain light on the folded rock faces even at the far side of the hole.
+ if(mournes!==null){
+  ridge.customProgramCacheKey=()=>'newcastle'
+  const shade=ridge.onBeforeCompile
+  ridge.onBeforeCompile=shader=>{
+   shade(shader)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+    float crags=sin(.135*hillside.x+.21*hillside.z+.27*hillside.y+gullies*2.6);
+    gl_FragColor.rgb*=1.+.072*crags+.23*gullies;
+    float mist=1.-exp(-.44*fogDensity*fogDensity*vFogDepth*vFogDepth);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,mist);
+   `)
+  }
+ }
  mesh(geo,ridge,ridges)
 }
 for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
 }
 // Keep the tee approach sunlit, but only mow stripes inside the fairway.
-const tone=({andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]
+const tone=({andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1],sawgrass:[-5,7,1],portrush:[11,5,1],down:[6,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]||[0,0,0]
 const decor=groundPlan({overview,layout,hole,span,depth,offset,local:localPoint,heading:teeHeading})
 function scenerySurface(u,v){
  const cut=decor.at(u,v)
@@ -523,7 +553,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    }
    if(zone!==2&&zone!==3){
     if(world&&!green&&!fair&&!cut){
-     const dry=slug==='andrews'||slug==='cape'?1:slug==='melbourne'?.67:0
+     const dry=selected.style==='links'||slug==='cape'?1:slug==='melbourne'?.67:0
      const patch=clamp(.41+.28*sin(v*.15+sin(u*.2))+.19*cos(u*.29)+noise*.017,0,1)
      r+=dry*patch*62;gc+=dry*patch*19;b+=dry*patch*13
     }
@@ -969,7 +999,7 @@ if(!inland)scatter(outcrop,530,i=>{
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
 const woods=createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
-const horizon=createHorizon({T,scene,inland,pin,season,hole,sunset,windMph})
+const horizon=createHorizon({T,scene,inland,hole,sunset})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
   // The keeper's house sits inland from the light. Everything shares one draw call
@@ -1324,8 +1354,10 @@ function parkLandmarks(){
   ctx.restore();grass.needsUpdate=true
 }
 
-if(world)landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
-else if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
+if(world){
+ landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
+ if(slug==='sawgrass'&&hole===16)islandGreen({T,scene,pin,layout,meshFloor,sunset})
+}else if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
 const faces=await galleryArt
 // A parallax cutaway under the green. For each point in the opening,
 // intersect the viewing ray with a cylinder to locate the exposed wall.
@@ -1736,7 +1768,7 @@ function magnify(level,refocus=true){
 }
 function setCamera(){
  if(!planning){
-  const b=putt?clamp(d*.52,1.08,5.2):clamp(4.6/cam.aspect,7.35,10.1),rise=b*(putt?.55:shots?.364:.392)
+  const b=putt?clamp(d*.52,1.08,5.2):clamp(4.6/cam.aspect,7.35,10.1),rise=b*(putt?.55:shots?.364:.294)
   const dir=angle+aim
   const backX=x-b*sin(dir),backV=z-b*cos(dir)
   // Lift the lens above the bank even when the ball finishes in a hollow.
@@ -1747,7 +1779,7 @@ function setCamera(){
    eye=max(eye,terrain+(height(mix(x,backX,frac),mix(z,backV,frac))-terrain+.10)/frac)
   }
   cam.position.set(backX,eye,-backV)
-  const pitch=Math.atan2(eye-terrain-ballRadius,b)-(putt?.150:.149)
+  const pitch=Math.atan2(eye-terrain-ballRadius,b)-(putt?.150:shots?.149:.170)
   cam.lookAt(x,eye-b*Math.tan(pitch),-z)
   return
  }
@@ -2036,10 +2068,21 @@ function draw(idle=false){
  sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
  woods(clock,cam,chart);horizon(clock,cam,chart)
  // Lay out the ropes once, after the opening direction of a dogleg is known.
- if(!gallery&&faces){
+ if((!gallery&&faces)||(natureOn&&!air)){
   const teeAngle=x===0&&z===0?angle+aim:inland&&pin>270?atan2(axis(250),250):0
-  gallery=createGallery({T,scene,atlas:faces,pin,hole,season,inland,sunset,axis,widthAt,meshFloor,surface:scenerySurface,coastAt,lastHole,teeAngle})
+  if(natureOn&&!air){
+   const setting={T,scene,slug,hole,pin,season,style:selected.style,sunset,wind,teeAngle,meshFloor,axis,widthAt,surface:scenerySurface,coastAt,trees:layout.trees}
+   air=createAir(setting)
+   fauna=createFauna(setting)
+  }
+  if(!gallery&&faces)gallery=createGallery({T,scene,atlas:faces,pin,hole,season,inland,sunset,axis,widthAt,meshFloor,surface:scenerySurface,coastAt,lastHole,teeAngle})
  }
+ // Pause during overhead planning and ignore long gaps after backgrounding.
+ const animate=natureOn&&!chart&&!document.hidden
+ if(animate&&previousTime!==undefined)natureClock+=clamp(clock-previousTime,0,.5)
+ previousTime=animate?clock:undefined
+ air?.(cam,natureClock,animate)
+ fauna?.(cam,natureClock,animate,ball)
  gallery?.update(cam,ball,galleryOn&&!chart,cheering,clock)
  tufts(!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
  if(flag.visible)waveFlag(clock)
@@ -2059,8 +2102,14 @@ function measureFrame(ms){
  if(slowFrames>=3)tier=max(tier,1)
  if(verySlow>=2||ms>370)tier=2
 }
+let ambientActive=false
+function startAmbient(){
+ if(ambientActive||tier===2||(reducedMotion&&!natureOn))return
+ ambientActive=true
+ setTimeout(()=>requestAnimationFrame(ambient),305)
+}
 function scheduleAmbient(){
- if(tier===2)return
+ if(tier===2||(reducedMotion&&!natureOn)){ambientActive=false;return}
  const rest=performance.now()-lastPlay
  const wait=won?1100:rest>60000?480:rest>21000||tier?175:76
  setTimeout(()=>requestAnimationFrame(ambient),wait)
@@ -2098,6 +2147,8 @@ function update(){
  if(!planning&&!power&&d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
  if(!planning&&!power&&shots===0&&hole===1&&!inland)$('guide').textContent='Carry the cove · Pull to the mark and sweep up'
  if(!power&&['Water','Out','Sand'].includes(landing))$('guide').textContent=({Water:'Water hazard',Out:'Out of bounds',Sand:'In the sand'})[landing]+' · Adjust your aim'
+ if(!power&&slug==='sawgrass'&&hole===16&&z===0&&landing==='Water'&&surface(f.cx,f.cz)==='Water'&&surface(...f.end)==='Green')
+  $('guide').textContent='First bounce in water · Aim farther onto the green'
  if(drag||planPointer){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
  else address()
 }
@@ -2144,6 +2195,18 @@ function reaction(result){
  }
  crowdFrame=requestAnimationFrame(clap)
 }
+function natureSetting(){
+ $('natureSwitch').setAttribute('aria-checked',String(natureOn))
+ $('natureValue').textContent=natureOn?'On':'Off'
+}
+$('natureSwitch').onclick=()=>{
+ natureOn=!natureOn
+ try{localStorage.setItem('links.scenery.v1',natureOn?'on':'off')}catch{}
+ natureSetting()
+ draw()
+ startAmbient()
+}
+natureSetting()
 function gallerySetting(){
  document.body.classList.toggle('tournament',galleryOn)
  $('gallerySwitch').setAttribute('aria-checked',String(galleryOn))
@@ -2883,7 +2946,7 @@ $('menu').onclick=()=>{
   const b=document.createElement('button');b.className='venue';b.id=id
   if(current)b.setAttribute('aria-current','true')
   const action=current?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play'
-  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+'</b>'+entry.town+' · '+entry.count+' holes · Par '+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
+  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
   b.onclick=()=>current?$('courses').close():nav(id)
   $(entry.world?'world':entry.season?'mass':'coast').append(b)
  }
@@ -2922,7 +2985,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.7');location.replace(home.href)
+ home.searchParams.set('v','9.8');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)
@@ -3003,4 +3066,4 @@ if(paired){
  setup();if(continuing&&saved.complete)finishHole()
 }
 $('load').textContent=''
-if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(()=>requestAnimationFrame(ambient),305)
+startAmbient()

@@ -1,8 +1,8 @@
 // One device can host four independent golfers. Keep the first solo save on
 // its original key so installing this version never restarts an existing round.
 import {outfits, previewLook} from './looks.js?v=9.7'
-import {catalog} from './courses.js?v=9.5'
-import {recordsPanel} from './records.js?v=9.7'
+import {catalog} from './courses.js?v=9.8'
+import {recordsPanel} from './records.js?v=9.8'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']

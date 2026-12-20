@@ -38,12 +38,16 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
   return i>=0&&i<1024&&j>=0&&j<1024&&mask[4*(i+1024*j)]>125
  }
  const steep=style==='cape'||style==='kawana'
+ // The continuous lake at 17 has one surface. The mapped timber facing
+ // holds up the green, so avoid the usual roll-off into the water here.
+ const island=style==='sawgrass'&&hole===16&&layout.wall?.length
  const relief=m=>7.2+6.9*tanh(m*(steep?.049:style==='links'?.039:.066))
  const start=relief(relative(0,0))+.56
  function height(u,v){
   const zone=atMap(u,v),r=hypot(u,v-pin)
   const water=zone===3 && mask && isSea(u,v)
   if(water)return -4.6
+  if(island&&zone===3)return 5.55
   const d=hypot(u,v)
   const underlying=relative(u,v)
   let land=relief(underlying)
@@ -58,7 +62,8 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
   land=lerp(start,land,smooth((d-4)/23))
   if(banks&&d>5){
    const dist=banks(u,v)
-   land-=.73*(1-smooth(dist/4))*smooth((r-4)/8)*smooth((d-5)/4)
+   const pitch=island?smooth((r-25)/10)*.44:smooth((r-4)/8)
+   land-=.73*(1-smooth(dist/4))*pitch*smooth((d-5)/4)
   }
   if(zone===2)land-=style==='links'?.56:.33
   return land
