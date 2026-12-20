@@ -1,9 +1,9 @@
-import {clubhouse} from './clubhouse.js?v=10.3'
-import {welcomeDaily} from './daily.js?v=10.3'
+import {clubhouse} from './clubhouse.js?v=10.4'
+import {welcomeDaily} from './daily.js?v=10.4'
 import {catalog} from './courses.js?v=9.8'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=10.3').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=10.4').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -19,13 +19,14 @@ if(document.documentElement.hasAttribute('data-playing')){
  try{last=catalog.find(entry=>entry.id===localStorage.getItem('links.last-course.v1'))}catch{}
  const resumable=last&&progressed(slot(last))?last:catalog.find(entry=>progressed(slot(entry)))
  const preferred=resumable||last||catalog.at(-1)
- const open=(entry,practice=0,aim=false,lie)=>{
+ const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','10.3')
+  dest.searchParams.set('v','10.4')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
+  if(putt)dest.searchParams.set('putt','1')
   if(lie)dest.searchParams.set('lie',lie)
   if(aim)dest.searchParams.set('aim','1')
   location.assign(dest.href)
@@ -86,6 +87,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   if(!choosing){by(previous==='practice'?'choosePractice':'chooseCourse').focus();return}
   by('homeHeading').textContent=entry?'Choose a hole':mode==='practice'?'Practice':'Choose a course'
   by('homeRegions').hidden=by('homeChoices').hidden=Boolean(entry)
+  by('puttDrills').hidden=mode!=='practice'||!!entry
   by('lieDemo').hidden=mode!=='practice'||Boolean(entry&&entry.id!=='augusta')
   by('homeCourse').hidden=by('homeHoles').hidden=!entry
   if(entry){
@@ -103,6 +105,9 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('chooseCourse').onclick=()=>show('play')
  by('choosePractice').onclick=()=>show('practice')
+ for(const [button,id,n] of [['pondPutt','triggs',6],['islandPutt','sawgrass',17],['azaleaPutt','augusta',9]]){
+  by(button).onclick=()=>open(catalog.find(c=>c.id===id),n,true,null,true)
+ }
  by('lieDemo').onclick=()=>open(catalog.find(c=>c.id==='augusta'),9,false,'fairway')
  by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,true)
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()

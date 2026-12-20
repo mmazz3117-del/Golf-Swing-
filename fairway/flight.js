@@ -33,10 +33,75 @@ function readLie(x,z,dir,surface,height){
  return {lie,deep,spin,slope,downhill,launch}
 }
 
+// Lose equal increments of speed, rather than stepping once per animation
+// frame. In flat-green units speed starts at 1 and friction alone takes one
+// time unit to stop it. Each step reads the slope under the moving ball.
+// The component along the roll changes stopping time; the cross component
+// turns the heading more as the speed falls. There is no wind on the green.
+function rollPutt(x,z,dir,length,error,green){
+ const n=max(64,Math.ceil(length*12)),step=1/n
+ const times=new Float64Array(n+1),xs=new Float64Array(n+1),zs=new Float64Array(n+1)
+ xs[0]=x;zs[0]=z
+ // A one-foot tap stays inside cup tolerance even on the strongest tier.
+ const response=3+4.6*ease(min(1,max(0,(length*3-1)/6)))
+ const flatMs=600+Math.sqrt(length)*430
+ let heading=dir
+ for(let i=0;i<n;i++){
+  const speed=(n-i-.5)*step,u=sin(heading),v=cos(heading)
+  const mid=length*speed*step
+  const [gx,gz]=green.slope(xs[i]+u*mid,zs[i]+v*mid)
+  const gain=response*min(1,.04/(hypot(gx,gz)||1e-9))
+  const dt=step/(1+gain*(u*gx+v*gz))
+  const turn=gain*(u*gz-v*gx)*dt/speed
+  const distance=2*length*speed*dt
+  xs[i+1]=xs[i]+distance*sin(heading+turn*.5)
+  zs[i+1]=zs[i]+distance*cos(heading+turn*.5)
+  times[i+1]=times[i]+dt
+  heading+=turn
+ }
+ // One immutable trajectory for aim previews, play and out-of-order replay
+ // samples. Within a step, integrate the linearly falling speed exactly.
+ function sample(t,speedOnly){
+  const time=min(1,max(0,t))*times[n]
+  let i=0,j=n
+  while(j-i>1){
+   const m=(i+j)>>1
+   if(times[m]<=time)i=m;else j=m
+  }
+  const f=(time-times[i])/(times[j]-times[i])
+  if(speedOnly)return (n-i-f)*step*2*length*1000/flatMs
+  const a=f*(n-i-f*.5)/(n-i-.5)
+  return [xs[i]+a*(xs[j]-xs[i]),zs[i]+a*(zs[j]-zs[i]),0]
+ }
+ const end=[xs[n],zs[n],0],dx=xs[n]-x,dz=zs[n]-z
+ return {at:t=>sample(t,false),speedAt:t=>sample(t,true),end,total:hypot(dx,dz),
+  carry:0,cx:x,cz:z,error,ground:null,driftX:dx-length*sin(dir),driftZ:dz-length*cos(dir),ms:flatMs*times[n]}
+}
+
+// Determine capture once, in shot time, so frame drops, replays and the
+// opponent all see the same result. Never let a ball roll through a hazard.
+export function puttCupTime(path,pin){
+ const stop=path.sandAt??path.penaltyAt??1
+ const speedAt=path.speedAt??(t=>2*path.total*(1-t)*1000/path.ms)
+ let lo=0,hi=1
+ if(speedAt(0)>=1.55){
+  for(let i=0;i<14;i++){
+   const mid=(lo+hi)*.5
+   if(speedAt(mid)>=1.55)lo=mid;else hi=mid
+  }
+ }else hi=0
+ for(let t=hi;t<stop;t+=.001){
+  const [u,v]=path.at(t)
+  if(hypot(u,v-pin)<.064)return t
+ }
+ return !path.stuck&&!path.penalty&&hypot(path.end[0],path.end[1]-pin)<.064?1:null
+}
+
 // dir already includes the player's signed miss. Forgiveness corrects only
 // that miss, never the player's chosen line, break, or the wind.
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
- driver,ballType,error=0,surface,lieLab},greenOverride){
+ driver,ballType,error=0,surface,lieLab,green:contours},greenOverride){
+ if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
  const drive=!putt&&clubName==='Driver'
  if(drive&&driver==='forgiving'){error*=.5;dir-=error}
  const ground=lieLab&&!putt&&surface?readLie(x,z,dir,surface,height):null
@@ -91,10 +156,10 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
 // ball, but never move the player's line to compensate for wind or break.
 const zero=[0,0]
 export function sight(opts){
- return launch({...opts,wind:zero,grade:zero})
+ return launch({...opts,wind:zero,grade:zero,green:null})
 }
 export function lineUp(opts,u,v){
- return solve({...opts,wind:zero,grade:zero},u,v)
+ return solve({...opts,wind:zero,grade:zero,green:null},u,v)
 }
 
 // Reward precision without snapping several yards to the mark. Taper the
@@ -143,7 +208,7 @@ function firstContact(path,putt,surface){
  if(!Number.isFinite(distance)||!distance)return
  if(putt){
   // Putt lines bend with the green, so follow the actual path closely.
-  const samples=Math.ceil(distance*16)
+  const samples=Math.ceil(distance*(path.speedAt?24:16))
   for(let i=1;i<samples;i++){
    const hit=sample(i/samples)
    if(hit)return hit
@@ -193,10 +258,22 @@ export function hazard(path,onRisk){
 function aim(opts,u,v,green=false){
  let a=u-opts.x,b=v-opts.z,dir=atan2(a,b),length=hypot(a,b)
  const adjusted=opts.lieLab||green||opts.ballType==='distance'||opts.driver==='tour'&&opts.clubName==='Driver'
- const iterations=!opts.putt&&adjusted?10:5
+ const contour=opts.putt&&opts.green
+ const iterations=contour?18:!opts.putt&&adjusted?10:5
+ let lastX=0,lastZ=0,step=1
  for(let i=0;i<iterations;i++){
   const {end}=launch({...opts,dir,length},green)
-  a+=u-end[0];b+=v-end[1]
+  const dx=u-end[0],dz=v-end[1]
+  if(contour){
+   if(hypot(dx,dz)<.0001)break
+   // A line across two tiers can overcorrect on alternate tries. The
+   // computer scales its next adjustment by how far the last one moved
+   // the finish, projected onto the change in miss. Human aim stays flat.
+   const sx=lastX-dx,sz=lastZ-dz,dot=sx*lastX+sz*lastZ
+   step=dot>0?min(1.2,max(.09,step*dot/(sx*sx+sz*sz))):1
+   lastX=dx;lastZ=dz
+  }
+  a+=step*dx;b+=step*dz
   length=hypot(a,b);dir=atan2(a,b)
  }
  return {dir,length}

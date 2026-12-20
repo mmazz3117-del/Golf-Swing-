@@ -1,4 +1,4 @@
-import {available,forecast,solve} from './flight.js?v=10.3'
+import {available,forecast,lineUp,solve,puttCupTime} from './flight.js?v=10.4'
 
 // All three opponents play the same ball and bag. Skill changes how much of
 // a full swing they trust, their accuracy, and how well they judge a putt.
@@ -21,19 +21,25 @@ function sequence(seed){
 // The player and opponent use the same first contact and speed-limited cup.
 function stop(path,putt,surface,pin){
  const {penalty,penaltyAt,sandAt}=path
+ if(putt){
+  const t=puttCupTime(path,pin)
+  if(t!=null)return {t,penalty:null,end:[0,pin],landing:'Cup',holed:true}
+ }
  if(penalty){
   const [a,b]=path.at(penaltyAt)
   return {t:penaltyAt,penalty,end:[a,b],landing:penalty,holed:false}
  }
  const [u,v]=path.end
- const speed=2*path.total*1000/path.ms*(putt?1:1.6)
- // Earlier points cannot drop at the current speed.
- const start=max(putt?0:.91,1-1.55/speed)
- for(let i=Math.floor(start*1000);i<(sandAt??1)*1000;i++){
-  const t=i/1000
-  if(speed*(1-t)>=1.55)continue
-  const [a,b]=path.at(t)
-  if(hypot(a,b-pin)<.064)return {t,penalty:null,end:[0,pin],landing:'Cup',holed:true}
+ if(!putt){
+  const speed=2*path.total*1000/path.ms*1.6
+  // Earlier points cannot drop at the current speed.
+  const start=max(.91,1-1.55/speed)
+  for(let i=Math.floor(start*1000);i<(sandAt??1)*1000;i++){
+   const t=i/1000
+   if(speed*(1-t)>=1.55)continue
+   const [a,b]=path.at(t)
+   if(hypot(a,b-pin)<.064)return {t,penalty:null,end:[0,pin],landing:'Cup',holed:true}
+  }
  }
  if(path.stuck)return {t:sandAt,penalty:null,end:[u,v],landing:'Sand',holed:false}
  const holed=hypot(u,v-pin)<.064
@@ -81,7 +87,7 @@ export function playRival(opts){
  // a penalty behind it. Continue from the recorded lie and score.
  return round(opts,ball)
 }
-function round({level,seed,pin,par=4,wind,grade,height,surface,axis,lieLab},from){
+function round({level,seed,pin,par=4,wind,grade,height,surface,axis,lieLab,green},from){
  const skill=profiles[typeof level==='number'?level:['easy','regular','expert'].indexOf(level)]||profiles[1]
  const draw=sequence(seed),shots=[]
  let x=from?.x??0,z=from?.z??0,score=from?.shots??0,retry=false
@@ -90,8 +96,8 @@ function round({level,seed,pin,par=4,wind,grade,height,surface,axis,lieLab},from
   const bag=available(lie,score,d)
   const limit=bag.at(-1)[0]*(putt?1:skill.reach)
   const spin=putt?0:d>limit&&d<=limit*1.06?1:d<100?-1:0
-  const opts={x,z,putt,spin,wind,grade,height,surface,lieLab}
-  const target=plan(opts,limit,pin,axis,surface)
+  const opts={x,z,putt,spin,wind,grade,height,surface,lieLab,green}
+  const target=putt&&d<=1/3?lineUp(opts,0,pin):plan(opts,limit,pin,axis,surface)
   const [range,club]=bag.find(([yards])=>yards>=target.length)||bag.at(-1)
   // Inside a foot the computer uses the same tap-in as a human. After a
   // penalty it slows down to concentrate on keeping the next ball in play.

@@ -2,12 +2,12 @@ import {courseEdges} from './triggs.js?v=10.3'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {createGolfer} from './golfer.js?v=10.0'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=10.3'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=10.4'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=9.7'
 import {recordRound} from './records.js?v=9.8'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=10.0'
-import {playRival} from './rival.js?v=10.3'
+import {playRival} from './rival.js?v=10.4'
 import {createWoods} from './woods.js?v=9.8'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=9.8'
@@ -26,10 +26,11 @@ const coast=[
  {title:'Gull Cove',par:3,pin:154,bunkers:[[-14,140,8,7],[17,162,7,10]]},
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
-import {available,forecast,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.3'
+import {createGreen} from './greens.js?v=10.4'
+import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=9.8'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.3'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.4'
 const clubRoom=clubhouse()
 const daily=params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
@@ -72,10 +73,22 @@ const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slic
 const hole=daily?daily.current.number-1:isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
 const lastHole=hole===course.length-1
+// Three reproducible practice reads, starting with a putt for birdie.
+// Distances are yards, direction is measured clockwise from the tee line.
+const drill=isPractice&&params.get('putt')==='1'&&({
+ 'triggs:6':[8,0],'sawgrass:17':[4,PI/2],'augusta:9':[10,2*PI/3]
+})[slug+':'+(hole+1)]
+function practiceStart(){
+ if(drill){
+  const [distance,bearing]=drill
+  x=-distance*sin(bearing);z=pin-distance*cos(bearing);shots=par-2
+ }else if(groundView?.comparing)[x,z,shots]=groundView.start()
+}
 const lieLab=slug==='augusta'&&hole===8
 const signature=({'sawgrass:17':'island','pebble:8':'cliffs','triggs:6':'pond'})[slug+':'+(hole+1)]||''
 const sunset=inland?hole>=Math.floor(course.length*.78):hole===2
 const grade=layout.grade||(inland?[.009*cos(hole*3.8+season),.007*sin(2.3*hole+.5+season)]:[-.009,.004])
+const green=createGreen({slug,hole,pin,grade})
 const windDir=[1.21,-.85,2.39][hole%3]+hole*.36+season*.79
 const windMph=+(3.2+(hole*1.7+season*.93)%5).toFixed(1)
 const wind=[sin(windDir)*windMph,cos(windDir)*windMph]
@@ -123,14 +136,13 @@ function atMap(u,v){
  if(!inland||u< -offset||u>=right||v< -26||v>=depth-26)return 0
  return ground[Math.floor((v+26)*4)*span*4+Math.floor((u+offset)*4)]
 }
-// Distance to the bank, in yards. A two-pass chamfer gives the banks a
-// gradual pitch without changing the playable outline of any water hazard.
+// Shared distance field in yards for the banks and putting collar.
+// The two-pass chamfer leaves the playable outlines untouched.
 const waterLevel=-.84
-const banks=(()=>{
- if(!inland||(!layout.water.length&&!layout.sea))return null
- const W=span+1,N=W*(depth+1),a=new Float32Array(N).fill(14)
- for(let j=0,i=0;j<=depth;j++)for(let k=0;k<W;k++,i++){
-  if(atMap(k-offset,j-26)===3){a[i]=0;continue}
+function distances(wide,rows,left,back,inside){
+ const W=wide+1,N=W*(rows+1),a=new Float32Array(N).fill(14)
+ for(let j=0,i=0;j<=rows;j++)for(let k=0;k<W;k++,i++){
+  if(inside(k+left,j+back)){a[i]=0;continue}
   if(k)a[i]=min(a[i],a[i-1]+1)
   if(j){
    a[i]=min(a[i],a[i-W]+1)
@@ -138,20 +150,22 @@ const banks=(()=>{
    if(k+1<W)a[i]=min(a[i],a[i-W+1]+1.414)
   }
  }
- for(let j=depth,i=N-1;j>=0;j--)for(let k=W-1;k>=0;k--,i--){
+ for(let j=rows,i=N-1;j>=0;j--)for(let k=W-1;k>=0;k--,i--){
   if(k+1<W)a[i]=min(a[i],a[i+1]+1)
-  if(j<depth){
+  if(j<rows){
    a[i]=min(a[i],a[i+W]+1)
    if(k)a[i]=min(a[i],a[i+W-1]+1.414)
    if(k+1<W)a[i]=min(a[i],a[i+W+1]+1.414)
   }
  }
  return (u,v)=>{
-  const U=clamp(u+offset,0,span-.00001),V=clamp(v+26,0,depth-.00001)
+  const U=clamp(u-left,0,wide-.00001),V=clamp(v-back,0,rows-.00001)
   const i=Math.floor(U),j=Math.floor(V),p=i+j*W
   return a[p]+(a[p+1]-a[p])*(U-i)+(a[p+W]-a[p]+(a[p+W+1]-a[p+W]-a[p+1]+a[p])*(U-i))*(V-j)
  }
-})()
+}
+const banks=inland&&(layout.water.length||layout.sea)?
+ distances(span,depth,-offset,-26,(u,v)=>atMap(u,v)===3):null
 function surface(u,v){
  if(v>pin+39||v< -18||u>coastAt(v)||u< -offset+10||inland&&u>right-9)return inland?'Out':'Water'
  if(inland){
@@ -183,9 +197,11 @@ document.querySelector('#stats span').textContent=(daily?'Daily '+(daily.index+1
 $('credit').hidden=!inland
 document.title=venue+' · '+title
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
+let previewUsed=!isPractice&&saved.previewUsed===true,preview=null
 function storeRound(extra={}){
  if(isPractice)return
  const state=paired?{x:balls[0].x,z:balls[0].z,shots:balls[0].shots,balls,last,handoff,complete:balls.every(b=>b.done)}:{x,z,shots}
+ if(previewUsed)state.previewUsed=true
  if(daily){daily.save({scores,...state,...extra});return}
  const value=JSON.stringify({scores,run,opponents,...state,...extra})
  try{localStorage.setItem(key,value)}catch{
@@ -194,7 +210,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','10.3')
+ u.searchParams.set('v','10.4')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -241,6 +257,8 @@ let reducedMotion=motionPreference.matches
 motionPreference.addEventListener?.('change',()=>{
  reducedMotion=motionPreference.matches
  if(reducedMotion)cheering=null
+ if(putt&&planning&&ready())overlay()
+ if(!reducedMotion)startAmbient()
 })
 let natureOn=!reducedMotion,air,fauna,natureClock=0,previousTime
 try{
@@ -346,7 +364,23 @@ const mix=(a,b,t)=>a+(b-a)*t,sat=t=>clamp(t,0,1),ease=t=>t*t*(3-2*t)
 // World coordinates are yards, positive course distance runs along negative Z.
 const relief=world?worldTerrain({layout,overview,hole,grade,atMap,banks,style:selected.style}):null
 const isSea=relief?.isSea||(()=>false)
+// Shape the mesh to the exact same surface the putter reads. Use the
+// mapped outline, including shared greens, and fade into the surrounding
+// terrain over the collar. Preserve bunker floors and water levels.
+const edge=inland?Math.ceil(max(...layout.greens.flat().map(([u,v])=>max(abs(u),abs(v-pin))))):17
+const padGreen=edge+11
+const collar=distances(2*padGreen,2*padGreen,-padGreen,pin-padGreen,(u,v)=>surface(u,v)==='Green')
 function height(u,v){
+ if(abs(u)>=padGreen||abs(v-pin)>=padGreen)return baseHeight(u,v)
+ const dist=collar(u,v)
+ if(dist>10)return baseHeight(u,v)
+ const zone=surface(u,v)
+ if(zone==='Sand'||zone==='Water'||zone==='Out')return baseHeight(u,v)
+ const bed=(world?7.2:1.4)+green.level(u,v)
+ if(zone==='Green'||dist<=1)return bed
+ return mix(bed,baseHeight(u,v),ease((dist-1)/9))
+}
+function baseHeight(u,v){
  if(relief)return relief.height(u,v)
  const r=hypot(u,v-pin),coast=min(coastAt(v)-u,u+66,pin+39-v,v+18)
  const shoulder=ease(sat((abs(u-axis(v))-13)/19))
@@ -1718,10 +1752,10 @@ const planTouches=new Map()
 let pinch=null,aimFrame=0
 let lastSwing=null,replaying=null
 const highlights=[null,null]
-const groundView=lieLab?approach({practice:isPractice,ready,reset:compareLie,current:()=>sight()}):null
+const groundView=lieLab&&!drill?approach({practice:isPractice,ready,reset:compareLie,current:()=>sight()}):null
 const driver=()=>daily?'stock':golfer.driver
 const ballType=()=>daily?'stock':golfer.ballType
-const opts=()=>({x,z,putt,lieLab,wind,grade,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
+const opts=()=>({x,z,putt,lieLab,wind,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
 // The uncorrected aim stays stable through drag, pinch, gear changes
 // and the power meter. Only the live path knows about break and drift.
 let cachedShot,cachedLine
@@ -1744,6 +1778,7 @@ function clubAt(i){
  $('bag').disabled=bag.length===1
 }
 function target(u,v,auto=true){
+ endPreview()
  // The initial pin target, drag, Reset and Auto all use the same flat,
  // windless yardage. Even a perfect strike has to allow for conditions.
  const desired=lineUp({...opts(),bag:auto&&!manual?bag:null},u,v)
@@ -1800,18 +1835,19 @@ function setup(){
  if(fitted(golfer,'woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
  spin=power=aim=alignment=0;drag=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
- $('dist').textContent=measure(d)+' to pin';$('shot').textContent='Shot '+(shots+1)
+ $('dist').textContent=measure(d)+' to pin';$('shot').textContent=drill&&shots===par-2?'For birdie':'Shot '+(shots+1)
  $('lie').textContent=shots?lie:'Tee box'
  matchLine()
  offerClip($('cupReplay'),highlights[active])
  $('spin').hidden=putt
  $('wind').hidden=putt
- $('aimHint').textContent=putt?'Read the slope · Drag to aim':'Play the wind · Pinch to zoom'
+ previewControls()
  $('center').textContent=d<=1/3?'Tap in':'Swing'
  $('spin').textContent='Roll · Normal'
  update()
 }
 function setPlanning(on){
+ if(!on)endPreview()
  feedback()
  planning=on;zoom=0
  document.body.classList.toggle('planning',on)
@@ -1829,7 +1865,10 @@ function mapBearing(level=zoom){
  return angle+clamp(teeHeading*.74,-cam.aspect*.43,cam.aspect*.43)*(1-ease(level))
 }
 function holeDistance(){
- let distance=max(putt?1.2:15,d)*(shots?1.65:1.70)
+ // Leave room above the hole for a downhill run-out and below the
+ // ball for the controls, especially in a short portrait viewport.
+ if(putt)return max(1.2,d)*(h<=530?2.28:clamp(1780/h,1.94,3.35))
+ let distance=max(15,d)*(shots?1.65:1.70)
  if(inland&&shots===0){
   const bearing=mapBearing(0)
   const wide=Math.max(...layout.line.map(([u,v])=>abs(u*cos(bearing)-v*sin(bearing))))+19
@@ -2033,8 +2072,104 @@ function flightInk(sx,sy,gap){
   ink.restore()
  }
 }
-// A short alignment mark and two reference points. No sampled future
-// flight, putt curve or measured distance from the planned finish to the cup.
+// A complete putter sightline to the selected flat pace. Follow the turf
+// over ridges and leave the real lip visible even if aiming past the cup.
+function puttLine(f){
+ const pts=[]
+ const floorPoint=(u,v)=>project(u,v,meshFloor(u,v)-height(u,v)+.003)
+ if(preview){
+  for(let i=0;i<=72;i++){
+   const [u,v]=preview.path.at(i*preview.stop/72)
+   pts.push(floorPoint(u,v))
+  }
+ }else for(let i=0;i<=36;i++)pts.push(floorPoint(mix(x,f.end[0],i/36),mix(z,f.end[1],i/36)))
+ const [cx,cy,visible]=floorPoint(0,pin)
+ const [a,b,ok]=pts.at(-1)
+ ink.save()
+ if(visible){
+  const side=floorPoint(cupRadius*cos(angle+aim),pin-cupRadius*sin(angle+aim))
+  const r=max(planning?8:2,hypot(side[0]-cx,side[1]-cy)+1)
+  ink.beginPath();ink.rect(0,0,w,h);ink.moveTo(cx+r,cy)
+  ink.ellipse(cx,cy,r,r*(planning?.74:.47),0,0,PI*2)
+  ink.clip('evenodd')
+ }
+ line(pts,'#06392488',planning?4.2:3.1)
+ line(pts,preview?'#ffdf84':planning?'#76ffed':'#f2fff5f2',planning?2.35:1.65)
+ if(preview&&ok&&!preview.caught){
+  circle(a,b,5.2,'#083638')
+  circle(a,b,3.8,'#ffdf84')
+ }
+ if(!planning&&ok){
+  line([[a-6,b],[a+6,b]],'#063924c9',4)
+  line([[a-6,b],[a+6,b]],'#77ffed',2.4)
+ }
+ ink.restore()
+}
+
+// Project downhill at each sample so foreshortening and changing camera
+// bearings never reverse the read. Only the 2D beads need to move.
+function slopeMap(px,py){
+ const step=holeDistance()/(2**zoom*12)
+ const u=zoom?anchor[0]:x*.5,v=zoom?anchor[1]:(z+pin)*.5
+ const c=cos(angle),s=sin(angle)
+ const flow=!reducedMotion&&tier<2
+ const now=flow?performance.now()*.001:0
+ for(let i=-6;i<=6;i++)for(let j=-7;j<=7;j++){
+  const U=u+step*((i+.5)*c+j*s),Z=v+step*(j*c-(i+.5)*s)
+  const [a,b,show]=project(U,Z,.005)
+  if(!show||a<7||a>w-7||b<h*.19||b>h*.8||hypot(a-px,b-py)<26||surface(U,Z)!=='Green')continue
+  const [gx,gz]=green.slope(U,Z),steep=hypot(gx,gz)
+  const strength=sat(steep/.03)
+  const fade=sat((b/h-.19)*11)*sat((.8-b/h)*10)
+  ink.save()
+  ink.globalAlpha=fade
+  if(steep<.0008){
+   circle(a,b,1,'#ecfff077')
+  }else{
+   const distance=.13*step/steep
+   const [endX,endY]=project(U-gx*distance,Z-gz*distance,.005)
+   const mag=max(.001,hypot(endX-a,endY-b))
+   const dx=(endX-a)/mag,dy=(endY-b)/mag
+   const len=min(2.8*mag,6+strength*12)
+   // Keep a tail uphill of each bead even between frames or on a
+   // low-power phone. Fade a moving cue before it wraps around.
+   const t=flow?(now*(.32+strength*.82)+.21*j+.13*i+4)%1:.5
+   const shift=len*(t-.5)
+   ink.globalAlpha*=.47+.53*sat(min(t,1-t)*5)
+   const X=a+dx*(shift+len*.5),Y=b+dy*(shift+len*.5)
+   const trail=[[X-dx*len,Y-dy*len],[X,Y]]
+   line(trail,'#10382755',2.9)
+   line(trail,'#eaffef9e',1.3)
+   circle(X,Y,2.6,'#0e462c8c')
+   circle(X,Y,1.8,'#f1fff8')
+  }
+  ink.restore()
+ }
+}
+
+// Local crossfall along the selected start line, in travel order. A
+// reversal must be sustained across several samples to earn two arrows.
+function greenRead(){
+ const inches=-green.level(x,z)*36
+ const amount=Math.round(abs(inches)*2)/2
+ const rise=!amount?'Level':(inches>0?'↑ ':'↓ ')+amount+' in'
+ const dir=angle+aim,c=cos(dir),s=sin(dir)
+ const changes=[]
+ let streak=0
+ for(let j=0;j<32;j++){
+  const r=(j+.5)*d/32
+  const [gx,gz]=green.slope(x+s*r,z+c*r)
+  const cross=gz*s-gx*c
+  const side=abs(cross)<.0015?0:cross>0?1:-1
+  streak=side&&streak*side>0?streak+side:side
+  if(abs(streak)===3&&changes.at(-1)!==side)changes.push(side)
+ }
+ const turn=changes.length>2?'Varies':changes.length?changes.map(side=>side>0?'→':'←').join(' then '):'Slight'
+ return {rise,turn}
+}
+
+// Only the putter gets a full line. The other clubs keep the short
+// alignment mark and their two wind-neutral distance references.
 function aimPath(f,px,py,pok){
  const [a,b]=f.end,compact=h<=530
  const gold='#ffdc83',aqua='#6bffea',red='#ffad94',dark='#042d34'
@@ -2047,26 +2182,14 @@ function aimPath(f,px,py,pok){
  const span=hypot(cx-ux,cy-uy)
  const radius=putt?13:clamp(span-8,8,zoom?17:14)
  if(putt){
-  // The short tails point downhill, using the same gradient as the putt.
-  // The map stays aligned to the hole even as the player moves the aim.
-  const step=zoom?holeDistance()/(2**zoom*13):clamp(d/6,.135,1.8)
-  const across=grade[0]*cos(angle)-grade[1]*sin(angle)
-  const along=grade[0]*sin(angle)+grade[1]*cos(angle)
-  const scale=min(860,9/max(.0001,hypot(across,along)))
-  for(let i=-6;i<=6;i++)for(let j=-7;j<=7;j++){
-   const U=(zoom?anchor[0]:x*.5)+step*(i*cos(angle)+j*sin(angle))
-   const Z=(zoom?anchor[1]:(z+pin)*.5)+step*(j*cos(angle)-i*sin(angle))
-   const [A,B,show]=project(U,Z,.014)
-   if(!show||A<0||A>w||B<0||B>h||surface(U,Z)!=='Green')continue
-   line([[A+across*scale,B-along*scale],[A,B]],'#d6ffe954',1.35)
-   circle(A,B,1.4,'#e7fff2a1')
-  }
+  slopeMap(px,py)
+  puttLine(f)
  }
  const risk=riskText(model())
  const [bx,by,bok]=atRest(x,z)
- if(bok&&uok&&onMap(bx,by,bok)){
+ if(!putt&&bok&&uok&&onMap(bx,by,bok)){
   const length=hypot(ux-bx,uy-by)
-  const tip=min(putt?45:75,length*.25)
+  const tip=min(75,length*.25)
   if(tip>8){
    const X=bx+(ux-bx)*tip/length,Y=by+(uy-by)*tip/length
    const fade=ink.createLinearGradient(bx,by,X,Y)
@@ -2130,21 +2253,22 @@ function guideInk(sx,sy,gap){
   aimPath(f,px,py,pok)
   return
  }
- // A starter line identifies the club face. Fade it well before the
- // landing zone or cup, even on a short chip or a downhill putt.
- const dir=angle+aim+(f.error||0)
- const run=min(putt?1.35:5.5,f.total*(putt?.32:.26))
- const a=x+run*sin(dir),b=z+run*cos(dir)
- const [tx,ty,ok]=project(a,b,putt?.003:meshFloor(x,z)+.054-height(a,b))
- const dist=hypot(tx-sx,ty-sy)
- const extent=min(dist,h*(putt?.13:.17))
- if(ok&&ty<sy&&extent>gap+6){
-  const at=t=>[sx+(tx-sx)*t/dist,sy+(ty-sy)*t/dist]
-  const start=at(gap+1),end=at(extent)
-  const fade=ink.createLinearGradient(...start,...end)
-  fade.addColorStop(0,'#ffffffe8');fade.addColorStop(.48,'#edfffde6');fade.addColorStop(1,'#edfffd00')
-  ink.save();ink.shadowColor='#01341f88';ink.shadowBlur=2
-  line([start,end],fade,putt?1.8:2,putt?[2.5,5]:[6,6]);ink.restore()
+ if(putt)puttLine(f)
+ else{
+  const dir=angle+aim+(f.error||0)
+  const run=min(5.5,f.total*.26)
+  const a=x+run*sin(dir),b=z+run*cos(dir)
+  const [tx,ty,ok]=project(a,b,meshFloor(x,z)+.054-height(a,b))
+  const dist=hypot(tx-sx,ty-sy)
+  const extent=min(dist,h*.17)
+  if(ok&&ty<sy&&extent>gap+6){
+   const at=t=>[sx+(tx-sx)*t/dist,sy+(ty-sy)*t/dist]
+   const start=at(gap+1),end=at(extent)
+   const fade=ink.createLinearGradient(...start,...end)
+   fade.addColorStop(0,'#ffffffe8');fade.addColorStop(.48,'#edfffde6');fade.addColorStop(1,'#edfffd00')
+   ink.save();ink.shadowColor='#01341f88';ink.shadowBlur=2
+   line([start,end],fade,2,[6,6]);ink.restore()
+  }
  }
  if(power){
   const radius=min(99,w*.218,h*.124)
@@ -2165,7 +2289,7 @@ function draw(idle=false){
  const next=motion&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
  if(abs(next-renderScale)>.001){renderer.setPixelRatio(next);renderScale=next}
  // Use a deeper near plane for the overview to preserve the depth buffer.
- const chart=planning&&!review,near=chart?max(.08,cam.position.y*.12):.018
+ const chart=planning&&!review,near=chart?(putt?.032:max(.08,cam.position.y*.12)):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
  scene.fog.density=chart?.00017:.00155
  ridges.visible=!chart&&cam.position.y<64
@@ -2224,7 +2348,11 @@ function scheduleAmbient(){
 }
 function ambient(){
  if(tier===2)return
- if(document.hidden||!ready()||planning||cheering||document.querySelector('dialog[open]')){
+ if(document.hidden||!ready()||cheering||document.querySelector('dialog[open]')){
+  scheduleAmbient();return
+ }
+ if(planning){
+  if(putt&&!reducedMotion)overlay()
   scheduleAmbient();return
  }
  const before=performance.now()
@@ -2243,7 +2371,7 @@ function rollLength(f){return hypot(f.end[0]-f.cx,f.end[1]-f.cz)}
 function riskText(f){
  if(f.penalty==='Out')return 'Out of bounds'
  if(f.penalty==='Water')return !putt&&f.penaltyAt===.75?'First bounce in water':'Rolls into water'
- if(f.stuck)return f.sandAt===.75?'Lands in sand':'Rolls into sand'
+ if(f.stuck)return !putt&&f.sandAt===.75?'Lands in sand':'Rolls into sand'
 }
 const readCells=Array.from({length:3},()=>{
  const el=document.createElement('span'),title=document.createElement('b'),value=document.createElement('span')
@@ -2260,11 +2388,9 @@ function showPlan(f,live){
   if(value.textContent!==text)value.textContent=text
  }
  if(putt){
-  const across=grade[0]*cos(angle+aim)-grade[1]*sin(angle+aim)
-  const along=grade[0]*sin(angle+aim)+grade[1]*cos(angle+aim)
-  const pct=s=>abs(s)<.0005?'Level':(abs(s)*100).toFixed(1)+'%'
-  cell(0,'','Slope',pct(along)+(abs(along)<.0005?'':along>0?' uphill':' downhill'))
-  cell(1,'','Break',pct(across)+(abs(across)<.0005?'':across>0?' ←':' →'))
+  const read=greenRead()
+  cell(0,'','To cup',read.rise)
+  cell(1,'','Break',read.turn)
   cell(2,'finish','Flat pace',measure(f.total))
  }else{
   const length=n=>n<1?Math.round(n*36)+' in':measure(n)
@@ -2293,8 +2419,8 @@ function update(overlayOnly=false){
  const risk=riskText(live)
  if(planning)showPlan(f,live)
  else{
-  const cross=cos(angle+aim)*grade[0]-sin(angle+aim)*grade[1]
-  $('guide').textContent=power?'Sweep straight up through the ball':putt?(abs(cross)<.0005?'Straight':cross<0?'Break →':'Break ←')+' · Tap Swing or swipe down and up':
+  const read=putt?greenRead():null
+  $('guide').textContent=power?'Sweep straight up through the ball':putt?read.rise+' · '+(read.turn==='Slight'?'Slight break':'Break '+read.turn)+' · Tap Swing':
    'Slide sideways to aim · Lift, then swipe down & up'
   if(!power&&d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
   if(!power&&shots===0&&hole===1&&!inland)$('guide').textContent='Carry the cove · Pull to the mark and sweep up'
@@ -2448,7 +2574,7 @@ function animate(ms,step,end){
 }
 // Only completed strokes go into the save. Restoring a paused computer
 // swing replays that shot from the same spot, with the same outcome.
-const makeRival=resume=>playRival({level:config.skill,seed:run+':'+slug+':'+hole,pin,par,wind,grade,height,surface,axis,resume,lieLab})
+const makeRival=resume=>playRival({level:config.skill,seed:run+':'+slug+':'+hole,pin,par,wind,grade,green,height,surface,axis,resume,lieLab})
 let rival=cpu?makeRival(saved.balls?.[1]):null
 const honor=paired?teeHonor(scores,opponents):0
 const balls=paired?restoreBalls(saved,pin,rival):[atTee(),atTee()]
@@ -2792,6 +2918,7 @@ function windRead(path,dir){
  return parts.length?'Wind · '+parts.join(' · '):''
 }
 function hit(){
+ previewUsed=false;preview=null
  hushGallery()
  shot=model(power,alignment);busy=true;shots++;distanceTravelled=0
  document.body.classList.add('busy','striking')
@@ -2801,7 +2928,8 @@ function hit(){
  const quality=1-sat(abs(shot.error)*13),clean=quality>.96,flush=clean&&abs(power-goal)<.005
  const swingData={club:bag[club][1],putt,power,lie,quality}
  let riskTime=1
- const penalty=hazard(shot,t=>riskTime=t),contact=putt?null:touchdown(shot,spin,power)
+ const cupTime=putt?puttCupTime(shot,pin):null
+ const penalty=cupTime==null?hazard(shot,t=>riskTime=t):null,contact=putt?null:touchdown(shot,spin,power)
  lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:clamp(4.6/cam.aspect,7.35,10.1)*min(.166,.277*cam.aspect),swing:swingData,path:shot,spin,dirHit:dir,penalty,riskTime}
  $('replay').hidden=!lastSwing
  const duration=putt?136:Math.round(188+power*90)
@@ -2844,9 +2972,10 @@ function hit(){
     return
    }
    if(last===1)return
-   if(!penalty)for(let i=max(last,putt?0:.91);i<=t&&(!shot.stuck||i<shot.sandAt);i+=.001){
+   if(cupTime!=null&&t>=cupTime)return drop(cupTime)
+   if(!putt&&!penalty)for(let i=max(last,.91);i<=t&&(!shot.stuck||i<shot.sandAt);i+=.001){
     const [u,v]=shot.at(i)
-    if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*(putt?1:1.6)<1.55)return drop(i)
+    if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*1.6<1.55)return drop(i)
    }
    // Stop on the same first hazard sample used by warnings and the opponent.
    const stamp=penalty==='Water'?min(t,riskTime):t
@@ -2974,8 +3103,43 @@ $('spin').onclick=()=>{
  setRoll(spin===0?-1:spin===-1?1:0)
  if(zoom)lock();update()
 }
+// A single, player-requested forecast at the selected pace. Keep the
+// sample frozen while zooming. Any new aim ends it for this stroke.
+function previewControls(){
+ const button=$('readPutt')
+ button.hidden=!putt
+ if(!putt){
+  $('aimHint').textContent='Play the wind · Pinch to zoom'
+  return
+ }
+ button.disabled=previewUsed&&!preview
+ button.textContent=preview?'Hide curve':previewUsed?'Used':'Preview · 1'
+ button.setAttribute('aria-pressed',String(!!preview))
+ button.setAttribute('aria-label',preview?'Hide curve':previewUsed?'Preview used':'Preview putt once')
+ $('aimHint').textContent=preview?'Gold curve · Re-aim to clear':'Dots point downhill'
+}
+function endPreview(){
+ if(!preview)return
+ preview=null
+ previewControls()
+}
+$('readPutt').onclick=()=>{
+ if(!putt||!planning||!ready())return
+ if(preview)endPreview()
+ else if(!previewUsed){
+  const path=model()
+  const caught=puttCupTime(path,pin)
+  preview={path,stop:caught??path.sandAt??path.penaltyAt??1,caught:caught!=null}
+  previewUsed=true
+  storeRound()
+  previewControls()
+ }
+ overlay()
+}
+
 function nudge(sign){
  if(!ready())return
+ endPreview()
  const step=zoom?min(.02,5*holeDistance()*.87/(2**zoom*h*max(.1,sight().total))):putt?.003:.005
  aim=clamp(aim+sign*step,-1.49,1.49)
  keepInView()
@@ -3345,6 +3509,7 @@ function compareLie(line){
  if(aerial||roll)update()
 }
 function reset(){
+ previewUsed=false;preview=null
  highlights.fill(null)
  hushGallery()
  lastSwing=null;$('replay').hidden=true
@@ -3356,9 +3521,9 @@ function reset(){
   priorSwings.fill(null);last=null;handoff=localPair&&active!==honor
   storeRound();startTurn()
  }else{
-  if(groundView?.comparing)[x,z,shots]=groundView.start()
+  practiceStart()
   setup()
-  if(isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
+  if(drill||isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
   storeRound()
  }
 }
@@ -3506,7 +3671,7 @@ $('restart').onclick=()=>{
 }
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','10.3');location.replace(home.href)
+ home.searchParams.set('v','10.4');location.replace(home.href)
 }
 // The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0
@@ -3591,9 +3756,9 @@ if(paired){
  dress()
  const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
  x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
- if(groundView?.comparing)[x,z,shots]=groundView.start()
+ practiceStart()
  setup()
- if(isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
+ if(drill||isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
  if(continuing&&saved.complete)finishHole()
 }
 $('load').textContent=''

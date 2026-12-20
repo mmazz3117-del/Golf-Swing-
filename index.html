@@ -16,11 +16,11 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=10.3">
-<link rel="modulepreload" href="./clubhouse.js?v=10.3">
+<link rel="modulepreload" href="./launch.js?v=10.4">
+<link rel="modulepreload" href="./clubhouse.js?v=10.4">
 <link rel="modulepreload" href="./studio.js?v=10.0">
 <link rel="modulepreload" href="./catalog-art.js?v=10.0">
-<link rel="modulepreload" href="./flight.js?v=10.3">
+<link rel="modulepreload" href="./flight.js?v=10.4">
 <link rel="manifest" href="../ocean-state.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/ocean-links-180.png">
 <link rel="icon" type="image/x-icon" href="../ocean-state-links.ico">
@@ -119,6 +119,13 @@ header{text-shadow:0 1px 5px #00182e88}
 #zoomBar #zoom:disabled{color:#52685e;background:#dae1df88}
 #zoomBar #zoomReset{font-size:12px;gap:4px;width:54px;border-radius:0}
 #zoomBar svg{width:15px;height:15px;stroke-width:2}
+@media(min-height:590px){
+ .planning:not(.touring) #tools:has(#wind[hidden]) #aimHint{margin-left:0;white-space:normal;max-width:39vw}
+}
+#planTools #readPutt{background:#ffe1a0;color:#0a3439;border:1px solid #ffe8b7;padding-inline:8px;white-space:nowrap;font-weight:750}
+#planTools #readPutt[aria-pressed=true]{background:#123736;color:#ffe1a0}
+#planTools #readPutt:disabled{background:#133032a6;color:#dee9e7;border-color:#ffffff44;opacity:.8}
+@media(max-width:359px){#planTools #readPutt{padding-inline:4px;font-size:10px}}
 #planTools #spin{padding-inline:8px;white-space:nowrap}
 @media(min-height:531px){#planTools button{height:42px}}
 @media(max-width:379px){#zoomBar #zoomReset{width:39px}#zoomBar svg{display:none}#planTools #spin{padding-inline:5px;font-size:10px}#planTools{gap:3px}}
@@ -255,6 +262,12 @@ html:not([data-playing]) #welcome{background:
 .welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand{margin:0;padding:0}
 .welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand h1{font-size:clamp(27px,7.5vw,38px);margin:0}
 .welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand :is(p,svg){display:none}
+#puttDrills{margin:6px 0 14px}
+#puttDrills>small{display:block;color:#ffe3a7;margin:0 0 7px 2px}
+#puttDrills>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#puttDrills button{background:linear-gradient(145deg,#154e47,#0b3436);border-color:#96e4cc55;border-radius:13px;min-height:66px;padding:7px 1px;display:grid;place-items:center;gap:2px;font-size:clamp(11px,3.1vw,14px)}
+#puttDrills span{color:#ccece0;font-size:11px;font-weight:530}
+#puttDrills b{color:#fff2ca;font:italic bold 18px/1.1 Georgia,serif}
 #homeTop{display:flex;align-items:center;gap:12px}
 #homeHeading{margin:0;color:#fff9e7;font:italic bold clamp(18px,5.6vw,24px) Georgia,serif}
 #welcomeBack{min-height:42px;padding:7px 12px;flex:none;font-size:14px}
@@ -414,6 +427,7 @@ html:not([data-playing]) #welcome{background:
   <button id="zoomReset" aria-label="Show full hole" title="Show full hole"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span id="scaleText">1×</span></button>
   <button id="zoom" aria-label="Zoom in">+</button>
  </div>
+ <button id="readPutt" hidden>Preview · 1</button>
  <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
@@ -466,7 +480,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V10.3</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V10.4</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -523,7 +537,8 @@ html:not([data-playing]) #welcome{background:
  <p>Tap Aim and drag the ring, or tap a spot. Pinch or tap + and − to zoom around it. Drag anywhere while zoomed in for fine control, or use the arrows. Tap the magnification to see the full hole.</p>
  <p>The diamond shows carry and the ring shows your target before wind and hazards. The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
- <p>On the green, the ring shows how far a putt would roll on level ground. The small trails point downhill. Start the putt on the high side and allow more break on longer putts.</p>
+ <p>On the green, the straight line ends at your chosen distance on level ground. In Aim, dots point downhill. Longer trails mean steeper slopes. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
+ <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
@@ -554,6 +569,14 @@ html:not([data-playing]) #welcome{background:
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
+   <div id="puttDrills" hidden>
+    <small>Putting practice · For birdie</small>
+    <div>
+     <button id="pondPutt">Triggs 6<b>24 ft</b><span>Uphill</span></button>
+     <button id="islandPutt">Sawgrass 17<b>12 ft</b><span>Downhill</span></button>
+     <button id="azaleaPutt">Augusta 9<b>30 ft</b><span>Two slopes</span></button>
+    </div>
+   </div>
    <div id="homeRegions" class="regions" role="radiogroup" aria-label="Course region">
     <label><input type="radio" name="homeRegion" id="homeWorld" checked><span>World</span></label>
     <label><input type="radio" name="homeRegion" id="homeLocal"><span>New England</span></label>
@@ -563,8 +586,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V10.3</div>
+  <div class="welcome-version">V10.4</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=10.3"></script></body></html>
+<script type="module" src="./launch.js?v=10.4"></script></body></html>

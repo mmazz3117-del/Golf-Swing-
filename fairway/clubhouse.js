@@ -2,7 +2,7 @@
 // its original key so installing this version never restarts an existing round.
 import {outfits, previewLook} from './looks.js?v=10.0'
 import {restoreKit,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=10.0'
-import {openRange} from './range.js?v=10.3'
+import {openRange} from './range.js?v=10.4'
 import {catalog} from './courses.js?v=9.8'
 import {recordsPanel} from './records.js?v=9.8'
 const $=id=>document.getElementById(id)
