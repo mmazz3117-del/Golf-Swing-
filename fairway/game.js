@@ -1,7 +1,9 @@
 import {createGolfer} from './golfer.js?v=9'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.5'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=9.7'
+import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=9.7'
+import {recordRound} from './records.js?v=9.7'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
-import {equipLook,showLookFrame} from './looks.js?v=9'
+import {equipLook,showLookFrame} from './looks.js?v=9.7'
 import {playRival} from './rival.js?v=9'
 import {createWoods} from './woods.js?v=9.5.2'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
@@ -43,7 +45,6 @@ const practice=Number(params.get('practice'))||0
 const isPractice=practice>0&&practice<=course.length&&Number.isInteger(practice)
 if(!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const pad=n=>String(n).padStart(2,'0')
-const relative=n=>n===0?'E':n>0?'+'+n:String(n)
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<course.length?saved.scores:[]
 const {config,players,other}=clubRoom
@@ -156,7 +157,6 @@ if(world){
 document.querySelector('header small').textContent=venue
 document.querySelector('header strong').textContent=title
 document.querySelector('#stats span').textContent=(isPractice?'Practice':number+' / '+pad(course.length))+' · Par '+par
-document.querySelector('#result small').textContent=title+' · Par '+par
 $('credit').hidden=!inland
 document.title=venue+' · '+title
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
@@ -170,7 +170,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.6')
+ u.searchParams.set('v','9.7')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -188,7 +188,16 @@ const hasProgress=record=>record.scores?.length||record.shots||record.posted||re
 function distanceLabel(yards){
  return yards<1/3?Math.round(yards*36)+' in':yards<12?(yards*3).toFixed(1)+' ft':Math.round(yards)+' yd'
 }
+function roundMark(){
+ const mark=$('roundMark')
+ mark.hidden=isPractice||won
+ if(mark.hidden)return
+ const diff=vsPar(course,paired&&active===1?opponents:scores)
+ mark.textContent=relative(diff)
+ mark.setAttribute('aria-label',roster[active].name+' · '+(diff?Math.abs(diff)+' ':'')+parWords(diff)+' · Open scorecard')
+}
 function matchLine(){
+ roundMark()
  const strip=$('matchStrip')
  strip.hidden=!paired||won
  if(!paired)return
@@ -199,11 +208,6 @@ function matchLine(){
  }
  const status=waiting.done?'in for '+waiting.shots:distanceLabel(remaining(waiting,pin))+' out'
  strip.textContent=golfer.name+' to play · '+name+' '+status
-}
-const escapeName=p=>p.name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-function matchCard(a,b){
- return '<div class="names"><span>Hole</span><span>Par</span><b>'+escapeName(first)+'</b><b>'+escapeName(other)+'</b></div>'+
-  course.map((v,i)=>'<div><span>'+v.title+'</span><span>'+v.par+'</span><b>'+(a[i]||'—')+'</b><b>'+(b[i]||'—')+'</b></div>').join('')
 }
 let gallery,cheering,crowdFrame
 let galleryOn=true
@@ -229,20 +233,29 @@ function showResult(){
  const score=paired?balls[0].shots:shots,diff=score-par
  const card=isPractice?[score]:scores.concat(score)
  const rivalCard=paired?opponents.concat(balls[1].shots):opponents
- const sum=totalOf(card),over=sum-(isPractice?par:totalOf(course.slice(0,card.length).map(v=>v.par)))
+ const sum=totalOf(card)
+ const rows=[{name:first.name,scores:card}]
+ if(paired)rows.push({name:other.name,scores:rivalCard})
+ const board=standings(isPractice?[layout]:course,rows)
+ clubRoom.badge(first)
+ $('roundMark').hidden=true
+ $('clubAfter').hidden=isPractice||!lastHole
+ $('result').scrollTop=0
  $('result').hidden=false
- $('score').textContent=score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
- $('total').textContent=sum+' strokes · '+relative(over)
+ const holeResult=score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+ const finalSolo=!isPractice&&!paired&&lastHole
+ document.querySelector('#result small').textContent=title+' · Par '+par+(finalSolo?' · '+holeResult:'')
+ $('score').textContent=finalSolo?'Round complete':holeResult
+ $('total').textContent=isPractice?'Practice · This hole only':board.label
  $('matchScore').hidden=!paired
  if(paired){
   const next=teeHonor(card,rivalCard)
   $('score').textContent=lastHole?lead(card,rivalCard,true):score===balls[1].shots?'Hole tied':roster[next].name+' wins the hole'
-  $('matchScore').textContent=first.name+' '+score+' · '+other.name+' '+balls[1].shots+(cpu&&rival.pickedUp?' (picked up)':'')
-  $('total').textContent=(lastHole?'Final':'Thru '+(hole+1))+' · '+sum+' – '+totalOf(rivalCard)+(lastHole?'':' · '+lead(card,rivalCard))
+  $('matchScore').textContent=first.name+' ('+score+') · '+other.name+' ('+balls[1].shots+')'+(cpu&&rival.pickedUp?' (picked up)':'')
+  if(!lastHole)$('total').textContent+=' · '+lead(card,rivalCard)
  }
- $('card').classList.toggle('pair',paired)
- $('card').innerHTML=paired?matchCard(card,rivalCard):(isPractice?[layout]:course).map((v,i)=>'<div><span>'+v.title+'</span><span>Par '+v.par+'</span><b>'+(card[i]||'—')+'</b></div>').join('')
- $('card').scrollTop=Math.max(0,(hole-3)*30)
+ $('card').innerHTML=scorecard(board,{practice:isPractice})
+ $('result').focus({preventScroll:true})
  const pts=isPractice?0:clubRoom.award(first,key,run,hole,score,par)
  if(localPair){
   const pts2=clubRoom.award(other,key,run,hole,balls[1].shots,par)
@@ -257,6 +270,11 @@ function showResult(){
   const next=new URL(location.href);next.searchParams.set('play','round');location.replace(next.href)
  }
  $('guide').textContent=isPractice?'Practice complete':lastHole?'Round complete · Par '+parSum:title+' complete'
+ if(!isPractice&&lastHole){
+  const context={run,slot:key,slug,mode:config.mode,pars:course.map(h=>h.par)}
+  recordRound({...context,player:first,scores:card,opponent:paired?other.name:'',opponentScores:paired?rivalCard:[]})
+  if(localPair)recordRound({...context,player:other,scores:rivalCard,opponent:first.name,opponentScores:card})
+ }
  if(!isPractice&&lastHole)try{
   const best=Number(localStorage.getItem(key+'.best'))
   if(!best||sum<best)localStorage.setItem(key+'.best',sum)
@@ -1665,7 +1683,7 @@ function recommend(){
 function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);lie=surface(x,z);putt=lie==='Green'
  bag=available(lie,shots,d)
- if(golfer.owned.includes('woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
+ if(isFitted(golfer,'woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
  spin=power=aim=alignment=0;drag=planPointer=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
  $('dist').textContent=measure(d)+' to pin';$('shot').textContent='Shot '+(shots+1)
@@ -2312,6 +2330,7 @@ function followPoint(u,v,lift,t){
  return new V(u,meshFloor(u,v)+lift*ease(sat((.75-t)/.043)),-v)
 }
 function watchRival(){
+ roundMark()
  if(planning)setPlanning(false)
  busy=rivalTurn=true
  document.body.classList.add('busy','rivalTurn')
@@ -2524,7 +2543,7 @@ function startMeter(){
   previous=now
   const v=((now-start)/1440)%2
   const amount=limit*(1-abs(v-1))
-  power=abs(amount-goal)<=min(.024,limit*.032)*(putt&&golfer.owned.includes('putter')?1.5:1)?goal:clamp(amount,.012,1)
+  power=abs(amount-goal)<=min(.024,limit*.032)*(putt&&isFitted(golfer,'putter')?1.5:1)?goal:clamp(amount,.012,1)
   $('fill').style.width=power*100+'%'
   $('readout').textContent='Power · '+Math.round(power*100)+'%'
   $('power').textContent=measure(model(power).total)
@@ -2740,8 +2759,8 @@ canvas.onpointermove=e=>{
  // Give delicate chips and short putts enough travel above the gesture threshold.
  const full=min(h*.155,138),mark=max(22,goal*full)
  const raw=clamp(drag.pull<=mark?goal*drag.pull/mark:goal+(1-goal)*(drag.pull-mark)/max(1,full-mark),0,1)
- power=abs(raw-goal)<(putt?(golfer.owned.includes('putter')?.021:.014):.021)?goal:raw
- alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(golfer.owned.includes('grip')?.75:1)
+ power=abs(raw-goal)<(putt?(isFitted(golfer,'putter')?.021:.014):.021)?goal:raw
+ alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(isFitted(golfer,'grip')?.75:1)
  update()
  if(drag.pull-dy>max(15,drag.pull*.42)){drag=null;address();hit()}
 }
@@ -2819,6 +2838,28 @@ function routingGraphic(data,active){
  })
  return out+'</svg>'
 }
+// Practice opens the saved competitive card without adding practice strokes.
+function showLedger(){
+ const state=isPractice?loadRound(key):{scores,opponents,balls,shots,complete:won}
+ const two=config.mode!=='solo'
+ // Older pass-and-play saves held one live ball and a posted score.
+ // Use their available strokes even when practice opens the ledger first.
+ const current=two?(state.balls||restoreBalls(state,pin,null)):[{shots:state.shots,done:state.complete}]
+ const posted=two?current?.length===2&&current.every(b=>b?.done):state.complete
+ const rows=(two?roster:[first]).map((player,i)=>{
+  const data=i?state.opponents:state.scores
+  const row=Array.isArray(data)?data.slice(0,course.length):[]
+  const live=current?.[i]
+  if(posted&&live?.shots&&row.length<course.length)row.push(live.shots)
+  return {name:player.name,scores:row,current:posted?null:live}
+ })
+ const board=standings(course,rows)
+ $('boardName').textContent=isPractice?'Saved round':venue
+ $('tally').textContent=board.label
+ $('rivalTally').hidden=!two
+ if(two)$('rivalTally').textContent=clubRoom.modeName()+' · '+lead(rows[0].scores,rows[1].scores,board.through===course.length)
+ $('ledger').innerHTML=scorecard(board,{ledger:true})
+}
 function bookPage(id){
  for(const tab of ['browse','myround','practiceTab'])$(tab).setAttribute('aria-pressed',String(tab===id))
  $('choices').hidden=id!=='browse'
@@ -2852,26 +2893,7 @@ $('menu').onclick=()=>{
   b.innerHTML='<b>'+pad(i+1)+'</b><span>'+ (o.yards||o.pin)+' yd</span>'
   b.onclick=()=>nav(slug,i+1);$('practice').append(b)
  })
- const card=isPractice?loadRound(key):{scores,shots,complete:won}
- const history=Array.isArray(card.scores)?card.scores.slice():[]
- const played=history.length
- if(card.complete)history.push(card.shots)
- const over=history.reduce((sum,j,i)=>sum+j-course[i].par,0)
- $('ledger').innerHTML=course.map((o,i)=>'<div><span>'+o.title+'</span><span>'+(o.yards||o.pin)+' yd</span><span>Par '+o.par+'</span><b>'+(history[i]||(i===played&&card.shots?card.shots+'*':'—'))+'</b></div>').join('')
- $('tally').textContent=history.length?'Thru '+history.length+' · '+relative(over):'Even'
- $('ledger').classList.toggle('pair',paired)
- $('rivalTally').hidden=!paired
- if(paired){
-  const a=scores.slice(),b=opponents.slice()
-  for(const [i,row] of [a,b].entries()){
-   const state=balls[i]
-   if(state.shots)row.push(state.done?state.shots:state.shots+'*')
-  }
-  const through=scores.length+(won?1:0)
-  $('ledger').innerHTML=matchCard(a,b)
-  $('tally').textContent=clubRoom.modeName()
-  $('rivalTally').textContent=first.name+' vs '+other.name+' · '+lead(a.slice(0,through),b.slice(0,through),through===course.length)
- }
+ showLedger()
  $('region').textContent=selected.town+(inland&&!world?season?' · Massachusetts':' · Rhode Island':'')
  $('courseName').textContent=local?.course||venue
  $('courseStats').textContent=(inland?(local.tee||'Blue')+' tees · ':'')+course.reduce((n,o)=>n+(o.yards||o.pin),0).toLocaleString('en-US')+' yd · Par '+parSum
@@ -2900,7 +2922,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.6');location.replace(home.href)
+ home.searchParams.set('v','9.7');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)
@@ -2931,7 +2953,6 @@ window.visualViewport?.addEventListener('resize',queueSize)
 if(window.ResizeObserver)new window.ResizeObserver(queueSize).observe(document.body)
 size()
 busy=won=false
-$('cancelName').onclick=()=>$('naming').close()
 function releaseRig(){
  if(!replayRig)return
  scene.remove(replayRig,replayRig.shadow)
@@ -2949,27 +2970,29 @@ function dress(){
  equipLook(golfer.look)
  ball.material.color.set(ballFor(golfer))
 }
-function openClub(){
+function openClub({showRecords=false}={}){
  if(timing||busy||drag||planPointer!==null)return
  $('courses').close()
- const activeLook=golfer.look,woods=golfer.owned.includes('woods')
+ const activeLook=golfer.look,woods=isFitted(golfer,'woods')
  $('clubhouse').onclose=()=>{
   if(activeLook!==golfer.look)releaseRig()
-  if(!won&&woods!==golfer.owned.includes('woods')){
+  if(won){showResult();return}
+  if(woods!==isFitted(golfer,'woods')){
    const planned=planning,targetPoint=model().end
    setup()
    if(planned){setPlanning(true);target(...targetPoint);update()}
   }
-  else if(!won){matchLine();draw()}
+  else{matchLine();draw()}
  }
- clubRoom.open({golfer,venue,slug,isPractice,changed:dress,start:()=>nav(slug),
+ clubRoom.open({slug,isPractice,showRecords,golfer:won?first:golfer,changed:dress,start:dest=>nav(dest),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''
   }})
 }
+$('clubAfter').onclick=()=>openClub({showRecords:true})
 $('locker').onclick=$('visitClub').onclick=openClub
-$('matchStrip').onclick=()=>{$('menu').onclick();bookPage('myround')}
+$('roundMark').onclick=$('matchStrip').onclick=()=>{$('menu').onclick();bookPage('myround')}
 if(paired){
  storeRound()
  startTurn()

@@ -1,17 +1,18 @@
 import {catalog} from './courses.js?v=9.5'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=9.6').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=9.7').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
- const {clubhouse}=await import('./clubhouse.js?v=9.5')
+ const {clubhouse}=await import('./clubhouse.js?v=9.7')
  const club=clubhouse()
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
  }
  const progressed=s=>Boolean(s.scores?.length||s.shots||s.complete||s.posted||s.balls?.some?.(b=>b?.shots))
  const slot=entry=>saved(club.key(entry.id))
- const hole=entry=>Math.min(entry.count,(Array.isArray(slot(entry).scores)?slot(entry).scores.length:0)+1)
+ const holeFor=(s,entry)=>Math.min(entry.count,(Array.isArray(s.scores)?s.scores.length:0)+1)
+ const hole=entry=>holeFor(slot(entry),entry)
  let last
  try{last=catalog.find(entry=>entry.id===localStorage.getItem('links.last-course.v1'))}catch{}
  const resumable=last&&progressed(slot(last))?last:catalog.find(entry=>progressed(slot(entry)))
@@ -19,7 +20,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','9.6')
+  dest.searchParams.set('v','9.7')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -99,9 +100,12 @@ if(document.documentElement.hasAttribute('data-playing')){
  by('choosePractice').onclick=()=>show('practice')
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  by('openWelcomeClub').onclick=()=>club.open({
-  golfer:club.players[club.config.first],venue:preferred.name,slug:preferred.id,
-  isPractice:false,atWelcome:true,start:()=>open(preferred),changed:()=>{},
-  progress:key=>{const s=saved(key);return progressed(s)?'Hole '+Math.min(preferred.count,(Array.isArray(s.scores)?s.scores.length:0)+1):''}
+  slug:preferred.id,
+  isPractice:false,atWelcome:true,start:id=>open(catalog.find(c=>c.id===id)),changed:()=>{},
+  progress:(key,id)=>{
+   const s=saved(key),course=catalog.find(c=>c.id===id)
+   return progressed(s)?'Hole '+holeFor(s,course):''
+  }
  })
  addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 }

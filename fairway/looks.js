@@ -8,7 +8,11 @@ export const outfits=[
  {id:'amber',name:'Maple gold',shirt:'#f0a225',cap:'#623422'},
  {id:'midnight',name:'Midnight',shirt:'#263858',cap:'#bd293c'},
  {id:'alpine',name:'Alpine mist',shirt:'#e4eaed',cap:'#116448'},
- {id:'royal',name:'Royal links',shirt:'#2655d1',cap:'#efb740'}
+ {id:'royal',name:'Royal links',shirt:'#2655d1',cap:'#efb740'},
+ {id:'rose',name:'Dune rose',shirt:'#ed85a6',cap:'#fff7dd'},
+ {id:'surf',name:'Sea glass',shirt:'#78e3ba',cap:'#073b42'},
+ {id:'claret',name:'Claret',shirt:'#9e2049',cap:'#f7cc76'},
+ {id:'slate',name:'Storm grey',shirt:'#444d59',cap:'#90dbff'}
 ]
 const find=id=>outfits.find(item=>item.id===id)||outfits[0]
 let asset

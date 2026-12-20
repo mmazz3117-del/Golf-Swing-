@@ -64,9 +64,6 @@ header{text-shadow:0 1px 5px #00182e88}
 #fill{height:100%;background:linear-gradient(90deg,#95efb3,#ffda87);border-radius:9px}
 #mark{position:absolute;top:-4px;height:14px;width:3px;background:white;border-radius:4px;box-shadow:0 0 5px #0006}
 #mark:before{content:"";display:block;transform:translate(-3px,-6px);border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-top:4px solid white}
-#result{position:absolute;top:50%;transform:translateY(-50%);background:#092b30f7;border:1px solid #fff6;padding:24px 26px;border-radius:18px;text-align:center;box-shadow:0 10px 36px #03171a38}
-#result button{background:#ffdf93;color:#13382c;margin:20px auto 0}
-#card{margin:12px 0;font-size:13px}#card div{display:grid;grid-template-columns:115px 56px 26px;text-align:left;padding:6px 0;border-top:1px solid #ffffff35}#card b{text-align:right;color:#ffdf93}#result strong{margin-top:4px}
 #club,#power{font-size:clamp(18px,4.7vw,24px);font-weight:600;letter-spacing:-.45px}
 #lie,#readout{font-size:9px;letter-spacing:1.4px;margin-bottom:2px}
 #center{background:#092b2780;font-size:12px;height:36px}
@@ -77,7 +74,7 @@ header{text-shadow:0 1px 5px #00182e88}
 #load span{color:#ffdf93;font:700 11px system-ui;letter-spacing:2px;text-transform:uppercase}
 @media(max-width:390px){#crest{display:none}#stats{font-size:11px}button{gap:4px;padding:8px}#guide{font-size:12px}small{font-size:9px}.row{gap:5px}}
 @media(max-width:355px){#view:before{display:none}#stats,#dist{font-size:10px}#club{font-size:15px}#guide{font-size:11px}#view svg{display:none}small{letter-spacing:1px}}
-@media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-right)) max(9px,var(--safe-bottom)) max(15px,env(safe-area-inset-left))}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#result{padding:10px}#card{margin:3px}#result button{margin-top:4px}#crest{display:none}#power,#club{font-size:17px}}
+@media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-right)) max(9px,var(--safe-bottom)) max(15px,env(safe-area-inset-left))}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#crest{display:none}#power,#club{font-size:17px}}
 [hidden]{display:none!important}
 #overlay{pointer-events:none}
 #stats{font-size:11px}#dist{font-size:12px}
@@ -114,12 +111,9 @@ header{text-shadow:0 1px 5px #00182e88}
 #tools button{font-size:12px;height:38px}
 #credit{color:white;text-shadow:1px 1px 3px #132c17;font-size:10px;position:absolute;right:12px;bottom:max(4px,calc(env(safe-area-inset-bottom) - 22px));pointer-events:auto}
 footer{padding-bottom:5px}
-#card,#ledger{max-height:min(32dvh,230px);overflow-y:auto;touch-action:pan-y;pointer-events:auto}
-#ledger div{display:grid;grid-template-columns:1fr 65px 30px;border-bottom:1px solid #fff2;font-size:13px;padding:6px 4px}
-#ledger b{text-align:right}
 #result{pointer-events:auto;z-index:8}
 #result:not([hidden])~footer{visibility:hidden}
-#result button{width:100%}
+
 dialog{color:white;background:#09282a;border:1px solid #fff3;border-radius:23px;padding:20px;width:min(440px,93vw);max-height:88dvh;overflow:auto;box-shadow:0 20px 50px #0005;touch-action:pan-y;overscroll-behavior:contain}
 dialog *{touch-action:pan-y}dialog::backdrop{background:#031c26a1;backdrop-filter:blur(5px)}
 dialog form{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
@@ -136,7 +130,7 @@ dialog a{color:#ffe9b2}dialog p{font-size:13px;line-height:1.5;font-weight:450;c
 summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 .busy #aim,.busy #center,.busy #menu,.busy #bag{pointer-events:none;opacity:.5}
 @media(max-width:390px){#stats,#dist{font-size:10px}#aim{min-width:62px;font-size:14px}#center{padding:5px 8px}#power,#club{font-size:16px}#planTools button{font-size:11px}#guide{font-size:11px}#readout{letter-spacing:.5px}#controls{gap:5px}#bag{min-width:44px}.venue b{font-size:17px}#practice{grid-template-columns:repeat(4,1fr)}}
-@media(max-height:530px){#tools{position:absolute;top:14px;right:max(8px,env(safe-area-inset-right));margin:0}#tools button{display:none}#wind{font-size:10px;padding:4px}#windArrow{height:18px;width:18px;font-size:14px}header{width:calc(100% - 180px)}#credit{right:max(4px,env(safe-area-inset-right));font-size:8px}#planTools{position:absolute;top:24%;right:max(12px,env(safe-area-inset-right));flex-direction:column;gap:4px}#planTools button{height:32px}#guide{margin:0}footer{padding:0;width:75%}#result{max-height:92dvh;overflow:auto;touch-action:pan-y}#result button{height:32px}#card{margin:0}#bar{margin-top:9px}}
+@media(max-height:530px){#tools{position:absolute;top:14px;right:max(8px,env(safe-area-inset-right));margin:0}#tools button{display:none}#wind{font-size:10px;padding:4px}#windArrow{height:18px;width:18px;font-size:14px}header{width:calc(100% - 180px)}#credit{right:max(4px,env(safe-area-inset-right));font-size:8px}#planTools{position:absolute;top:24%;right:max(12px,env(safe-area-inset-right));flex-direction:column;gap:4px}#planTools button{height:32px}#guide{margin:0}footer{padding:0;width:75%}#bar{margin-top:9px}}
 @media(max-width:460px){header strong{font-size:23px;white-space:nowrap}header .row{gap:6px}header button{padding:8px 10px;font-size:12px}#crest{width:24px}}
 @media(max-width:360px){header strong{font-size:20px}header button{padding:6px 8px;font-size:11px}#planTools button{padding:5px 7px}.venue{padding:10px}.venue em{font-size:11px}}
 #club,#readout{white-space:nowrap}
@@ -175,9 +169,6 @@ header small{line-height:1.25;text-wrap:balance}
 #courses .footnote{font-size:12px;color:#bdd4ce;line-height:1.55;margin-bottom:4px}
 #courses p{font-size:14px}
 #courseStats{margin:4px 0 16px;color:#ffe6ac}
-#scoreBox section{padding:7px 5px;color:#84efd4;font-size:14px}
-#ledger{background:#001e2188;border-radius:10px;padding:0 10px}
-#ledger div{font-size:14px;grid-template-columns:1fr 67px 50px 28px;padding:9px 2px}
 #routing{margin-top:15px;background:#082121;border-radius:14px}
 #routing svg{display:block;width:100%;height:auto;stroke:none}
 #links a{display:inline-block;margin:4px 14px 8px 0}
@@ -290,10 +281,6 @@ html:not([data-playing]) #welcome{background:
 #gallerySwitch i:after{content:'';display:block;width:13px;height:13px;background:white;border-radius:50%}
 #gallerySwitch[aria-checked=true] i{background:#86edd1}
 #gallerySwitch[aria-checked=true] i:after{transform:translateX(14px);background:#123438}
-@media(orientation:portrait) and (min-height:575px){
- body.tournament #result{top:auto;bottom:max(6%,var(--safe-bottom));transform:none;max-height:47%;width:min(380px,89%);padding:18px 22px;background:linear-gradient(#11383aed,#062629fa);border-color:#ffdf9359}
- body.tournament #card{max-height:17dvh}
-}
 #caddie{padding:12px 14px;background:#ffffff0c;border-left:2px solid #fadd9a;margin-block:10px 14px;line-height:1.5}
 #holeNote{display:block;font-size:13px;color:#f9d993}
 #holeAdvice{display:block;margin-top:3px;font-size:13px;color:#e9f5ef}
@@ -302,7 +289,9 @@ html:not([data-playing]) #welcome{background:
 .touring #controls,.touring #bar{display:none}
 @media(max-width:440px){header small{letter-spacing:1px;font-size:9px}}
 </style>
-<link rel="stylesheet" href="./clubhouse.css?v=9.1"></head>
+<link rel="stylesheet" href="./clubhouse.css?v=9.7">
+<link rel="stylesheet" href="./records.css?v=9.7">
+<link rel="stylesheet" href="./scoreboard.css?v=9.7"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -324,7 +313,7 @@ html:not([data-playing]) #welcome{background:
 <div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
 <div><small>Ocean State Links</small><strong>Beacon Point</strong></div></div>
 <div class="row"><button id="menu">Courses</button><button id="view">Flyover</button></div>
-</section><section id="stats"><span></span><span id="dist"></span><span id="shot"></span></section>
+</section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
 <div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
 <button id="sound" aria-label="Mute sound" aria-pressed="true">
@@ -348,7 +337,14 @@ html:not([data-playing]) #welcome{background:
   <button id="takeTurn" aria-describedby="passName passDetail">Ready to play</button>
  </div>
 </div>
-<div hidden id="result"><small></small><strong id="score"></strong><div id="matchScore" hidden></div><div id="card"></div><div id="total"></div><div id="earned"></div><button id="again">Next</button></div>
+<div hidden id="result" role="region" aria-label="Scorecard" tabindex="-1">
+ <div class="resultTop">
+  <small></small><strong id="score"></strong><div id="matchScore" hidden></div>
+ </div>
+ <div id="total"></div><div id="card"></div>
+ <div id="earned"></div>
+ <div class="resultActions"><button id="clubAfter" hidden>View records</button><button id="again">Next</button></div>
+</div>
 <footer>
 <div id="planTools">
  <div id="zoomBar" role="group" aria-label="Aim zoom">
@@ -372,7 +368,7 @@ html:not([data-playing]) #welcome{background:
 </main>
 <dialog id="clubhouse" aria-label="Clubhouse">
  <form method="dialog"><strong>Clubhouse</strong><span id="balance"></span><button aria-label="Close clubhouse">×</button></form>
- <nav aria-label="Player options"><button id="playTab">Play</button><button id="outfitsTab">Outfits</button><button id="gearTab">Gear</button></nav>
+ <nav aria-label="Player options"><button id="playTab">Play</button><button id="outfitsTab">Outfits</button><button id="gearTab">Gear</button><button id="recordsTab">Records</button></nav>
  <div id="clubPanel"></div>
  <div role="status" id="clubNotice"></div>
 </dialog>
@@ -389,14 +385,15 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.6</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.7</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
  <button id="practiceTab">Practice</button>
 </nav>
+ <div id="scoreBox" hidden><section><b id="boardName">Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
 <button id="welcomeMenu">Welcome menu</button>
-<button id="visitClub">Clubhouse <span>Players · Matches · Gear ›</span></button>
+<button id="visitClub">Clubhouse <span>Players · Gear · Records ›</span></button>
 <button id="gallerySwitch" role="switch" aria-label="Tournament gallery" aria-checked="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2H6ZM6 5a3 3 0 0 0 0 6M3 18H1v-1a5 5 0 0 1 4-5M18 5a3 3 0 0 1 0 6m3 7h2v-1a5 5 0 0 0-4-5"/></svg>
  Tournament gallery<span><b id="galleryValue">On</b><i></i></span>
@@ -421,7 +418,6 @@ html:not([data-playing]) #welcome{background:
 <div id="mycourse" hidden>
  <div id="roundHead"><small id="region"></small><strong id="courseName"></strong><p id="courseStats"></p></div>
  <aside id="caddie" hidden><b id="holeNote"></b><span id="holeAdvice"></span></aside>
- <div id="scoreBox"><section><b>Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
  <div id="practiceBox" hidden><p>Choose a hole to practice. Your round stays saved.</p><div id="practice"></div></div>
  <div id="mapBox">
   <div id="routing"></div>
@@ -431,9 +427,9 @@ html:not([data-playing]) #welcome{background:
   <p id="links"></p></details>
  </div>
  <details><summary>How to play</summary>
- <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players. Each course saves each matchup separately on this device.</p>
+ <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players, then tap the course name to pick a course. Find your last 10 rounds and best scores under Records. Each course saves each matchup separately on this device.</p>
  <p>Both players tee off. After that, whoever is farther from the cup plays next, even if that means taking two shots in a row. The lower score on each hole earns the first shot on the next tee. A tie keeps the same tee order.</p>
- <p>In a two-player game, pass the phone when the next name appears. Against the computer, tap Skip shot to jump to the result of that shot. The stroke still counts. Tap the player strip for the scorecard. The player with the fewest total strokes wins.</p>
+ <p>In a two-player game, pass the phone when the next name appears. Against the computer, tap Skip shot to jump to the result of that shot. The stroke still counts. Tap the score next to the shot number to open your scorecard. E means even par. A minus sign means under par and a plus means over. Out and In show totals for completed holes on the front and back nine. The player with the fewest total strokes wins.</p>
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
  <p>Tap Aim and tap a landing spot. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The ring marks the projected finish after wind, break and roll. A white dot shows first bounce when space allows.</p>
@@ -470,8 +466,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V9.6</div>
+  <div class="welcome-version">V9.7</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=9.6"></script></body></html>
+<script type="module" src="./launch.js?v=9.7"></script></body></html>

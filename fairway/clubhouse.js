@@ -1,6 +1,8 @@
 // One device can host four independent golfers. Keep the first solo save on
 // its original key so installing this version never restarts an existing round.
-import {outfits, previewLook} from './looks.js?v=9'
+import {outfits, previewLook} from './looks.js?v=9.7'
+import {catalog} from './courses.js?v=9.5'
+import {recordsPanel} from './records.js?v=9.7'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -9,13 +11,17 @@ const rivals=[
  {name:'Ellis',level:'regular',label:'Regular',look:'coral',detail:'Steady drives and accurate approaches'},
  {name:'Reed',level:'expert',label:'Expert',look:'midnight',detail:'Long drives and a confident short game'}
 ]
-const prices=[0,0,0,0,75,100,150,200]
+const prices={amber:75,midnight:100,alpine:150,royal:200,rose:50,surf:75,claret:125,slate:175}
+const tabs=['play','outfits','gear','records']
 const gear=[
  ['woods','Tour woods','10 extra yards with driver and 3 wood',150],
  ['grip','Control grip','25% less sideways error on swipes',125],
  ['putter','Milled putter','50% wider timing window for putts',100]
 ]
-const balls=[['ivory','Pearl','#fffefa',0],['lemon','Citrus','#edff42',50],['peach','Sunset','#ff8b54',75],['aqua','Glacier','#7bf6ff',100]]
+const balls=[
+ ['ivory','Pearl','#fffefa',0],['lemon','Citrus','#edff42',50],['peach','Sunset','#ff8b54',75],['aqua','Glacier','#7bf6ff',100],
+ ['roseball','Azalea','#ff66ae',25],['lilac','Lilac','#cca0ff',50],['scarlet','Scarlet','#ff3932',75],['honey','Honey','#ffc333',100]
+]
 const dot='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m12 5 1.9 4.4 4.6.3-3.5 3.2 1.1 4.6-4.1-2.4-4.1 2.4L9 13l-3.5-3.3 4.6-.3Z"/></svg>'
 const edit='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/></svg>'
 const equipment={
@@ -28,6 +34,8 @@ const clean=(name,id)=>String(name||'').replace(/[\u0000-\u001f<>]/g,'').trim().
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const outfitFor=p=>outfits.find(o=>o.id===p.look)||outfits[0]
 export const ballFor=p=>balls.find(b=>b[0]===p.ball)?.[2]||balls[0][2]
+// Older saves imply that every purchased upgrade is active.
+export const isFitted=(p,key)=>p.owned.includes(key)&&!p.removed?.includes(key)
 export const keyFor=(slug,c)=>'fairway.v5.'+slug+(c.first?'.p'+c.first:'')+
  (c.mode==='cpu'?'.cpu'+c.skill:c.mode==='local'?'.duo'+c.second:'')
 export function clubhouse(){
@@ -40,9 +48,10 @@ export function clubhouse(){
   const old=data.players?.[id]||{}
   const owned=Array.isArray(old.owned)?old.owned:[]
   return {id,name:clean(old.name,id),points:Number.isSafeInteger(old.points)?old.points:100,
-   owned,holes:Number(old.holes)||0,left:old.left===true,
-   look:outfits.find((o,i)=>o.id===old.look&&(i<4||owned.includes(o.id)))?.id||outfits[id].id,
-   ball:owned.includes(old.ball)?old.ball:'ivory',receipt:old.receipt||{}}
+   owned,removed:gear.map(([key])=>key).filter(key=>owned.includes(key)&&Array.isArray(old.removed)&&old.removed.includes(key)),
+   holes:Number(old.holes)||0,left:old.left===true,
+   look:outfits.find(o=>o.id===old.look&&(!prices[o.id]||owned.includes(o.id)))?.id||outfits[id].id,
+   ball:balls.some(([key])=>key===old.ball&&owned.includes(key))?old.ball:'ivory',receipt:old.receipt||{}}
  })
  const opponent=c=>c.mode==='cpu'?rivals[c.skill]:c.mode==='local'?players[c.second]:null
  const other=opponent(config)
@@ -68,65 +77,104 @@ export function clubhouse(){
    previewLook($('badge'),id,'portrait')
   }
  }
- function open({golfer,venue,slug,isPractice,atWelcome=false,start,progress,changed}){
+ function open({slug,isPractice,atWelcome=false,showRecords=false,golfer,start,progress,changed}){
   const modal=$('clubhouse'),panel=$('clubPanel')
-  let draft={...config},tab='play',id=config.first,notice='',preview='',confirm=''
+  const draft={...config}
+  // Inspecting a partner's records or equipment must not swap the order
+  // of the two players and accidentally select a different round save.
+  let profile=golfer?.id??config.first
+  let course=slug,tab=showRecords?'records':'play',id=config.first,notice='',preview='',confirm='',bag='clubs'
   const pic=(look,mode='portrait',flip=false)=>'<canvas class="'+(flip?'mirrored':'')+'" aria-hidden="true" data-look="'+look+'" data-crop="'+mode+'"></canvas>'
   const choice=(key,value,title,on,cls='')=>'<button class="'+cls+'" data-'+key+'="'+value+'" aria-pressed="'+on+'">'+title+'</button>'
   const current=()=>players[id]
-  const credits=()=>{$('balance').innerHTML=dot+current().points+' pts'}
-  function render(reset=false){
-   const top=reset?0:modal.scrollTop
-   const p=current(),opp=opponent(draft)
-   credits()
-   for(const t of ['play','outfits','gear'])$(t+'Tab').setAttribute('aria-pressed',String(tab===t))
-   let markup='<div class="lineup">'+players.map(q=>choice('pick',q.id,pic(q.look,'portrait',q.left)+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
-   const currentGame=keyFor(slug,draft)===keyFor(slug,config)
-   if(tab==='play'){
-    const progressText=progress(keyFor(slug,draft))
-    const me=players[draft.first]
-    let options=''
-    if(draft.mode==='cpu'){
-     options='<div class="levels">'+rivals.map((r,i)=>choice('skill',i,pic(r.look)+'<span>'+r.name+'<small>'+r.detail+'</small></span><b>'+r.label+'</b>',i===draft.skill)).join('')+'</div>'
-    }else if(draft.mode==='local'){
-     options='<div class="tierTitle">Second player</div><div class="switches">'+players.filter(q=>q!==me).map(q=>choice('partner',q.id,esc(q.name),q.id===draft.second)).join('')+'</div>'
-    }
-    const action=currentGame&&!isPractice&&!atWelcome?'Return to game':progressText?'Resume':'Play'
-    const detail={solo:'Your own scorecard and personal best.',local:'After both tee shots, whoever is farther from the cup plays next. Pass the phone when prompted.',cpu:'After both tee shots, whoever is farther from the cup plays next. Watch or skip each computer shot.'}[draft.mode]
-    markup+='<div class="identity"><button id="rename">'+esc(p.name)+edit+'</button><span>'+p.holes+' holes played</span></div>'+
-     '<div class="switches">'+['Solo','vs CPU','2 players'].map((m,i)=>choice('mode',modes[i],m,modes[i]===draft.mode)).join('')+'</div>'+
-     options+'<p class="tip">'+detail+(opp?' Lowest total wins.':'')+'</p>'+
-     '<div class="ticket"><small>'+venue+(progressText?' · '+progressText:'')+'</small><b>'+esc(me.name)+(opp?' vs '+esc(opp.name):' · Solo')+'</b></div>'+
-     '<button id="playNow" class="gold">'+action+(action==='Play'&&opp?' match':'')+'</button>'
-   }else if(tab==='outfits'){
-    const o=outfits.find(v=>v.id===(preview||p.look))||outfits[0]
-    const price=prices[outfits.indexOf(o)]
-    const owned=!price||p.owned.includes(o.id)
-    markup+='<div class="fashion">'+pic(o.id,'full',p.left)+'<div><small>'+esc(p.name)+' · Kit</small><strong>'+o.name+'</strong><p>Polo &amp; cap</p>'+
-     '<button class="gold" data-buy="'+o.id+'" '+(p.look===o.id||(!owned&&p.points<price)?'disabled':'')+'>'+(p.look===o.id?'Equipped':owned?'Equip':price>p.points?'Need '+(price-p.points)+' pts':'Buy · '+price+' pts')+'</button></div></div>'+
-     '<div class="swatches">'+outfits.map((v,i)=>choice('preview',v.id,'<i style="--shirt:'+v.shirt+';--cap:'+v.cap+'"></i><span>'+esc(v.name)+'</span>',o.id===v.id)).join('')+'</div>'
-   }else{
-    markup+='<div class="tierTitle">Club upgrades · '+esc(p.name)+'</div><div class="levels gearlist">'+gear.map(([key,name,desc,cost])=>{
-     const owned=p.owned.includes(key)
-     return '<button data-buy="'+key+'" '+(owned||p.points<cost?'disabled':'')+'><svg viewBox="0 0 25 25"><path d="'+equipment[key]+'"/></svg><span>'+name+'<small>'+desc+'</small></span><b>'+(owned?'Fitted':cost+' pts')+'</b></button>'
-    }).join('')+'</div><div class="tierTitle">Golf balls</div><div class="swatches">'+balls.map(([key,name,color,cost])=>choice('buy',key,'<i class="sphere" style="--ball:'+color+'"></i><span>'+name+'</span><small>'+(key===p.ball?'In play':!cost||p.owned.includes(key)?'Equip':cost+' pts')+'</small>',key===p.ball)).join('')+'</div>'
+  const tip=text=>'<p class="tip">'+text+'</p>'
+  function coursePicker(){
+   const groups=['World','New England'].map((group,i)=>{
+    const options=catalog.filter(c=>!!c.world===(i===0)).map(c=>
+     '<option value="'+c.id+'"'+(course===c.id?' selected':'')+'>'+esc(c.name)+' · '+c.count+' holes</option>')
+    return '<optgroup label="'+group+'">'+options.join('')+'</optgroup>'
+   })
+   const selected=catalog.find(c=>c.id===course)
+   return '<strong>'+esc(selected.name)+'</strong><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg>'+
+    '<select aria-label="Choose course" id="clubCourse">'+groups.join('')+'</select>'
+  }
+  function playPanel(p,slot,currentGame){
+   const progressText=progress(slot,course),opp=opponent(draft)
+   const action=currentGame&&!isPractice&&!atWelcome?'Return to game':progressText?'Resume round':opp?'Play match':'Play round'
+   let options=tip('Keep your own score and chase your best round.')
+   if(draft.mode==='cpu'){
+    options='<div class="rivals">'+rivals.map((r,i)=>choice('skill',i,pic(r.look)+'<span>'+r.name+'</span><small>'+r.label+'</small>',i===draft.skill)).join('')+'</div>'+
+     tip(opp.name+' · '+opp.detail+'. Lowest total wins.')
+   }else if(draft.mode==='local'){
+    options='<div class="tierTitle">Second player</div><div class="switches partners">'+players.filter(q=>q!==p).map(q=>choice('partner',q.id,esc(q.name),q.id===draft.second)).join('')+'</div>'+
+     tip('Share one phone. After both tee shots, the player farther away goes next. Lowest total wins.')
    }
-   if(tab!=='play')markup+='<p class="tip">Earn 25 points per hole, plus 10 for par or 20 for birdie or better. Practice holes don’t count.</p>'
+   return '<div class="identity"><div><b>'+esc(p.name)+'</b><span>'+(p.left?'Left':'Right')+'-handed · '+p.holes+(p.holes===1?' hole':' holes')+' played</span></div>'+
+    '<button id="rename">'+edit+'Edit player</button></div>'+
+    '<div class="tierTitle">Game mode</div><div class="switches">'+['Solo','vs CPU','2 players'].map((m,i)=>choice('mode',modes[i],m,modes[i]===draft.mode)).join('')+'</div>'+
+    options+'<div class="ticket"><small>'+esc(p.name)+(opp?' vs '+esc(opp.name):' · Solo')+'</small>'+coursePicker()+'</div>'+
+    '<button id="playNow" class="gold">'+action+(progressText?' · '+esc(progressText):'')+'</button>'
+  }
+  function outfitPanel(p){
+   const o=outfits.find(v=>v.id===(preview||p.look))||outfits[0]
+   const price=prices[o.id]||0,owned=!price||p.owned.includes(o.id)
+   const wearing=p.look===o.id
+   const label=wearing?'Equipped':owned?'Equip outfit':price>p.points?'Need '+(price-p.points)+' pts':'Buy · '+price+' pts'
+   return '<div class="fashion">'+pic(o.id,'full',p.left)+'<div><small>Polo &amp; cap</small><strong>'+o.name+'</strong>'+
+    '<button class="gold" data-buy="'+o.id+'" '+(wearing||(!owned&&p.points<price)?'disabled':'')+'>'+label+'</button></div></div>'+
+    '<div class="swatches">'+outfits.map(v=>{
+     const state=p.look===v.id?'In play':!prices[v.id]||p.owned.includes(v.id)?'Owned':prices[v.id]+' pts'
+     return choice('preview',v.id,'<i style="--shirt:'+v.shirt+';--cap:'+v.cap+'"></i><span>'+v.name+'</span><small>'+state+'</small>',o.id===v.id)
+    }).join('')+'</div>'
+  }
+  function gearPanel(p){
+   const switches='<div class="switches bagTabs">'+choice('bag','clubs','Club upgrades',bag==='clubs')+choice('bag','balls','Golf balls',bag==='balls')+'</div>'
+   if(bag==='balls')return switches+'<div class="swatches">'+balls.map(([key,name,color,cost])=>
+    choice('buy',key,'<i class="sphere" style="--ball:'+color+'"></i><span>'+name+'</span><small>'+(key===p.ball?'In play':!cost||p.owned.includes(key)?'Equip':cost+' pts')+'</small>',key===p.ball)
+   ).join('')+'</div>'+tip('Choose the ball you see best. Every color plays the same.')
+   return switches+'<div class="gearlist">'+gear.map(([key,name,desc,cost])=>{
+    const owned=p.owned.includes(key),fitted=isFitted(p,key)
+    return '<button data-buy="'+key+'" '+(owned?'aria-pressed="'+fitted+'"':'')+'><svg viewBox="0 0 25 25"><path d="'+equipment[key]+'"/></svg>'+
+     '<span>'+name+'<small>'+desc+'</small></span><b>'+(fitted?'Fitted ✓':owned?'Fit':cost+' pts')+'</b></button>'
+   }).join('')+'</div>'+tip('Tap an upgrade to fit or remove it. Once unlocked, it’s yours to keep.')
+  }
+  function render(reset=false){
+   const top=reset?0:panel.scrollTop
+   const active=document.activeElement
+   const focus=active&&panel.contains(active)&&Object.keys(active.dataset)[0]
+   const p=current(),slot=keyFor(course,draft),currentGame=slot===keyFor(slug,config)
+   $('balance').innerHTML=dot+p.points+' pts'
+   for(const t of tabs)$(t+'Tab').setAttribute('aria-pressed',String(tab===t))
+   let markup='<div class="lineup" role="group" aria-label="Choose player">'+players.map(q=>choice('pick',q.id,pic(q.look,'portrait',q.left)+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
+   if(tab==='play')markup+=playPanel(p,slot,currentGame)
+   if(tab==='records')markup+=recordsPanel(p)
+   if(tab==='outfits'||tab==='gear'){
+    markup+=tab==='outfits'?outfitPanel(p):gearPanel(p)
+    markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Practice earns no points.')
+   }
    panel.innerHTML=markup
-   modal.scrollTop=top
    panel.querySelectorAll('canvas').forEach(c=>previewLook(c,c.dataset.look,c.dataset.crop))
    $('clubNotice').textContent=notice
+   if(focus&&!reset){
+    const next=Array.from(panel.querySelectorAll('button')).find(btn=>btn.dataset[focus]===active.dataset[focus])
+    next?.focus({preventScroll:true})
+   }
+   panel.scrollTop=top
    if($('rename'))$('rename').onclick=()=>{
     $('nameBox').value=p.name
     $('leftHand').checked=p.left
     $('naming').showModal();$('nameBox').select()
+   }
+   if($('clubCourse'))$('clubCourse').onchange=e=>{
+    course=e.target.value;notice='';render()
+    $('clubCourse').focus({preventScroll:true})
    }
    if($('playNow'))$('playNow').onclick=()=>{
     if(!currentGame&&!save(draft)){
      notice='Allow local storage to switch players or start a match.';render();return
     }
     modal.close()
-    if(!currentGame||isPractice||atWelcome)start()
+    if(!currentGame||isPractice||atWelcome)start(course)
    }
   }
   function choose(){
@@ -134,6 +182,7 @@ export function clubhouse(){
    draft.first=id
    if(draft.second===id)draft.second=(id+1)%4
   }
+  $('cancelName').onclick=()=>$('naming').close()
   $('saveName').onsubmit=e=>{
    e.preventDefault()
    current().name=clean($('nameBox').value,id)
@@ -146,8 +195,15 @@ export function clubhouse(){
   }
   function buy(key){
    const p=current(),which=outfits.findIndex(o=>o.id===key),ball=balls.find(b=>b[0]===key),item=gear.find(g=>g[0]===key)
-   const fee=which>=0?prices[which]:(ball||item)?.[3]
+   const fee=which>=0?(prices[key]||0):(ball||item)?.[3]
    if(fee===undefined)return
+   if(item&&p.owned.includes(key)){
+    const fitted=isFitted(p,key)
+    if(fitted)p.removed.push(key)
+    else p.removed=p.removed.filter(k=>k!==key)
+    commit(item[1]+(fitted?' removed':' fitted'))
+    return
+   }
    if(fee&&!p.owned.includes(key)){
     if(p.points<fee){notice='Earn '+(fee-p.points)+' more points to unlock this.';render();return}
     if(confirm!==key){
@@ -164,10 +220,9 @@ export function clubhouse(){
    confirm='';commit(item?item[1]+' fitted':'Equipped for '+p.name)
   }
   $('purchase').onclose=()=>{if($('purchase').returnValue==='buy')buy(confirm);confirm='';$('purchase').returnValue=''}
-  for(const t of ['play','outfits','gear'])$(t+'Tab').onclick=()=>{
+  for(const t of tabs)$(t+'Tab').onclick=()=>{
    tab=t;notice=preview=''
-   if(tab==='play')id=draft.first
-   else if(id===config.first&&draft.first===config.first)id=golfer.id
+   id=t==='play'?draft.first:profile
    render(true)
   }
   panel.onclick=e=>{
@@ -175,10 +230,11 @@ export function clubhouse(){
    if(!b||b.disabled||!panel.contains(b))return
    const a=b.dataset
    notice=''
-   if('pick'in a){id=+a.pick;preview='';if(tab==='play')choose()}
+   if('pick'in a){id=profile=+a.pick;preview='';if(tab==='play')choose()}
    else if(a.mode){draft.mode=a.mode;choose()}
    else if('partner'in a)draft.second=+a.partner
    else if('skill'in a)draft.skill=+a.skill
+   else if(a.bag)bag=a.bag
    else if(a.preview)preview=a.preview
    else if(a.buy){buy(a.buy);return}
    else return
