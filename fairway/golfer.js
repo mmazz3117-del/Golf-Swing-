@@ -1,4 +1,4 @@
-import {createHead} from './head.js?v=9'
+import {createHead} from './head.js?v=10.0'
 
 // Right-handed golfer in local metres. The ball is on the origin, +X is
 // across the stance, and the target is along -Z. One dynamic mesh contains
@@ -8,7 +8,7 @@ export function createGolfer(T,scene,kitColors={}){
  const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
  const X=v(1),Y=v(0,1),Z=v(0,0,1)
  const group=new T.Group()
- const head=createHead(T,kitColors.cap)
+ const head=createHead(T,kitColors)
  const body=new T.BufferGeometry()
  const kit=new T.Mesh(body,new T.MeshPhongMaterial({vertexColors:true,shininess:14,specular:0x101519,side:T.DoubleSide}))
  kit.frustumCulled=false
@@ -27,7 +27,17 @@ export function createGolfer(T,scene,kitColors={}){
  const sat=x=>max(0,min(1,x))
  const smooth=x=>(x=sat(x),x*x*(3-2*x))
  const ink=0x14263e,blue=0x213452,seam=0x34475e,white=0xf4f3ea,ivory=0xdde2e0
- const skin=0xbb754b,tan=0xd18a5d,shade=0x965133,shirt=kitColors.shirt||0x009ba5
+ const skin=kitColors.skin||0xbb754b,shirt=kitColors.shirt||0x009ba5
+ const tan=kitColors.skin?new T.Color(skin).multiplyScalar(1.2):0xd18a5d
+ const shade=kitColors.skin?new T.Color(skin).multiplyScalar(.56):0x965133
+ const woman=kitColors.preset==='woman'
+ const stature=1+.16*(sat((kitColors.height??50)/100)-.5)
+ const build=1+.24*(sat((kitColors.build??50)/100)-.5)
+ const sleeveFit=build*(woman?.89:1)
+ const fit=(f,depth,width=depth)=>({...f,i:f.i.clone().multiplyScalar(depth),k:f.k.clone().multiplyScalar(width)})
+ const [leather,piping]=({brown:[0x85482b,0xce9856],navy:[ink,0x708199],neon:[0xdfff5a,0x7ebd31]})[kitColors.shoes]||[white,0xc7d1d6]
+ const [gloveColor,trim]=({black:[0x182334,0x3c4b61],mint:[0x57e1bf,0xc2fff3],plaid:[0x27385e,0xc04d40]})[kitColors.glove]||[white,ivory]
+ const plaid=kitColors.glove==='plaid',gold=new T.Color(0xffcc57)
  const fold=new T.Color(shirt).multiplyScalar(.57),edge=new T.Color(shirt).multiplyScalar(.75)
  const colors=[],index=[],palette=new Map()
  const pos=new Float32Array(13500)
@@ -36,7 +46,7 @@ export function createGolfer(T,scene,kitColors={}){
  // Each section is [elevation, depth radius, lateral radius, fabric,
  // forward offset, side offset, crease]. Shared indexed rings keep knees
  // and elbows continuous instead of using separate spheres for joints.
- function loft(f,sections,n=16){
+ function loft(f,sections,n=16,tartan=false){
   if(!circles[n])circles[n]=Array.from({length:n},(_,i)=>[cos(i*2*PI/n),sin(i*2*PI/n)])
   let row=0
   for(const [y,rx,rz,col,dx=0,dz=0,wrinkle=0] of sections){
@@ -52,7 +62,7 @@ export function createGolfer(T,scene,kitColors={}){
     pos[cursor++]=cy+i.y*u+k.y*w+j.y*ripple
     pos[cursor++]=cz+i.z*u+k.z*w+j.z*ripple
     if(init){
-     const color=palette.get(col)
+     const color=tartan&&(q%6===2||row===2)?gold:palette.get(col)
      const light=1+(wrinkle?(.08*c+.03*s):0)
      colors.push(color.r*light,color.g*light,color.b*light)
      if(row){
@@ -68,9 +78,9 @@ export function createGolfer(T,scene,kitColors={}){
   const up=b.clone().sub(a)
   loft(frame(a,up),[[0,r,r,col],[up.length(),r2,r2,col]],8)
  }
- function oval(f,rx,ry,rz,col,n=12){
+ function oval(f,rx,ry,rz,col,n=12,tartan=false){
   loft(f,[[-ry,0,0,col],[-ry*.76,rx*.68,rz*.68,col],[-ry*.34,rx*.94,rz*.94,col],
-    [0,rx,rz,col],[ry*.5,rx*.87,rz*.87,col],[ry*.85,rx*.55,rz*.55,col],[ry,0,0,col]],n)
+    [0,rx,rz,col],[ry*.5,rx*.87,rz*.87,tartan?trim:col],[ry*.85,rx*.55,rz*.55,col],[ry,0,0,col]],n,tartan)
  }
  // Plane of the shaft steepens with a shorter iron. The club head stays
  // behind the near edge of the ball until contact.
@@ -91,16 +101,16 @@ export function createGolfer(T,scene,kitColors={}){
  // Solve for the elbow from two fixed bone lengths and the elbow's pole.
  function elbow(a,b,pole){
   const e=b.clone().sub(a),len=max(.01,e.length());e.normalize()
-  const along=min(len*.60,(len*len+.337**2-.318**2)/(2*len))
-  const bend=sqrt(max(.00025,.337**2-along*along))
+  const along=min(len*.60,(len*len+(.337**2-.318**2)*stature**2)/(2*len))
+  const bend=sqrt(max(.00025,(.337*stature)**2-along*along))
   pole.addScaledVector(e,-pole.dot(e)).normalize()
   return a.clone().addScaledVector(e,along).addScaledVector(pole,bend)
  }
  function shoe(foot,side){
   loft(foot,[
    [0,.135,.055,ink,.04],[.008,.15,.061,ink,.043],[.018,.154,.063,ivory,.043],
-   [.039,.153,.065,white,.045],[.048,.147,.062,0xc7d1d6,.045],[.067,.14,.06,white,.04],
-   [.081,.113,.058,white,.016],[.109,.087,.057,ivory,-.005],[.135,.069,.052,white,-.009],
+   [.039,.153,.065,leather,.045],[.048,.147,.062,piping,.045],[.067,.14,.06,leather,.04],
+   [.081,.113,.058,leather,.016],[.109,.087,.057,ivory,-.005],[.135,.069,.052,leather,-.009],
    [.137,.055,.043,ink,-.008],[.098,.046,.035,ink]],20)
   for(let k=0;k<3;k++){
    const x=.068+k*.016,y=.12-k*.009
@@ -117,7 +127,8 @@ export function createGolfer(T,scene,kitColors={}){
   // Cross sections follow the front crease around the bent knee.
   const section=(u,rx,rz,c,d=0,a=0)=>{
    const p=u<t?ankle.clone().lerp(knee,u/t):knee.clone().lerp(hip,(u-t)/(1-t))
-   return [u*h,rx,rz,c,p.x-ankle.x+d,p.z-ankle.z,a]
+   const cut=1+((woman?.94:1)*build-1)*smooth(u*2)
+   return [u*h,rx*cut,rz*cut,c,p.x-ankle.x+d,p.z-ankle.z,a]
   }
   loft(basis(ankle,0),[
    section(-.06,.048,.049,ink),section(-.051,.084,.073,ink),section(-.038,.081,.071,blue,0,.006),
@@ -132,7 +143,7 @@ export function createGolfer(T,scene,kitColors={}){
  }
  function arm(a,b,c,side,grip){
   const upper=b.clone().sub(a),fore=c.clone().sub(b),L=upper.length(),M=fore.length()
-  const sleeve=frame(a,upper),wrist=frame(b,fore)
+  const sleeve=fit(frame(a,upper),sleeveFit),wrist=fit(frame(b,fore),mix(1,sleeveFit,.64))
   loft(sleeve,[
    [-.078,0,0,shirt],[-.059,.06,.063,shirt],[-.025,.087,.087,shirt],[.025,.094,.092,shirt],
    [.089,.093,.087,shirt,0,0,.007],[.134,.085,.083,shirt,0,0,-.012],
@@ -145,12 +156,12 @@ export function createGolfer(T,scene,kitColors={}){
   loft(wrist,[
    [-.04,0,0,skin],[-.025,.04,.043,skin],[.009,.051,.049,skin],[.061,.055,.052,tan],
    [.14,.046,.047,skin],[M-.07,.033,.036,skin],[M-.044,.03,.033,skin],
-   [M-.042,.034,.036,glove?ink:skin],[M-.036,.035,.037,glove?white:tan],
-   [M-.005,.034,.036,glove?ivory:skin],[M+.026,.03,.03,glove?ivory:skin]
+   [M-.042,.034,.036,glove?ink:skin],[M-.036,.035,.037,glove?gloveColor:tan],
+   [M-.005,.034,.036,glove?trim:skin],[M+.026,.03,.03,glove?trim:skin]
   ])
-  const color=glove?white:tan
-  oval(grip,.047,.056,.038,color)
-  for(let i=0;i<4;i++)oval(offset(grip,.031,i*.018-.028,.012*side),.021,.011,.027,glove?ivory:skin,8)
+  const color=glove?gloveColor:tan
+  oval(grip,.047,.056,.038,color,12,glove&&plaid)
+  for(let i=0;i<4;i++)oval(offset(grip,.031,i*.018-.028,.012*side),.021,.011,.027,glove?trim:skin,8)
   oval(offset(grip,-.024,-.013,-.018*side),.019,.04,.022,color,8)
  }
  // A single translucent texture holds all silhouettes so overlapping limbs
@@ -198,7 +209,7 @@ export function createGolfer(T,scene,kitColors={}){
    shadowGrid.needsUpdate=true
    patch.computeBoundingSphere()
   }
-  lightX=(sun.x*cos(stance)-sun.z*sin(stance))/sun.y
+  lightX=(sun.x*cos(stance)-sun.z*sin(stance))/sun.y*Math.sign(group.scale.x)
   lightZ=(sun.x*sin(stance)+sun.z*cos(stance))/sun.y
   g.setTransform(L,0,0,L,96+.98*L,96)
   g.clearRect(-4.5,-3.5,7.1,7)
@@ -210,7 +221,8 @@ export function createGolfer(T,scene,kitColors={}){
   const left=footing(-1),right=footing(1)
   const heightShift=(left+right)*.5
   const breathe=sin(clock*2.36)*(1-smooth(p*6))*.004
-  const hips=basis(v(-1.186+shift+.058*follow,.937+.043*follow+heightShift,.029-.13*follow-.047*windup),windup*(back?.63:1.24))
+  const hipsBase=basis(v(-1.186+shift+.058*follow,.937*stature+.043*follow+heightShift,.029-.13*follow-.047*windup),windup*(back?.63:1.24))
+  const hips=fit(hipsBase,build*(woman?.95:1),build)
   for(const side of [-1,1]){
    const lift=side>0?smooth((p-.16)*1.29)*follow:0
    const foot=basis(v(fx+.063*lift,side>0?right:left,side*stride-.085*lift),side>0?-.095+lift*.92:.225)
@@ -225,7 +237,7 @@ export function createGolfer(T,scene,kitColors={}){
    knee.x+=.15-.106*follow*(side<0?1:.32)
    knee.z+=side*.039+max(0,-windup)*.085-lift*.14
    trousers(hip,knee,ankle)
-   dark(hip,knee,.098);dark(knee,ankle,.077)
+   dark(hip,knee,.098*build);dark(knee,ankle,.077)
    dark(at(foot,-.06,.031,0),at(foot,.14,.03,0),.069)
   }
   loft(hips,[[-.115,.06,.115,ink,-.012],[-.075,.126,.169,blue,-.014],
@@ -241,12 +253,14 @@ export function createGolfer(T,scene,kitColors={}){
   }
   const lean=.493-.295*follow+.024*p*(back?1:0)
   const core=frame(at(hips,.013,.082,0),v(sin(lean),cos(lean),.04+windup*.035))
-  const lift=heightShift+breathe+.016*follow
+  const reachWeight=smooth(p/.1)
+  const lift=heightShift+breathe*reachWeight+.016*follow
   const turn=windup*(back?1.51:1.92)+.105*(1-rotate)
   function rotateFrame(y,t){
-   const f=offset(core,0,y,0)
+   const f=offset(core,0,y*stature,0)
    f.i=f.i.clone().applyAxisAngle(f.j,t);f.k=f.k.clone().applyAxisAngle(f.j,t)
-   return f
+   const taper=woman?1-.14*smooth(y/.17)+.05*smooth((y-.17)/.15):1
+   return fit(f,build*taper,(1+(build-1)*(.6+.4*sat(1-y/.38)))*taper)
   }
   const chest=rotateFrame(.434+breathe,turn)
   // Soft fabric folds, tucked hem, yoke, collar and two-button placket.
@@ -261,7 +275,7 @@ export function createGolfer(T,scene,kitColors={}){
   const first=cursor/3
   for(let n=0;n<top.length;n++){
    const [y,...section]=top[n]
-   const f=rotateFrame(y+breathe*sat(y/.43),mix(hips.i.z*-1,turn,smooth(y/.41)))
+   const f=rotateFrame(y+breathe*sat(y/.43),mix(-hipsBase.i.z,turn,smooth(y/.41)))
    loft(f,[[0,...section]],24)
    if(n&&init)for(let i=0;i<24;i++){
     const a=first+n*24+i,b=first+n*24+(i+1)%24
@@ -280,30 +294,32 @@ export function createGolfer(T,scene,kitColors={}){
   head.position.z+=.032*windup
   head.rotation.set(.055*windup,1.25*face-.05,-.657+.55*face+.014*sin(clock*1.83)*(1-rotate),'YXZ')
   const neck=at(chest,0,.031,0),base=v(-.022,-.046,0).applyQuaternion(head.quaternion).add(head.position)
-  line(neck,base,.068,skin,.059)
-  dark(hips.p,chest.p,.167);dark(neck,head.position,.098)
+  line(neck,base,.068*sleeveFit,skin,.059*(woman?.9:1))
+  dark(hips.p,chest.p,.167*build);dark(neck,head.position,.098)
   dark(head.position,head.position.clone().add(v(.129,-.011,0).applyQuaternion(head.quaternion)),.078)
   const start=[-.671+shorter*.69,.842,.086,0]
   const keys=back?[start,[-.658,.937,.416,1.03],[-.714,1.224,.631,2.18],[-.86,1.55,.639,3.32],[-1.021,1.772,.507,4.36]]:
    [start,[-.658,.93,-.395,1.14],[-.724,1.222,-.642,2.28],[-.946,1.562,-.686,3.57],[-1.319,1.695,-.389,4.75]]
   const [hx,hy,hz,radian]=path(keys,p)
-  const wrist=v(hx+shorter*.48*rotate,hy+lift*.81,hz)
+  // Fit the reach and shaft from a shared address pose. Scaling the rig itself
+  // would move the feet off sloping ground and change the point of impact.
+  const wrist=v(hx+shorter*.48*rotate,hy*stature+lift*.81,hz)
   const waggle=settled*(1-smooth(p*5))*(.94+.06*sin(clock*3.8))
   const toe=v(-.035-.119*waggle,.047+.004*waggle,ballRadius+(drive?.054:.024)+.076*waggle)
-  const neutral=toe.clone().sub(v(start[0],start[1]+heightShift*.81,start[2]))
+  const neutral=toe.clone().sub(v(start[0],start[1]*stature+heightShift*.81,start[2]))
   const shaftLength=neutral.length()
   const dir=neutral.normalize().applyAxisAngle(v(-.814,-.58,0).normalize(),back?radian:-radian)
   // The club wraps around the back shoulder on the finish, clear of the cap.
   dir.x-=.25*smooth((p-.68)/.32)
   dir.normalize()
   const grip=frame(wrist,dir.clone().negate(),v(.74,.66,0))
-  // Constrain the two hands as one unit. At the transition to the
-  // follow-through the trail arm reaches its limit first.
+  // Keep contact fixed across all fittings. Let the elbows absorb small
+  // reach differences close to the ball, then constrain both hands together.
   const shoulders=[-1,1].map(side=>at(chest,.013,-.021-.014*side*(1-rotate),.196*side))
-  for(let i=0;i<3;i++)for(const side of [-1,1]){
+  for(let i=0;i<3&&reachWeight;i++)for(const side of [-1,1]){
    const reach=at(grip,-.039,-side*.044,.021*side).sub(shoulders[(side+1)/2])
    const length=reach.length()
-   if(length>.653)wrist.addScaledVector(reach,.653/length-1)
+   if(length>.653*stature)wrist.addScaledVector(reach,reachWeight*(.653*stature/length-1))
   }
   for(const side of [-1,1]){
    const shoulder=shoulders[(side+1)/2]
@@ -311,7 +327,7 @@ export function createGolfer(T,scene,kitColors={}){
    const joint=hand.p.clone().addScaledVector(grip.i,-.039).addScaledVector(grip.k,side*.021)
    const bend=elbow(shoulder,joint,v(-1,-.39,.57*side))
    arm(shoulder,bend,joint,side,hand)
-   dark(shoulder,bend,.077);dark(bend,hand.p,.048)
+   dark(shoulder,bend,.077*sleeveFit);dark(bend,hand.p,.048)
   }
   const end=wrist.clone().addScaledVector(dir,shaftLength)
   line(at(grip,0,.145,0),at(grip,0,-.125,0),.018,0x162236,.013)
@@ -322,7 +338,7 @@ export function createGolfer(T,scene,kitColors={}){
   wood.visible=drive;iron.visible=!drive
   const blade=drive?wood:iron
   blade.position.copy(end)
-  blade.quaternion.setFromUnitVectors(v(start[0],start[1]+heightShift*.81,start[2]).sub(toe).normalize(),grip.j)
+  blade.quaternion.setFromUnitVectors(v(start[0],start[1]*stature+heightShift*.81,start[2]).sub(toe).normalize(),grip.j)
   if(init){
    if(cursor>pos.length)throw Error('Golfer mesh exceeds allocation')
    body.setAttribute('position',new T.BufferAttribute(pos.subarray(0,cursor),3).setUsage(T.DynamicDrawUsage))

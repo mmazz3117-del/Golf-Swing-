@@ -68,8 +68,8 @@
 #balance svg{height:22px;width:22px;stroke-width:1.5}
 #balance path{fill:#ffde8d;stroke:none}
 #clubhouse nav,.lineup,.swatches,.switches,.rivals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#clubhouse nav{flex:none;gap:0;padding:0 12px;border-bottom:1px solid #e2f4e62b}
-#clubhouse nav button{background:none;color:#c8dad6;font-size:14px;padding:0;height:44px;border:none;border-radius:0}
+#clubhouse nav{flex:none;gap:0;grid-template-columns:.68fr 1.25fr .94fr 1.14fr 1fr;padding:0 10px;border-bottom:1px solid #e2f4e62b}
+#clubhouse nav button{background:none;color:#c8dad6;font-size:clamp(11px,3.3vw,14px);padding:0;height:44px;border:none;border-radius:0}
 #clubhouse nav button[aria-pressed=true]{color:#ffe3a4;box-shadow:inset 0 -3px #ffda8b;font-weight:750}
 #clubPanel{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 16px 2px}
 #clubhouse .gold,.subClub .gold{color:#082d2e;background:linear-gradient(150deg,#ffebbc,#ffcf75);font-weight:750}
@@ -95,7 +95,7 @@
 #clubhouse .tip{font-size:13px;color:#c1d7d1;margin:11px 1px;line-height:1.45}
 #clubhouse .tip+.tip{margin:4px 1px 0;font-size:12px;color:#b4cbc7;border-top:1px solid #cee9de26;padding-top:10px}
 .ticket{text-align:center;margin:12px 0 10px;background:linear-gradient(110deg,#04202cbc,#05242cd9),url('./art/beacon-coast.webp') center 55%/cover;border-radius:14px;padding:14px 8px;color:#fff9e7}
-.ticket small,.fashion small,.tierTitle{font-size:11px;color:#ffdc98;text-transform:uppercase;letter-spacing:1.35px;margin:0 0 4px;overflow-wrap:anywhere}
+.ticket small,.tierTitle{font-size:11px;color:#ffdc98;text-transform:uppercase;letter-spacing:1.35px;margin:0 0 4px;overflow-wrap:anywhere}
 .ticket strong{font-size:22px}
 .tierTitle{margin:15px 0 7px}
 .switches,.rivals{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -106,7 +106,6 @@
 .rivals button{font-size:14px}
 #clubhouse .rivals canvas{width:40px;height:40px}
 #clubPanel :is(.rivals,.swatches,.gearlist) [aria-pressed=true]{border:1px solid #8ceace;background:#77dbbd20;color:#b9ffeb}
-.bagTabs{grid-template-columns:1fr 1fr;margin-bottom:12px}
 .gearlist{display:grid;gap:7px}
 .gearlist button{min-height:68px;height:auto;padding:10px 12px;gap:11px;border-radius:14px;background:#bbdfd210;border-color:#b5e4d428;text-align:left}
 .gearlist button span{flex:1;font-size:15px}
@@ -114,10 +113,6 @@
 .gearlist b{font-size:12px;color:#ffdf9a}
 .gearlist [aria-pressed] b{color:#a5fada}
 .gearlist svg{color:#fbd797;width:27px;height:27px}
-.fashion{display:flex;align-items:center;justify-content:space-between;border-radius:16px;margin-bottom:12px;background:linear-gradient(110deg,#063c4912,#042833f5 58%),url('./art/beacon-coast.webp') center 62%/cover}
-#clubhouse .fashion canvas{width:43%;height:clamp(134px,20dvh,185px);object-fit:contain;border-radius:0;background:transparent;filter:drop-shadow(-3px 5px 5px #02181055)}
-.fashion div{width:55%;padding:12px 14px 12px 0}
-.fashion strong{font-size:23px;margin:4px 0 14px}
 #clubhouse .gold:disabled{color:#d3ebe4;background:#1c4347;font-size:13px;border-color:#bee6d530}
 .swatches button{font-size:11px;padding:9px 1px}
 .swatches i{width:33px;height:33px;border-radius:50%;background:linear-gradient(140deg,var(--cap) 28%,var(--shirt) 29%);border:1px solid #ffffff30;box-shadow:inset -3px -4px 6px #0003,0 3px 10px #0111134d}
@@ -128,10 +123,9 @@
 @media(max-width:380px){
  #clubPanel{padding-inline:11px}
  #clubhouse form{margin-inline:13px}#clubhouse form strong{font-size:23px}
- #clubhouse nav button,.switches button,#balance{font-size:13px}
+ .switches button,#balance{font-size:13px}
  .lineup button,.swatches button{font-size:11px}
  .gearlist button{padding:8px;gap:7px}
- .fashion strong{font-size:20px}
 }
 @media(max-height:680px){
  #clubhouse{padding-block:9px}#clubhouse form{margin-bottom:0}.lineup{margin:5px 0}
@@ -158,3 +152,82 @@
  .swatches{grid-template-columns:repeat(3,minmax(0,1fr))}
  .swatches span{white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Live fitting room. Keep the model and sliders together on a phone. */
+#clubhouse{--edge:#bddfd22d;--mint:#96efd2;--cream:#fff7e8}
+#clubPanel:has(.studioStage,.studioTabs) .lineup{margin:9px 0 6px}
+#clubPanel:has(.studioStage,.studioTabs) .avatar{gap:5px;padding-block:4px}
+#clubhouse .studioStage{height:clamp(148px,21.5dvh,184px);border-radius:16px;display:flex;align-items:center;overflow:hidden;isolation:isolate;position:relative;margin:0 0 10px;
+ background:linear-gradient(95deg,#06223005 18%,#04253235 33%,#062632ef 61%,#072d37 98%),url('./art/beacon-coast.webp') 50% 65%/cover;
+ box-shadow:inset 0 0 0 1px #d7e8ce33}
+#clubhouse .studioStage canvas{pointer-events:none;border-radius:0;width:49%;height:100%;background:none;object-fit:contain;filter:drop-shadow(-2px 2px 3px #01191d60)}
+#clubhouse .studioStage.portraitStage canvas{object-fit:contain;align-self:end;object-position:center bottom}
+.studioStage:before{content:"";position:absolute;bottom:0;left:0;width:50%;height:12%;background:radial-gradient(ellipse at center,#172b14a6,transparent 60%)}
+.studioStage.portraitStage:before{display:none}
+.studioStage>div{flex:1;padding-right:13px;min-width:0}
+.studioStage small,.featureCard small{margin:0 0 6px;letter-spacing:1.5px;color:#ffdf9a}
+.studioStage strong,.featureCard strong{font-size:clamp(19px,5.65vw,25px);color:var(--cream);letter-spacing:-.5px;line-height:1.08;overflow-wrap:anywhere}
+#clubhouse .studioStage button{width:100%;margin-top:13px;height:38px;font-size:13px;padding:5px}
+#clubhouse .studioStage #rename{color:#e5fff3;background:#94ead41a;border-radius:12px}
+.studioTabs{grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-bottom:6px}
+.studioTabs button{font-size:clamp(12px,3.45vw,14px);padding:2px;min-height:36px}
+.fitFields .spec{display:flex;align-items:center;gap:6px;min-height:48px;padding-block:5px;border-bottom:1px solid var(--edge)}
+.spec b{flex:none;font-size:13px;color:#dbefe9;width:21%}
+.studioOptions,.tints{display:flex;align-items:center;gap:3px;flex:1;min-width:0}
+.tints{justify-content:space-between;gap:0}
+.studioOptions button,.tints button{padding:1px;min-width:0;flex:1;font-size:clamp(10px,3.05vw,13px);border:1px solid transparent;height:36px;border-radius:10px;color:#d3e9e1;background:#bbdfd210}
+.studioOptions button:only-child,.studioOptions button:first-child:nth-last-child(2),.studioOptions button:nth-child(2):last-child{font-size:14px}
+.studioOptions:has(button:nth-child(4)) button{flex:auto}
+.studioOptions button[aria-pressed=true]{color:#a6f7d7;border-color:#88e1c799;background:#8deac62b;font-weight:700}
+.tints button{background:none}
+.tints i{width:clamp(24px,7.2vw,30px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff3b;background:linear-gradient(135deg,#fff3,transparent 52%,#0003),var(--tint);font:700 17px/1 system-ui}
+.tints [aria-pressed=true] i{box-shadow:0 0 0 2px #092d31,0 0 0 4px var(--mint)}
+.slider span{font-size:11px;color:#c6d8d3;font-weight:500}
+.slider span:first-of-type{min-width:32px;text-align:center}
+.slider span:last-of-type{min-width:34px;text-align:right}
+.slider input{margin:0 3px;flex:1;min-width:42px;width:30%;height:34px;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:pan-y;
+ background:linear-gradient(90deg,#97f1d4 var(--position),#ffffff36 var(--position)) center/100% 4px no-repeat}
+.slider input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:#ffda8b;border:2px solid #fff0c5;box-shadow:0 2px 5px #03191c73}
+.slider input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#ffda8b;border:2px solid #fff0c5}
+#clubPanel .accessories,#clubPanel .outfitRow{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#clubPanel .accessories button,#clubPanel .outfitRow button{font-size:clamp(10px,2.9vw,12px);min-height:88px;padding-block:7px}
+.productArt{display:block;stroke:none;fill:none;width:100%;height:44px;filter:drop-shadow(1px 4px 5px #0004);pointer-events:none}
+.otherItems{margin-top:10px}
+.otherItems summary{font-size:13px;cursor:pointer;border-block:1px solid var(--edge);padding:12px 1px;color:var(--mint)}
+/* Pro Shop */
+.productGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:11px 0}
+.productGrid button{flex-direction:column;gap:4px;padding:9px 3px 12px;height:auto;min-width:0;border-radius:16px;--light:#bce9fc22;background:radial-gradient(ellipse at 50% 30%,var(--light),transparent 70%),#031b23a1;border:1px solid var(--edge)}
+.productGrid .forgiving,.productGrid .soft{--light:#7cf8cc4a}
+.productGrid .tour,.productGrid .distance{--light:#ffd8954d}
+.productGrid .productArt{height:clamp(60px,9.3dvh,88px)}
+.productGrid button[aria-pressed=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint);color:var(--mint)}
+.productGrid b{font-size:clamp(12px,3.6vw,15px)}
+.productGrid span{font-size:11px;color:#ffe0a2}
+.featureCard{border-radius:16px;border:1px solid var(--edge);padding:16px;background:linear-gradient(120deg,#1b4b4a,#0b343d)}
+.featureCard p{min-height:3em;margin:8px 0 14px;font-size:14px;line-height:1.45}
+.sale{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+#clubhouse .sale button{font-size:clamp(12px,3.45vw,15px);height:44px;padding:0 2px;gap:6px;white-space:nowrap;border-radius:12px}
+#testGear{border-color:#9ff2daba;background:#0b383d;color:#aaefd9}
+#clubPanel>.studioTabs+.gearlist,#clubPanel>.studioTabs+.swatches{margin-top:12px}
+@media(max-width:355px){
+ #clubPanel{padding-inline:9px}
+ #clubhouse nav{padding-inline:5px}
+ .spec b{font-size:11px}
+ .studioOptions button{letter-spacing:-.2px}
+ .featureCard{padding:12px}
+ #clubPanel .accessories span,#clubPanel .outfitRow span{white-space:normal}
+}
+@media(max-height:729px){
+ #clubhouse .studioStage{height:134px}
+ .fitFields .spec{min-height:42px;padding-block:3px}
+}
+@media(min-height:520px){
+ #clubhouse .studioStage{position:sticky;top:0;z-index:2;box-shadow:0 -5px 0 #0b3336,0 3px 10px #001a2138,inset 0 0 0 1px #e6ffe42d}
+}
+
+
+#clubhouse .studioStage .studioZoom{position:absolute;top:0;left:0;margin:0;width:48%;height:100%;padding:6px;background:transparent;border:none;align-items:flex-start;justify-content:flex-start;cursor:zoom-in}
+#clubhouse .studioStage.portraitStage .studioZoom{cursor:zoom-out}
+.studioZoom svg{width:28px;height:28px;padding:5px;background:#052b36c9;border-radius:50%;color:#ffecbc;border:1px solid #e7fff44a}
+#clubhouse .portraitStage canvas{mask-image:linear-gradient(to right,transparent,#000 15%);-webkit-mask-image:linear-gradient(to right,transparent,#000 15%)}
+@media(max-height:600px){#clubhouse .studioStage{height:110px}}

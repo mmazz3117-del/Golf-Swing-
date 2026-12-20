@@ -1,6 +1,8 @@
 // One device can host four independent golfers. Keep the first solo save on
 // its original key so installing this version never restarts an existing round.
-import {outfits, previewLook} from './looks.js?v=9.7'
+import {outfits, previewLook} from './looks.js?v=10.0'
+import {restoreKit,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=10.0'
+import {openRange} from './range.js?v=10.0'
 import {catalog} from './courses.js?v=9.8'
 import {recordsPanel} from './records.js?v=9.8'
 const $=id=>document.getElementById(id)
@@ -12,7 +14,7 @@ const rivals=[
  {name:'Reed',level:'expert',label:'Expert',look:'midnight',detail:'Long drives and a confident short game'}
 ]
 const prices={amber:75,midnight:100,alpine:150,royal:200,rose:50,surf:75,claret:125,slate:175}
-const tabs=['play','outfits','gear','records']
+const tabs=['play','golfer','outfits','gear','records']
 const gear=[
  ['woods','Tour woods','10 extra yards with driver and 3 wood',150],
  ['grip','Control grip','25% less sideways error on swipes',125],
@@ -31,7 +33,6 @@ const equipment={
 }
 const index=(n,max=4)=>Number.isInteger(n)&&n>=0&&n<max?n:0
 const clean=(name,id)=>String(name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12)||'Player '+(id+1)
-const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const outfitFor=p=>outfits.find(o=>o.id===p.look)||outfits[0]
 export const ballFor=p=>balls.find(b=>b[0]===p.ball)?.[2]||balls[0][2]
 // Older saves imply that every purchased upgrade is active.
@@ -49,7 +50,7 @@ export function clubhouse(){
   const owned=Array.isArray(old.owned)?old.owned:[]
   return {id,name:clean(old.name,id),points:Number.isSafeInteger(old.points)?old.points:100,
    owned,removed:gear.map(([key])=>key).filter(key=>owned.includes(key)&&Array.isArray(old.removed)&&old.removed.includes(key)),
-   holes:Number(old.holes)||0,left:old.left===true,
+   ...restoreKit(old,owned),holes:Number(old.holes)||0,left:old.left===true,
    look:outfits.find(o=>o.id===old.look&&(!prices[o.id]||owned.includes(o.id)))?.id||outfits[id].id,
    ball:balls.some(([key])=>key===old.ball&&owned.includes(key))?old.ball:'ivory',receipt:old.receipt||{}}
  })
@@ -70,12 +71,9 @@ export function clubhouse(){
  function modeName(c=config){
   return c.mode==='solo'?'Solo':c.mode==='local'?'Pass & play':'CPU · '+rivals[c.skill].label
  }
- const badge=(p)=>{const id=p.look
+ function badge(p){
   $('badge').classList.toggle('mirrored',p.left)
-  if($('badge').dataset.look!==id){
-   $('badge').dataset.look=id
-   previewLook($('badge'),id,'portrait')
-  }
+  previewLook($('badge'),p,'portrait')
  }
  function open({slug,isPractice,atWelcome=false,showRecords=false,golfer,start,progress,changed}){
   const modal=$('clubhouse'),panel=$('clubPanel')
@@ -83,7 +81,11 @@ export function clubhouse(){
   // Inspecting a partner's records or equipment must not swap the order
   // of the two players and accidentally select a different round save.
   let profile=golfer?.id??config.first
-  let course=slug,tab=showRecords?'records':'play',id=config.first,notice='',preview='',confirm='',bag='clubs'
+  let course=slug,tab=showRecords?'records':'play',id=config.first,notice='',preview='',confirm='',bag='driver'
+  let collection='Classic',section='body',view=''
+  // Keep portraits between panel changes. Only the edited player's
+  // picture needs repainting when fitting clothes or adjusting sliders.
+  const portraits=new Map()
   const pic=(look,mode='portrait',flip=false)=>'<canvas class="'+(flip?'mirrored':'')+'" aria-hidden="true" data-look="'+look+'" data-crop="'+mode+'"></canvas>'
   const choice=(key,value,title,on,cls='')=>'<button class="'+cls+'" data-'+key+'="'+value+'" aria-pressed="'+on+'">'+title+'</button>'
   const current=()=>players[id]
@@ -115,24 +117,11 @@ export function clubhouse(){
     options+'<div class="ticket"><small>'+esc(p.name)+(opp?' vs '+esc(opp.name):' · Solo')+'</small>'+coursePicker()+'</div>'+
     '<button id="playNow" class="gold">'+action+(progressText?' · '+esc(progressText):'')+'</button>'
   }
-  function outfitPanel(p){
-   const o=outfits.find(v=>v.id===(preview||p.look))||outfits[0]
-   const price=prices[o.id]||0,owned=!price||p.owned.includes(o.id)
-   const wearing=p.look===o.id
-   const label=wearing?'Equipped':owned?'Equip outfit':price>p.points?'Need '+(price-p.points)+' pts':'Buy · '+price+' pts'
-   return '<div class="fashion">'+pic(o.id,'full',p.left)+'<div><small>Polo &amp; cap</small><strong>'+o.name+'</strong>'+
-    '<button class="gold" data-buy="'+o.id+'" '+(wearing||(!owned&&p.points<price)?'disabled':'')+'>'+label+'</button></div></div>'+
-    '<div class="swatches">'+outfits.map(v=>{
-     const state=p.look===v.id?'In play':!prices[v.id]||p.owned.includes(v.id)?'Owned':prices[v.id]+' pts'
-     return choice('preview',v.id,'<i style="--shirt:'+v.shirt+';--cap:'+v.cap+'"></i><span>'+v.name+'</span><small>'+state+'</small>',o.id===v.id)
-    }).join('')+'</div>'
-  }
-  function gearPanel(p){
-   const switches='<div class="switches bagTabs">'+choice('bag','clubs','Club upgrades',bag==='clubs')+choice('bag','balls','Golf balls',bag==='balls')+'</div>'
-   if(bag==='balls')return switches+'<div class="swatches">'+balls.map(([key,name,color,cost])=>
+  function extras(p){
+   if(bag==='balls')return '<div class="swatches">'+balls.map(([key,name,color,cost])=>
     choice('buy',key,'<i class="sphere" style="--ball:'+color+'"></i><span>'+name+'</span><small>'+(key===p.ball?'In play':!cost||p.owned.includes(key)?'Equip':cost+' pts')+'</small>',key===p.ball)
    ).join('')+'</div>'+tip('Choose the ball you see best. Every color plays the same.')
-   return switches+'<div class="gearlist">'+gear.map(([key,name,desc,cost])=>{
+   return '<div class="gearlist">'+gear.map(([key,name,desc,cost])=>{
     const owned=p.owned.includes(key),fitted=isFitted(p,key)
     return '<button data-buy="'+key+'" '+(owned?'aria-pressed="'+fitted+'"':'')+'><svg viewBox="0 0 25 25"><path d="'+equipment[key]+'"/></svg>'+
      '<span>'+name+'<small>'+desc+'</small></span><b>'+(fitted?'Fitted ✓':owned?'Fit':cost+' pts')+'</b></button>'
@@ -145,18 +134,31 @@ export function clubhouse(){
    const p=current(),slot=keyFor(course,draft),currentGame=slot===keyFor(slug,config)
    $('balance').innerHTML=dot+p.points+' pts'
    for(const t of tabs)$(t+'Tab').setAttribute('aria-pressed',String(tab===t))
-   let markup='<div class="lineup" role="group" aria-label="Choose player">'+players.map(q=>choice('pick',q.id,pic(q.look,'portrait',q.left)+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
+   let markup='<div class="lineup" role="group" aria-label="Choose player">'+players.map(q=>choice('pick',q.id,'<canvas aria-hidden="true" data-player="'+q.id+'"></canvas>'+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
    if(tab==='play')markup+=playPanel(p,slot,currentGame)
    if(tab==='records')markup+=recordsPanel(p)
-   if(tab==='outfits'||tab==='gear'){
-    markup+=tab==='outfits'?outfitPanel(p):gearPanel(p)
-    markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Practice earns no points.')
-   }
+   if(tab==='golfer')markup+=creator(p,section,edit,view)
+   if(tab==='outfits')markup+=locker(p,collection,preview,prices,view)
+   if(tab==='gear')markup+=shop(p,bag,preview,()=>extras(p))
+   if(tab==='outfits'||tab==='gear')markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Practice earns no points.')
+   const expanded=panel.querySelector('.otherItems')?.open
    panel.innerHTML=markup
-   panel.querySelectorAll('canvas').forEach(c=>previewLook(c,c.dataset.look,c.dataset.crop))
+   if(expanded&&!reset&&panel.querySelector('.otherItems'))panel.querySelector('.otherItems').open=true
+   panel.querySelectorAll('[data-player]').forEach(c=>{
+    const q=players[+c.dataset.player]
+    if(portraits.has(q))c.replaceWith(portraits.get(q))
+    else{
+     portraits.set(q,c)
+     c.classList.toggle('mirrored',q.left)
+     previewLook(c,q,'portrait')
+    }
+   })
+   panel.querySelectorAll('[data-look]').forEach(c=>previewLook(c,c.dataset.look,c.dataset.crop))
+   const studio=$('studioPlayer')
+   if(studio)previewLook(studio,tab==='outfits'&&preview?{...p,look:preview}:p,studio.dataset.crop)
    $('clubNotice').textContent=notice
    if(focus&&!reset){
-    const next=Array.from(panel.querySelectorAll('button')).find(btn=>btn.dataset[focus]===active.dataset[focus])
+    const next=Array.from(panel.querySelectorAll('button')).find(btn=>Object.entries(active.dataset).every(([k,v])=>btn.dataset[k]===v))
     next?.focus({preventScroll:true})
    }
    panel.scrollTop=top
@@ -190,12 +192,18 @@ export function clubhouse(){
    $('naming').close();commit('Player saved')
   }
   function commit(message){
-   notice=save()?message:'Changes are temporary. Storage is unavailable.'
+   const saved=save()
+   notice=saved?message:'Changes are temporary. Storage is unavailable.'
+   refresh()
+  }
+  function refresh(){
+   portraits.delete(current())
    changed();render()
   }
   function buy(key){
    const p=current(),which=outfits.findIndex(o=>o.id===key),ball=balls.find(b=>b[0]===key),item=gear.find(g=>g[0]===key)
-   const fee=which>=0?(prices[key]||0):(ball||item)?.[3]
+   const spec=productFor(key)
+   const fee=which>=0?(prices[key]||0):spec?.fee??(ball||item)?.[3]
    if(fee===undefined)return
    if(item&&p.owned.includes(key)){
     const fitted=isFitted(p,key)
@@ -204,11 +212,12 @@ export function clubhouse(){
     commit(item[1]+(fitted?' removed':' fitted'))
     return
    }
+   const before={...p,owned:p.owned.slice()}
    if(fee&&!p.owned.includes(key)){
     if(p.points<fee){notice='Earn '+(fee-p.points)+' more points to unlock this.';render();return}
     if(confirm!==key){
      confirm=key
-     const name=which>=0?outfits[which].name:(ball||item)[1]
+     const name=which>=0?outfits[which].name:spec?.name??(ball||item)[1]
      $('purchaseText').textContent=name+' · '+fee+' points'
      $('afterPurchase').textContent=p.name+' will have '+(p.points-fee)+' points left.'
      $('purchase').showModal();return
@@ -217,14 +226,41 @@ export function clubhouse(){
    }
    if(which>=0)p.look=key
    if(ball)p.ball=key
-   confirm='';commit(item?item[1]+' fitted':'Equipped for '+p.name)
+   if(spec)p[spec.slot]=spec.id
+   if(!save()){
+    Object.assign(p,before)
+    notice='Storage is unavailable. Your points and equipment are unchanged.'
+    render();return
+   }
+   notice=item?item[1]+' fitted':'Equipped for '+p.name
+   confirm='';refresh()
   }
   $('purchase').onclose=()=>{if($('purchase').returnValue==='buy')buy(confirm);confirm='';$('purchase').returnValue=''}
   for(const t of tabs)$(t+'Tab').onclick=()=>{
-   tab=t;notice=preview=''
+   tab=t;notice=view=preview=''
    id=t==='play'?draft.first:profile
    render(true)
   }
+  panel.oninput=e=>{
+   const key=e.target.dataset.size
+   if(key!=='height'&&key!=='build')return
+   const p=current()
+   if(view==='head'){
+    view='full'
+    const zoom=panel.querySelector('.studioZoom')
+    zoom.closest('.studioStage').classList.remove('portraitStage')
+    zoom.dataset.closeup='head'
+    zoom.setAttribute('aria-label','Zoom in on face')
+    zoom.querySelector('path').setAttribute('d','M15 15l6 6M7 10h6M10 7v6')
+   }
+   p[key]=e.target.valueAsNumber
+   e.target.style.setProperty('--position',p[key]+'%')
+   // Leave the range element in place so iOS keeps the same touch.
+   previewLook($('studioPlayer'),p,view||'full')
+   previewLook(portraits.get(p),p,'portrait')
+   if(!save())$('clubNotice').textContent='Changes are temporary. Storage is unavailable.'
+  }
+  panel.onchange=e=>{if(e.target.dataset.size)changed()}
   panel.onclick=e=>{
    const b=e.target.closest('button')
    if(!b||b.disabled||!panel.contains(b))return
@@ -234,8 +270,28 @@ export function clubhouse(){
    else if(a.mode){draft.mode=a.mode;choose()}
    else if('partner'in a)draft.second=+a.partner
    else if('skill'in a)draft.skill=+a.skill
-   else if(a.bag)bag=a.bag
-   else if(a.preview)preview=a.preview
+   else if(a.closeup)view=a.closeup
+   else if(a.section){section=a.section;view=''}
+   else if(a.collection){collection=a.collection;preview=''}
+   else if(a.bag){bag=a.bag;preview=''}
+   else if(a.item)preview=a.item
+   else if('style'in a){
+    if(changeStyle(current(),a.field,a.style))commit('')
+    return
+   }
+   else if(a.piece){
+    const p=current(),part=a.part,off={hat:'none',shades:'none',glove:'white',shoes:'white'}
+    if(changeStyle(p,part,p[part]===a.piece?off[part]:a.piece))commit('')
+    return
+   }
+   else if(a.trial){
+    const p=current(),trial=a.trial
+    openRange({driver:bag==='driver'?trial:p.driver,ballType:bag==='ballType'?trial:p.ballType,
+     left:p.left,woods:isFitted(p,'woods'),grip:isFitted(p,'grip'),
+     test:bag==='ballType'?'wedge':trial==='forgiving'?'miss':'clean'})
+    return
+   }
+   else if(a.preview){preview=a.preview;view='full'}
    else if(a.buy){buy(a.buy);return}
    else return
    render()

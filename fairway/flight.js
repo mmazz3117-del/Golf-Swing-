@@ -7,27 +7,39 @@ export function available(lie,shots,dist){
  if(lie==='Rough')return clubs.slice(0,7).map(([yards,c])=>[Math.round(yards*.86),c])
  return clubs.slice(0,shots?8:9)
 }
-const {sin,cos,hypot,atan2,min,max}=Math
+const {sin,cos,hypot,atan2,min,max,abs}=Math
 const ease=t=>t*t*(3-2*t)
-export function forecast({x,z,dir,length,putt,spin,wind,grade,height,clubName}){
+const lofts={'Chip':.14,'Pitch':.235,'Sand wedge':.292,'Wedge':.244,
+ '9 iron':.197,'7 iron':.162,'5 iron':.144,'Hybrid':.137,'3 wood':.124,'Driver':.116}
+
+// dir already includes the player's signed miss. Forgiveness corrects only
+// that miss, never the player's chosen line, break, or the wind.
+function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
+ driver,ballType,error=0,surface},greenOverride){
+ const drive=!putt&&clubName==='Driver'
+ if(drive&&driver==='forgiving'){error*=.5;dir-=error}
+ // Extra speed adds carry on clean strikes. The original club's rollout
+ // is retained, then the ball material modifies it independently.
+ const boost=drive&&driver==='tour'?12*min(1,length/265)*max(0,1-abs(error)/.045):0
  const factor=putt?1:1+spin*.055
- const lengthYd=length*factor
+ const lengthYd=length*factor+boost
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
  const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))
  const driftX=putt?-grade[0]*length*1.5:wind[0]*force
  const driftZ=putt?-grade[1]*length*1.5:wind[1]*force
- const air=putt?0:.91-spin*.062
+ const stockAir=putt?0:.91-spin*.062
+ const air=boost?(stockAir*length*factor+boost)/lengthYd:stockAir
  const start=height(x,z),cx=x+dx*air+driftX,cz=z+dz*air+driftZ
- // Club loft shapes the arc. The carry, landing time, aim model and
- // spin-dependent roll still share the same endpoints.
- const loft=({'Chip':.14,'Pitch':.235,'Sand wedge':.292,'Wedge':.244,
-  '9 iron':.197,'7 iron':.162,'5 iron':.144,'Hybrid':.137,'3 wood':.124,'Driver':.116})[clubName]||.135
+ const soft=!putt&&ballType==='soft'&&(greenOverride??(surface?.(cx,cz)==='Green'))
+ const roll=soft?.45:!putt&&ballType==='distance'?1.4:1
+ const loft=lofts[clubName]||.135
  const land=height(cx,cz),apex=length*(loft-spin*.029)
- const bounce=length*(1-air)*(clubName==='Chip'?.046:.073)
+ const bounce=length*(1-air)*(clubName==='Chip'?.046:.073)*roll
  function at(t){
   const flight=!putt&&t<.75
   const p=t/.75
-  const progress=putt?1-(1-t)**2:flight?air*(p+.16*p*(1-p)):1-(1-air)*((1-t)*4)**2
+  const progress=putt?1-(1-t)**2:flight?air*(p+.16*p*(1-p)):
+   roll===1?1-(1-air)*((1-t)*4)**2:air+(1-air)*roll*(1-((1-t)*4)**2)
   const curve=putt?ease(t):flight?(t/.75)**2:1
   const u=x+progress*dx+driftX*curve,v=z+progress*dz+driftZ*curve
   // First bounce, a much lower second bounce, then a true rolling finish.
@@ -37,16 +49,129 @@ export function forecast({x,z,dir,length,putt,spin,wind,grade,height,clubName}){
   return [u,v,lift]
  }
  const end=at(1),total=hypot(end[0]-x,end[1]-z),carry=hypot(cx-x,cz-z)
- return {at,end,total,carry,cx,cz,ms:putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690}
+ return {at,end,total,carry,cx,cz,error,ms:putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690}
 }
-// Inverse shot model for a dragged target. Selection compensates for wind,
-// roll and break. A manual change to aim, spin or power updates the forecast.
-export function solve(opts,u,v){
+
+// Distance along a straight roll to the next quarter-yard course cell,
+// expressed as a fraction of the roll. Count a partial cell at either end.
+function crossing(start,delta){
+ if(!delta)return Infinity
+ const edge=delta>0?Math.floor(4*start)+1:Math.ceil(4*start)-1
+ return (.25*edge-start)/delta
+}
+
+// One pass in travel order, starting at touchdown. A wedge flies freely
+// out of its own bunker, and sand can protect against water behind it.
+function firstContact(path,putt,surface){
+ const stops=zone=>zone==='Sand'||zone==='Water'||zone==='Out'
+ let previous=putt?0:.75
+ function sample(fraction){
+  const t=1-(putt?1:.25)*Math.sqrt(1-fraction)
+  const [u,v]=path.at(t)
+  let zone=surface(u,v)
+  if(stops(zone)){
+   // Keep the point just inside the first blocked region so reloading
+   // a lie on an edge always selects the right club.
+   let a=previous,b=t
+   for(let i=0;b>a&&i<12;i++){
+    const mid=(a+b)/2,[x,z]=path.at(mid),lie=surface(x,z)
+    if(stops(lie)){b=mid;zone=lie}else a=mid
+   }
+   return {zone,t:b}
+  }
+  previous=t
+ }
+ const first=sample(0)
+ if(first)return first
+ const dx=path.end[0]-path.cx,dz=path.end[1]-path.cz
+ const distance=hypot(dx,dz)
+ if(!Number.isFinite(distance)||!distance)return
+ if(putt){
+  // Putt lines bend with the green, so follow the actual path closely.
+  const samples=Math.ceil(distance*16)
+  for(let i=1;i<samples;i++){
+   const hit=sample(i/samples)
+   if(hit)return hit
+  }
+ }else{
+  // Walk every cell a straight roll crosses, including a thin diagonal
+  // through a bunker corner that a fixed sampling interval could skip.
+  const stepX=.25/abs(dx),stepZ=.25/abs(dz)
+  let nextX=crossing(path.cx,dx),nextZ=crossing(path.cz,dz)
+  for(let start=0;start<1;){
+   const end=min(nextX,nextZ,1)
+   const hit=sample((start+end)/2)
+   if(hit)return hit
+   if(nextX===end)nextX+=stepX
+   if(nextZ===end)nextZ+=stepZ
+   start=end
+  }
+ }
+ return sample(1)
+}
+
+export function forecast(opts){
+ const path=launch(opts)
+ const hit=opts.surface&&firstContact(path,opts.putt,opts.surface)
+ const stuck=hit?.zone==='Sand'
+ path.stuck=stuck
+ path.sandAt=stuck?hit.t:null
+ path.penalty=hit&&!stuck?hit.zone:null
+ path.penaltyAt=path.penalty?hit.t:null
+ path.aimEnd=path.end
+ if(stuck){
+  const {at}=path
+  const [x,z]=at(hit.t)
+  path.end=[x,z,0]
+  path.total=hypot(x-opts.x,z-opts.z)
+  path.at=t=>t>=hit.t?path.end:at(t)
+ }
+ return path
+}
+
+export function hazard(path,onRisk){
+ if(path.penalty){onRisk?.(path.penaltyAt,path.penalty);return path.penalty}
+}
+
+// Solve the unrestricted shot. Feeding the clipped stop back into the
+// inverse would make it impossible to drag the target through a bunker.
+function aim(opts,u,v,green=false){
  let a=u-opts.x,b=v-opts.z,dir=atan2(a,b),length=hypot(a,b)
- for(let i=0;i<5;i++){
-  const {end}=forecast({...opts,dir,length})
+ const adjusted=green||opts.ballType==='distance'||opts.driver==='tour'&&opts.clubName==='Driver'
+ const iterations=!opts.putt&&adjusted?10:5
+ for(let i=0;i<iterations;i++){
+  const {end}=launch({...opts,dir,length},green)
   a+=u-end[0];b+=v-end[1]
   length=hypot(a,b);dir=atan2(a,b)
  }
  return {dir,length}
+}
+
+function fitBall(opts,u,v){
+ if(opts.putt||opts.ballType!=='soft'||!opts.surface)return aim(opts,u,v)
+ // The green edge is a discontinuity. Solve each side separately rather
+ // than oscillating across the fringe. Prefer a direct carry onto the
+ // green unless only a shorter shot rolling on can reach this spot.
+ const green=aim(opts,u,v,true)
+ const close=launch({...opts,...green})
+ const limit=opts.bag?.at(-1)?.[0]??opts.range??Infinity
+ if(green.length<=limit+.01&&opts.surface(close.cx,close.cz)==='Green')return green
+ const normal=aim(opts,u,v)
+ const far=launch({...opts,...normal})
+ if(normal.length<=limit+.01&&opts.surface(far.cx,far.cz)!=='Green')return normal
+ return hypot(close.end[0]-u,close.end[1]-v)<hypot(far.end[0]-u,far.end[1]-v)?green:normal
+}
+
+export function solve(opts,u,v){
+ const {bag}=opts
+ if(!bag?.length)return fitBall(opts,u,v)
+ // Select the club before applying driver-specific yardage. Otherwise
+ // the bonus can make automatic selection alternate between two clubs.
+ let desired=fitBall({...opts,clubName:null},u,v)
+ const i=bag.findIndex(([length])=>length>=desired.length-.01)
+ const clubIndex=i<0?bag.length-1:i
+ if(bag[clubIndex][1]==='Driver'&&opts.driver==='tour'){
+  desired=fitBall({...opts,clubName:'Driver'},u,v)
+ }
+ return {...desired,clubIndex}
 }

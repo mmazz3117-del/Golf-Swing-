@@ -1,11 +1,11 @@
-import {welcomeDaily} from './daily.js?v=9.9.1'
+import {clubhouse} from './clubhouse.js?v=10.0'
+import {welcomeDaily} from './daily.js?v=10.0'
 import {catalog} from './courses.js?v=9.8'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=9.9.1').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=10.0').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
- const {clubhouse}=await import('./clubhouse.js?v=9.8')
  const club=clubhouse()
  welcomeDaily(club.players[club.config.first])
  const saved=id=>{
@@ -22,7 +22,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','9.9.1')
+  dest.searchParams.set('v','10.0')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
