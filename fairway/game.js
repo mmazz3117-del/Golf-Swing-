@@ -170,7 +170,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.5.2')
+ u.searchParams.set('v','9.5.3')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -585,6 +585,10 @@ const blades=texture(512,512,(ctx,W,H)=>{
 })
 blades.colorSpace=T.NoColorSpace
 blades.wrapS=blades.wrapT=T.RepeatWrapping;blades.anisotropy=4
+// Size the distant scenery for the far corners of a wide aerial view.
+// The playable mesh and high-resolution lie map keep their own dimensions.
+const scenerySpan=max(1640,Math.ceil(pin*4))
+const backdropSpan=max(scenerySpan,Math.ceil(pin*7.6))
 let hinterland
 const lakeClock={value:0}
 const turf=new T.MeshLambertMaterial({map:grass})
@@ -635,7 +639,7 @@ turf.onBeforeCompile=s=>{
  vec2 edgeDist=min(yard,extent-yard);
  float margin=min(${inland?'edgeDist.x':'yard.x'},edgeDist.y);
  float encroach=1.+4.*sin(yard.y*.13)+2.*cos(yard.x*.15);
- vec2 mapUV=.5+(localYard-vec2(0.,${pin/2}))/1640.;
+ vec2 mapUV=.5+(localYard-vec2(0.,${pin/2}))/${scenerySpan}.;
  vec3 distant=texture2D(woods,mapUV).rgb;
  float aerial=smoothstep(65.,260.,cameraPosition.y);
  float blend=1.-smoothstep(.75,18.+encroach+aerial*12.,margin);
@@ -771,12 +775,12 @@ const waterMat=new T.ShaderMaterial({
  #include <colorspace_fragment>
  }`
 })
-const ocean=mesh(new T.PlaneGeometry(1550,1550),waterMat);ocean.rotation.x=-PI/2;ocean.position.set(0,inland?-2.75:-4,-pin/2)
+const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.rotation.x=-PI/2;ocean.position.set(0,inland?-2.75:-4,-pin/2)
 // Paint the other holes in quieter colors, in the same orientation as this tee.
 // The active fairway still uses the high resolution terrain and collision mask.
 {
  const data=overview
- const edge=1640
+ const edge=scenerySpan
  hinterland=texture(1280,1280,(g,W,H)=>{
   // A low-res canopy density mask clears the actual routes, ponds and greens.
   // All map coordinates use the tee's rotation, including the neighbouring holes.
@@ -895,7 +899,16 @@ const ocean=mesh(new T.PlaneGeometry(1550,1550),waterMat);ocean.rotation.x=-PI/2
  })
 
  hinterland.flipY=false
- const surround=mesh(new T.PlaneGeometry(edge,edge),new T.MeshBasicMaterial({map:hinterland,alphaTest:.46}))
+ // Stretch only the distant rim into landscape screen corners. Keep the
+ // center and all playable turf at map scale without a larger GPU texture.
+ const backdrop=new T.PlaneGeometry(edge,edge,32,32)
+ const pos=backdrop.attributes.position
+ const extend=n=>{
+  const rim=max(0,(abs(n)/edge-.375)*8)
+  return n+Math.sign(n)*rim*rim*(backdropSpan-edge)*.5
+ }
+ for(let i=0;i<pos.count;i++)pos.setXY(i,extend(pos.getX(i)),extend(pos.getY(i)))
+ const surround=mesh(backdrop,new T.MeshBasicMaterial({map:hinterland,alphaTest:.46}))
  surround.rotation.x=-PI/2;surround.position.set(0,inland?-3.66:-3.62,-pin/2)
  if(seaMap)surround.position.y=-1.9
  ocean.visible=!inland||!!seaMap
@@ -2801,7 +2814,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.5.2');location.replace(home.href)
+ home.searchParams.set('v','9.5.3');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)
