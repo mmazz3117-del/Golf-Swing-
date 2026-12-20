@@ -1,10 +1,16 @@
 export const catalog=[
- {id:'segregansett',name:'Segregansett',town:'Dighton / Taunton',count:18,par:72,tint:'#7cad69',season:2},
- {id:'hazelton',name:'Hazelton',town:'Rehoboth',count:18,par:70,tint:'#eea967',season:3},
- {id:'parker',name:'John F. Parker',town:'Taunton',count:9,par:35,tint:'#a4cea9',season:4},
- {id:'swansea',name:'Swansea',town:'Swansea',count:18,par:72,tint:'#90d7c8',season:5},
- {id:'fall-river',name:'Fall River',town:'Fall River',count:18,par:70,tint:'#e4ba73',season:6},
- {id:'ledgemont',name:'Ledgemont',town:'Seekonk',count:18,par:71,tint:'#b2c882',season:7},
- {id:'triggs',name:'Triggs Memorial',town:'Providence',count:18,par:72,tint:'#efb059',season:0},
- {id:'ocean',name:'Ocean State Links',town:'Original coast',count:3,par:12,tint:'#9bd4da',season:0}
+ {"id": "andrews", "name": "St Andrews Old Course", "town": "Fife, Scotland", "count": 18, "par": 72, "yards": 7313, "season": 2, "tint": "#f3cc87", "world": true, "style": "links", "route": "M80,89 72,89 66,88M69,88 58,80 55,77M59,78 51,64M55,68 49,56 47,51M50,53 41,41 36,35M38,34 26,24M28,24 23,15 23,11M23,8 29,13M28,10 36,21M38,25 27,14M27,17 22,13M20,12 24,25M20,25 35,34M30,32 45,51M41,49 50,64M48,62 53,77M52,77 59,83 63,88 65,91M65,90 79,91"},
+ {"id": "augusta", "name": "Augusta National", "town": "Georgia, USA", "count": 18, "par": 72, "yards": 7565, "season": 7, "tint": "#add68f", "world": true, "style": "augusta", "route": "M74,27 58,18 52,11M47,9 44,27 48,38 52,42M52,46 40,36 36,32M39,30 29,30 24,31M21,28 21,47 23,49 27,57M28,53 30,45 31,42M27,38 43,44 53,48M59,50 53,32 52,20 50,17M48,11 61,26 69,27M75,30 69,45 71,59M79,55 67,73 60,80M58,77 54,85M52,92 52,73 43,66 39,66M38,63 55,65 57,65 65,63M71,62 52,57 39,53M37,57 34,49 33,48M34,45 50,51 60,54M63,57 64,40 64,39 70,30"},
+ {"id": "pebble", "name": "Pebble Beach", "town": "California, USA", "count": 18, "par": 72, "yards": 7124, "season": 4, "tint": "#95d9e1", "world": true, "style": "pebble", "route": "M9,24 16,18 23,18M19,19 31,22 40,23M43,25 32,29 29,34M32,34 33,35 41,39 44,40M45,40 50,46M56,40 52,51 47,60M45,60 46,64M47,65 54,59 56,58 62,56M60,53 71,62 75,68 76,69M74,63 81,74 82,81M83,82 86,75 87,71 90,67M91,67 84,64M85,67 73,59 69,56M67,56 58,47 58,35M60,36 51,28 47,25M48,23 40,29 35,31 34,32M32,34 28,42M27,44 23,40 20,36 12,32 8,33"},
+ {"id": "melbourne", "name": "Royal Melbourne West", "town": "Victoria, Australia", "count": 18, "par": 72, "yards": 6648, "season": 5, "tint": "#fbc58d", "world": true, "style": "melbourne", "route": "M67,59 82,53 89,49M91,50 81,60 67,63M65,66 80,67 85,63M87,62 86,77 74,85M72,82 78,78 80,76M84,72 68,75 62,69M64,61 59,59 56,57M58,60 50,72 44,77M40,78 48,67 54,58M55,55 43,63 42,66M42,70 33,59 21,59M16,62 24,47 23,37M22,33 28,27M32,25 20,23 11,18M8,15 25,20 36,21M38,22 30,32M29,36 32,51 39,59M41,57 54,50 64,54"},
+ {"id": "kawana", "name": "Kawana Fuji", "town": "Shizuoka, Japan", "count": 18, "par": 72, "yards": 6701, "season": 6, "tint": "#faa5a2", "world": true, "style": "kawana", "route": "M33,82 48,85 51,89M52,92 60,80 62,74M60,74 50,79 39,76M38,75 53,73 61,71M58,65 60,56M58,58 46,51 43,44M40,40 54,48 57,49M58,46 51,43M56,42 42,35 39,34M37,32 41,26M40,30 57,16 61,9M63,10 58,23 61,28M64,30 51,30 44,31M46,33 54,34 59,35 63,41M61,42 64,57 66,65M69,67 60,67M62,69 50,70 42,70M41,66 31,81"},
+ {"id": "cape", "name": "Cape Kidnappers", "town": "Hawke’s Bay, New Zealand", "count": 18, "par": 71, "yards": 7185, "season": 3, "tint": "#8ae7cb", "world": true, "style": "cape", "route": "M44,57 36,65 29,67M28,68 28,77 23,90M21,91 22,83M22,82 24,68 24,58M22,58 24,47 27,42M27,40 34,34M37,36 34,47 30,53M32,54 28,60M27,66 33,58 35,52M36,54 42,40 43,36M44,28 46,37M48,43 51,30 50,24M50,23 55,24M56,25 59,35 58,39M61,39 72,15M79,8 73,28M71,28 69,37 61,43M59,44 48,51 42,55"},
+ {id:'segregansett',yards:6613,name:'Segregansett',town:'Dighton / Taunton',count:18,par:72,tint:'#7cad69',season:2},
+ {id:'hazelton',yards:6740,name:'Hazelton',town:'Rehoboth',count:18,par:70,tint:'#eea967',season:3},
+ {id:'parker',yards:3034,name:'John F. Parker',town:'Taunton',count:9,par:35,tint:'#a4cea9',season:4},
+ {id:'swansea',yards:6415,name:'Swansea',town:'Swansea',count:18,par:72,tint:'#90d7c8',season:5},
+ {id:'fall-river',yards:5933,name:'Fall River',town:'Fall River',count:18,par:70,tint:'#e4ba73',season:6},
+ {id:'ledgemont',yards:6801,name:'Ledgemont',town:'Seekonk',count:18,par:71,tint:'#b2c882',season:7},
+ {id:'triggs',yards:6588,name:'Triggs Memorial',town:'Providence',count:18,par:72,tint:'#efb059',season:0},
+ {id:'ocean',yards:1074,name:'Ocean State Links',town:'Original coast',count:3,par:12,tint:'#9bd4da',season:0}
 ]

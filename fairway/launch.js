@@ -1,10 +1,10 @@
-import {catalog} from './courses.js?v=9.4'
+import {catalog} from './courses.js?v=9.5'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=9.4').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=9.5').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
- const {clubhouse}=await import('./clubhouse.js?v=9.4')
+ const {clubhouse}=await import('./clubhouse.js?v=9.5')
  const club=clubhouse()
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
@@ -19,34 +19,75 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','9.4')
+  dest.searchParams.set('v','9.5')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
   location.assign(dest.href)
  }
- const make=(label,detail,click)=>{
+ const make=(label,click)=>{
   const b=document.createElement('button');b.type='button';b.textContent=label
-  if(detail){const small=document.createElement('span');small.textContent=detail;b.append(small)}
   b.onclick=click
   return b
  }
+ const add=(parent,tag,text='',className='')=>{
+  const el=document.createElement(tag)
+  el.textContent=text;el.className=className;parent.append(el)
+  return el
+ }
+ const homeWorld=by('homeWorld'),homeLocal=by('homeLocal')
+ const initialRegion=resumable&&!resumable.world?homeLocal:homeWorld
+ initialRegion.checked=true
  let mode='',practiceCourse=null
- function show(page='',entry=null,focus=true){
+ function courseButton(course){
+  const b=make('',()=>mode==='practice'?show('practice',course):open(course))
+  if(course.route){
+   const tile=add(b,'span','','route')
+   tile.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path stroke="'+course.tint+'" d="'+course.route+'"/></svg>'
+  }
+  const label=add(b,'span')
+  add(label,'b',course.name)
+  const location=[course.town,course.country].filter(Boolean).join(' · ')
+  add(label,'span',location+(course.yards&&course.count!==18?' · '+course.count+' holes':''))
+  if(mode==='play'&&progressed(slot(course)))add(label,'span','Resume hole '+hole(course),'resume')
+  const metrics=add(b,'span','','metrics')
+  add(metrics,'b','Par '+course.par)
+  add(metrics,'span',course.yards?course.yards.toLocaleString('en-US')+' yd':course.count+' holes')
+  b.hidden=Boolean(course.world)!==homeWorld.checked
+  return b
+ }
+ function list(){
+  by('homeChoices').replaceChildren(...catalog.map(courseButton))
+  by('homeCredit').hidden=!catalog.some(c=>Boolean(c.world)===homeWorld.checked&&c.route)
+ }
+ homeWorld.onchange=homeLocal.onchange=list
+ function practiceHoles(entry){
+  const buttons=Array.from({length:entry.count},(_,i)=>make('Hole '+(i+1),()=>open(entry,i+1)))
+  by('homeHoles').replaceChildren(...buttons)
+  // Open any hole immediately, even if its scorecard hasn't arrived yet.
+  if(entry.id==='ocean')return
+  fetch('./'+entry.id+'.json').then(r=>r.json()).then(({holes})=>{
+   if(entry!==practiceCourse)return
+   holes.forEach(({yards,pin,par},i)=>add(buttons[i],'span','Par '+par+' · '+(yards||pin)+' yd'))
+  }).catch(()=>{})
+ }
+ function show(page='',entry=null){
+  const previous=mode
   mode=page;practiceCourse=entry
   const choosing=Boolean(mode)
   by('welcomeActions').hidden=choosing
   by('welcomeSelect').hidden=!choosing
-  if(!choosing){if(focus)by('chooseCourse').focus();return}
-  by('homeHeading').textContent=entry?entry.name+' · Choose a hole':mode==='practice'?'Practice · Choose a course':'Choose a course'
-  const choices=by('homeChoices'),holes=by('homeHoles')
-  choices.hidden=Boolean(entry);holes.hidden=!entry
+  by('welcome').scrollTop=0
+  if(!choosing){by(previous==='practice'?'choosePractice':'chooseCourse').focus();return}
+  by('homeHeading').textContent=entry?'Choose a hole':mode==='practice'?'Practice':'Choose a course'
+  by('homeRegions').hidden=by('homeChoices').hidden=Boolean(entry)
+  by('homeCourse').hidden=by('homeHoles').hidden=!entry
   if(entry){
-   holes.replaceChildren(...Array.from({length:entry.count},(_,i)=>make('Hole '+(i+1),'',()=>open(entry,i+1))))
-  }else{
-   choices.replaceChildren(...catalog.map(course=>make(course.name,mode==='play'&&progressed(slot(course))?'Resume hole '+hole(course):course.count+' holes · '+course.town,()=>mode==='practice'?show('practice',course):open(course))))
-  }
-  if(focus)by('homeHeading').focus()
+   by('homeCourse').textContent=entry.name
+   by('homeCredit').hidden=true
+   practiceHoles(entry)
+  }else list()
+  by('homeHeading').focus()
  }
  if(resumable){
   by('continueRound').hidden=false

@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Play 120 holes across eight courses, including local favorites in Rhode Island and southeastern Massachusetts.">
+<meta name="description" content="Play 228 holes across 14 courses, from local favorites in Rhode Island and Massachusetts to famous courses around the world.">
 <!-- This page owns the game. Keep course data, graphics and modules relative to fairway/. -->
 <base href="./fairway/">
 <script>
@@ -151,6 +151,18 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 #pages{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid #ffffff22;border-radius:24px;background:#001e21ad}
 #pages button{height:37px;border:0;background:transparent;padding:0;white-space:nowrap;font-size:14px;backdrop-filter:none}
 #pages button[aria-pressed=true]{background:#f8dfaa;color:#0d3332}
+.regions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;gap:4px;background:#001b20;border:1px solid #c8eadd35;border-radius:15px}
+.regions label{position:relative;cursor:pointer}
+.regions input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.regions span{display:grid;place-items:center;height:40px;border-radius:11px;font-size:14px;color:#cce1d9;font-weight:650}
+.regions input:checked+span{background:#96ebd0;color:#0c3837;box-shadow:inset 0 1px 0 #ffffff6b}
+.regions input:focus-visible+span{outline:2px solid #ffe5b0;outline-offset:2px}
+#choices .regions{margin:15px 0 0}
+#choices:has(#worldRegion:checked) #localCourses,#choices:has(#localRegion:checked) #worldCourses{display:none}
+#choices .footnote{margin-top:16px}
+#mappingNote{overflow-wrap:anywhere}
+header>section:first-child>.row:last-child{flex:none}
+header small{line-height:1.25;text-wrap:balance}
 #courses small{font-size:11px;color:#efd7a7;letter-spacing:1.4px;margin:16px 2px 6px}
 .venue{border:0;border-radius:0;border-bottom:1px solid #ffffff22;justify-content:flex-start;padding:8px 2px;width:100%;text-align:left;gap:11px;min-height:68px;height:auto;background:transparent;backdrop-filter:none}
 .venue:active{background:#214b40}
@@ -229,15 +241,35 @@ html:not([data-playing]) #welcome{background:
 .welcome-actions button:active{filter:brightness(1.15);transform:scale(.985)}
 .welcome-actions .primary span{font-weight:600;font-size:11px}
 .welcome-version{text-align:center;color:#cee0d7;font-size:10px}
-#homeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#homeChoices button{min-height:60px;flex-direction:column;text-align:center;gap:3px}
-#homeChoices button span{color:#d1e2d9;font-size:11px;font-weight:500}
-#homeHeading{margin:0;color:#fff9e7;font:italic bold 28px Georgia,serif}
-#welcomeBack{justify-self:start;min-height:42px}
-#homeHoles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#homeHoles button{padding:7px;white-space:nowrap}
+.welcome-inner:has(#welcomeSelect:not([hidden])){justify-content:center;gap:14px}
+.welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand{margin:0;padding:0}
+.welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand h1{font-size:clamp(27px,7.5vw,38px);margin:0}
+.welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand :is(p,svg){display:none}
+#homeTop{display:flex;align-items:center;gap:12px}
+#homeHeading{margin:0;color:#fff9e7;font:italic bold clamp(18px,5.6vw,24px) Georgia,serif}
+#welcomeBack{min-height:42px;padding:7px 12px;flex:none;font-size:14px}
+#homeChoices{grid-template-columns:minmax(0,1fr);display:grid;gap:6px}
+#homeChoices button{min-height:62px;text-align:left;gap:10px;padding:8px 12px;background:linear-gradient(110deg,#104344ef,#0a3035ed);border:1px solid #c6e7d125;border-radius:13px;justify-content:flex-start}
+#homeChoices .route{display:flex;flex:none;border-radius:9px;background:#092a2f;padding:3px}
+#homeChoices svg{height:38px;width:38px;stroke-width:4.5}
+#homeChoices b{display:block;font:italic bold clamp(16px,4.6vw,20px)/1.12 Georgia,serif;color:#fffaeb;letter-spacing:-.02em}
+#homeChoices span{color:#c6ddd6;font-size:11px;font-weight:500;line-height:1.4}
+#homeChoices .metrics{margin-left:auto;text-align:right;white-space:nowrap;flex:none}
+#homeChoices .metrics b{font:700 12px system-ui;color:#ffe3a7;letter-spacing:0}
+#homeChoices .resume{display:block;color:#8ef3d1;font-size:12px;font-weight:650}
+#homeCredit{margin:0;font:500 11px/1.35 system-ui;color:#bcd6d1;text-align:center}
+#homeCredit a{color:inherit}
+#homeCourse{margin:0;text-align:center;line-height:1.35;color:#ffdf93}
+#homeHoles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#homeHoles button{padding:6px 1px;white-space:nowrap;flex-direction:column;gap:2px;min-height:54px;border-radius:12px;font-size:14px}
+#homeHoles span{font-size:11px;font-weight:500;color:#c6ddd6}
 #welcomeMenu{margin:0 0 8px;width:100%;border-radius:12px}
-@media(max-width:360px){#welcomeSelect{padding:10px}#homeChoices button,#homeHoles button{font-size:13px;padding:7px 4px}}
+@media(max-width:390px){
+ #welcome:has(#welcomeSelect:not([hidden])){padding-inline:12px}
+ #welcomeSelect{padding:10px}#homeChoices button{padding:7px 9px;gap:8px}
+ #homeChoices svg{height:32px;width:32px}
+}
+@media(max-width:350px){#homeChoices .route{display:none}#homeHoles span{font-size:10px}}
 @media(min-aspect-ratio:6/5){
  html:not([data-playing]) #welcome{background-image:linear-gradient(90deg,#031e28ef,#021d2894 34%,transparent 66%),url('./art/beacon-coast.webp')}
  .welcome-inner{width:min(42vw,416px);margin:0 auto 0 5%;justify-content:center;gap:clamp(12px,4vh,44px)}
@@ -245,7 +277,9 @@ html:not([data-playing]) #welcome{background:
  .welcome-inner:has(#welcomeSelect:not([hidden])){width:min(52vw,456px)}
 }
 @media(max-height:670px){.welcome-inner{gap:12px}.welcome-brand{padding:0}.welcome-brand svg{display:none}.welcome-actions button,#welcomeBack{min-height:42px}
- #welcome:has(#welcomeSelect:not([hidden])) .welcome-brand{display:none}}
+ #welcome:has(#welcomeSelect:not([hidden])) .welcome-brand{display:none}
+ #homeChoices button{min-height:55px;padding-block:5px}
+ #homeHoles button{min-height:48px}}
 @media(max-height:420px){#welcome{padding-block:12px}.welcome-inner{gap:9px}.welcome-brand h1{margin:0 0 6px}.welcome-actions{gap:7px}.welcome-version{display:none}}
 #gallerySwitch{margin:10px 0 0;padding:9px 14px;width:100%;height:auto;min-height:44px;justify-content:flex-start;background:#153f43;border-color:#ffffff29;text-align:left}
 #gallerySwitch svg{color:#ffde99;width:22px;height:22px;flex:none}
@@ -258,6 +292,13 @@ html:not([data-playing]) #welcome{background:
  body.tournament #result{top:auto;bottom:max(6%,var(--safe-bottom));transform:none;max-height:47%;width:min(380px,89%);padding:18px 22px;background:linear-gradient(#11383aed,#062629fa);border-color:#ffdf9359}
  body.tournament #card{max-height:17dvh}
 }
+#caddie{padding:12px 14px;background:#ffffff0c;border-left:2px solid #fadd9a;margin-block:10px 14px;line-height:1.5}
+#holeNote{display:block;font-size:13px;color:#f9d993}
+#holeAdvice{display:block;margin-top:3px;font-size:13px;color:#e9f5ef}
+.touring #guide{white-space:pre-line;font-size:13px;padding:11px 15px;color:#fff;font-weight:500;line-height:1.5;background:#062b32ed;border:1px solid #ffe7b655;border-radius:13px}
+.touring #guide::first-line{color:#f9dd96;font-weight:750}
+.touring #controls,.touring #bar{display:none}
+@media(max-width:440px){header small{letter-spacing:1px;font-size:9px}}
 </style>
 <link rel="stylesheet" href="./clubhouse.css?v=9.1"></head>
 <body>
@@ -344,7 +385,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.4</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.5</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -357,21 +398,32 @@ html:not([data-playing]) #welcome{background:
  Tournament gallery<span><b id="galleryValue">On</b><i></i></span>
 </button>
 <div id="choices">
- <small>Southeastern Massachusetts</small>
- <div id="mass"></div>
- <small>Rhode Island &amp; coast</small>
- <div id="coast"></div>
+ <div class="regions" role="radiogroup" aria-label="Course region">
+  <label><input type="radio" name="region" id="worldRegion" checked><span>World</span></label>
+  <label><input type="radio" name="region" id="localRegion"><span>New England</span></label>
+ </div>
+ <div id="worldCourses">
+  <small>World courses</small>
+  <div id="world"></div>
+ </div>
+ <div id="localCourses">
+  <small>Southeastern Massachusetts</small>
+  <div id="mass"></div>
+  <small>Rhode Island &amp; coast</small>
+  <div id="coast"></div>
+ </div>
  <p class="footnote">Course maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Your rounds save separately on this device.</p>
 </div>
 <div id="mycourse" hidden>
  <div id="roundHead"><small id="region"></small><strong id="courseName"></strong><p id="courseStats"></p></div>
+ <aside id="caddie" hidden><b id="holeNote"></b><span id="holeAdvice"></span></aside>
  <div id="scoreBox"><section><b>Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
  <div id="practiceBox" hidden><p>Choose a hole to practice. Your round stays saved.</p><div id="practice"></div></div>
  <div id="mapBox">
   <div id="routing"></div>
-  <p class="footnote">Front nine in gold · Back nine in mint<br>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Geofabrik · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a></p>
+  <p class="footnote">Front nine in gold · Back nine in mint<br>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a><span id="viaGeofabrik"> via Geofabrik</span> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a></p>
   <details><summary>Map sources &amp; yardage</summary>
-  <p>This independent adaptation scales mapped hole routes to scorecard distances. The game shows the straight-line distance to the pin. Elevation, wind, scenery, pin positions and green speeds are simulated.</p>
+  <p id="mappingNote">This independent adaptation scales mapped hole routes to scorecard distances. The game shows the straight-line distance to the pin. Elevation, wind, scenery, pin positions and green speeds are simulated.</p>
   <p id="links"></p></details>
  </div>
  <details><summary>How to play</summary>
@@ -396,7 +448,7 @@ html:not([data-playing]) #welcome{background:
  <div class="welcome-inner">
   <div class="welcome-brand">
    <svg aria-hidden="true" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
-   <h1>Ocean State Links</h1><p>New England golf</p>
+   <h1>Ocean State Links</h1><p>14 courses · 228 holes</p>
   </div>
   <div class="welcome-actions" id="welcomeActions">
    <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
@@ -405,12 +457,17 @@ html:not([data-playing]) #welcome{background:
    <button id="openWelcomeClub">Clubhouse</button>
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
-   <button id="welcomeBack">‹ Back</button>
-   <h2 id="homeHeading" tabindex="-1"></h2>
+   <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
+   <div id="homeRegions" class="regions" role="radiogroup" aria-label="Course region">
+    <label><input type="radio" name="homeRegion" id="homeWorld" checked><span>World</span></label>
+    <label><input type="radio" name="homeRegion" id="homeLocal"><span>New England</span></label>
+   </div>
+   <p id="homeCourse" hidden></p>
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
+   <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V9.4</div>
+  <div class="welcome-version">V9.5</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=9.4"></script></body></html>
+<script type="module" src="./launch.js?v=9.5"></script></body></html>

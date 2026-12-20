@@ -1,7 +1,7 @@
 // The outer woods use the original six tree silhouettes. Trees along the
 // playing corridor have tapered trunks, branches and several layers of foliage.
 // One cutout texture holds the broadleaf sprays, evergreen boughs and fescue.
-function leafAtlas(T){
+function leafAtlas(T,bloom){
  const n=256, sheet=document.createElement('canvas')
  sheet.width=n*4;sheet.height=n
  const g=sheet.getContext('2d')
@@ -20,7 +20,7 @@ function leafAtlas(T){
  g.lineCap='round'
  // Stagger the terminal sprays along an uneven fan of branches. The
  // individual sprays share a shadow side and a broken fringe of new growth.
- for(const cell of [0,3]){
+ for(const cell of bloom?[0]:[0,3]){
   g.save();g.translate(n*(cell+.5),n/2)
   g.beginPath();g.rect(-126,-126,252,252);g.clip()
   const clusters=[]
@@ -44,6 +44,21 @@ function leafAtlas(T){
     const u=Math.cos(p)*rad,v=Math.sin(p)*rad*.74-.25*u
     g.fillStyle=tone(t*(.46+random()*.86)-.014*v+.004*u)
     g.beginPath();g.ellipse(x+u,y+v,.8+random()*1.4,1.7+random()*2.3,p,0,6.29);g.fill()
+   }
+  }
+  g.restore()
+ }
+ // The last tile can hold small groups of blossoms. Dark gaps reveal
+ // leaves on the plant behind them, even when seen from the flyover.
+ if(bloom){
+  g.save();g.translate(n*3.5,n*.5)
+  for(let i=0;i<88;i++){
+   const a=random()*6.283,d=Math.sqrt(random()),x=108*d*Math.cos(a),y=93*d*Math.sin(a)+.16*x
+   const light=.52+random()*.37-.001*y
+   for(let j=0;j<17;j++){
+    const p=random()*6.283,r=random()*15,u=x+r*Math.cos(p),v=y+r*Math.sin(p)
+    g.fillStyle=tone(light*(.53+random()*.69))
+    g.beginPath();g.ellipse(u,v,2.3+random()*1.8,1.7+random(),p,0,6.29);g.fill()
    }
   }
   g.restore()
@@ -95,13 +110,15 @@ function leafAtlas(T){
  return new T.CanvasTexture(sheet)
 }
 
-export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph}){
+export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph,style,trees=[],isSea=()=>false}){
  let seed=442159+883*season+421*hole
  const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const pick=arr=>arr[Math.floor(r()*arr.length)]
  const {abs,sin,cos,max,min}=Math
  const clock={value:0},topView={value:0}
- const localMap=leafAtlas(T)
+ const open=style==='links'||style==='cape'
+ const flowering=style==='augusta'||style==='links'
+ const localMap=leafAtlas(T,flowering)
  const shadows=grass.image.getContext('2d')
  shadows.save();shadows.scale(grass.image.width/span,grass.image.height/depth);shadows.translate(offset,26)
  // Rasterize only the footprint and its dappled shadow into the turf. The
@@ -194,7 +211,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
      gl_Position=projectionMatrix*mvPosition;
      float proximity=distance(cameraPosition.xz,baseXZ);
      // Omit the distant skyline belt when viewing the adjacent holes from above.
-     if((aerial<.5 && proximity<12.) || (aerial>.5 && baseXZ.y < -${pin+43}.)) gl_Position=vec4(2.,2.,2.,1.);
+     if((aerial<.5 && proximity<12.) || (aerial>.5 && baseXZ.y < -${(pin+43).toFixed(3)})) gl_Position=vec4(2.,2.,2.,1.);
    `)
   }
   const m=new T.Mesh(g,mat)
@@ -233,11 +250,67 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const maple=[0xcb682c,0xdca33e,0xbb4924,0xd68839,0xbd472a]
  const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04][season]:.012
  const needle=[.37,.33,.26,.17,.44,.19,.25,.41][season]
+ const augusta=style==='augusta',sandbelt=style==='melbourne'
+ const cypress=style==='pebble',coastalPine=style==='kawana'
+ // Long, clear pine trunks give way to high, loose crowns in Georgia.
+ // Silvery gums fork lower, and the Pacific trees lean into the breeze.
+ // Each cluster uses the same cutout and branch batches as New England.
+ function crownTree(x,v,h,near){
+  const pine=augusta||coastalPine
+  h*=augusta?1.32:sandbelt?.81:cypress?.70:.88
+  const w=h*(cypress?1.08:sandbelt?.86:coastalPine?.70:.44)*(.79+r()*.38)
+  const y=meshFloor(x,v),phase=r()*6.28,tilt=sin(hole+season)>0?1:-1
+  const bend=h*(cypress?tilt*(.12+r()*.21):coastalPine?tilt*(.02+r()*.15):(.5-r())*(pine?.115:.37))
+  const bark=sandbelt?pick([0xbeb6a1,0xaaa18b,0x948d78,0x978b78]):pine?pick([0x463729,0x5a4230,0x6e503d]):pick([0x544d43,0x605547,0x3f3e36])
+  const leaves=sandbelt?pick([0x69866e,0x6c8b6a,0x718859,0x879767]):cypress?pick([0x396248,0x517350,0x3f5843,0x3e6749]):pick(evergreens)
+  const trunk=h*(cypress?.027:sandbelt?.021:.013)
+  const base=new T.Vector3(x,y-.21,-v)
+  const fork=new T.Vector3(x+bend*.38,y+h*(augusta?.57:.32),-v+.035*h*cos(phase))
+  const top=new T.Vector3(x+bend,y+h*.83,-v+.064*h*cos(phase))
+  branch(base,fork,trunk,bark,x,v);branch(fork,top,trunk*.72,bark,x,v)
+  shade(x,v,h,w,pine?1:3)
+  const count=near?8:4
+  for(let j=0;j<count;j++){
+   const a=j*2.4+phase,t=j/(count-1)
+   const radius=w*(.39-.26*t)*(.76+.38*r())
+   const b=fork.clone().lerp(top,t*.61)
+   const high=cypress?.71+.19*t:augusta?.66+.23*t:.50+.36*t
+   const tip=new T.Vector3(top.x+radius*cos(a),y+h*(high+.08*(r()-.5)),top.z+radius*sin(a))
+   if(near){
+    const elbow=b.clone().lerp(tip,.64)
+    elbow.y-=h*(cypress?.095:.045)
+    elbow.x+=.06*h*sin(a)
+    branch(b,elbow,trunk*.49,bark,x,v)
+    branch(elbow,tip,trunk*.31,bark,x,v)
+   }else branch(b,tip,trunk*.42,bark,x,v)
+   const wide=w*(near?.45:.63)*(.8+r()*.43)
+   const tall=h*(cypress?.23:sandbelt?.34:.27)*(.75+r()*.48)
+   const light=.71+.61*t+.27*cos(a-.39)+.23*r()
+   layer(1,tip.x,tip.y,-tip.z,wide,tall,0,x,v,leaves,light,a-5)
+   if(near){
+    layer(1,tip.x+wide*.28*cos(a),tip.y+tall*(sandbelt?-.21:.18),-tip.z-.18*wide*sin(a),
+     wide*(sandbelt?.54:.73),tall*(sandbelt?.94:.61),sandbelt?3:0,x,v,leaves,light*(sandbelt?.93:1.12),-phase)
+   }
+  }
+ }
+ // Prefer mapped tree positions in the playing corridor. Pebble Beach 18
+ // is the exception to the normal rule of keeping the fairway clear.
+ const mapped=[]
+ if(style&&!open)for(const [x,v] of trees){
+  if(v< -10||v>pin+34||x< -offset+3||x>coastAt(v)-3||isSea(x,v))continue
+  const lie=surface(x,v),lone=cypress&&hole===17&&lie==='Fairway'
+  if(!lone&&(lie!=='Rough'||abs(x-axis(v))<11))continue
+  if(mapped.some(([u,z])=>(x-u)**2+(v-z)**2<16))continue
+  mapped.push([x,v])
+  crownTree(x,v,lone?14:10+9*r(),true)
+ }
  function tree(x,v,h,near){
   if(x>coastAt(v)-2.6||x< -offset+3||v>pin+36||v< -14||surface(x,v)!=='Rough')return
-  if(inland&&(hole===8||hole===17)&&v>pin+11&&x>0&&x<38)return
+  if(style&&(isSea(x,v)||mapped.some(([u,z])=>(x-u)**2+(v-z)**2<36)))return
+  if(!style&&inland&&(hole===8||hole===17)&&v>pin+11&&x>0&&x<38)return
   if(v>pin-5 && abs(x)<(inland?8:26))return
   if(v<=pin && abs(x-axis(v))<19)return
+  if(augusta||sandbelt||cypress||coastalPine)return crownTree(x,v,h,near)
   const pine=r()<needle,k=(pine?0:3)+Math.floor(3*r())
   const w=h*(pine?.39+r()*.23:.68+r()*.34),y=meshFloor(x,v)
   const phase=r()*6.28,flip=r()<.5?-1:1
@@ -307,31 +380,85 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  }
  // Cluster roots in irregular stands with clearings for tee, fairway, water
  // and buildings. Extra depth toward the back keeps doglegs from looking flat.
- for(const side of [-1,1]){
+ const cliffs=cypress&&hole>=5&&hole<=9
+ if(!open&&!cliffs)for(const side of [-1,1]){
   if(!inland&&side===1&&hole===1)continue
   for(let v=-10;v<pin+33;v+=3.6+r()*3.8){
    if(!inland&&side===1&&(v>pin-95||v>111&&v<220||sin(v*.065)+cos(v*.048)<.21))continue
    const mid=axis(v),edge=24+sin(v*.037+season+side)*4+sin(v*.092)*2
    const dense=.5+.5*cos(v*.066+season*1.27+side)
+   if((cypress&&r()>.16+.24*dense)||(sandbelt&&r()>.42+.30*dense))continue
    if(r()<.48+dense*.5)tree(mid+side*(edge+r()*7),v,7+11*r(),true)
-   for(let j=1;j<=2;j++){
+   for(let j=1;j<=(cypress||sandbelt?1:2);j++){
     tree(mid+side*(edge+11*j+r()*11),v+6*r(),10+12*r(),false)
    }
   }
  }
- if(inland)for(let j=0;j<16;j++) tree(-29+58*r(),pin+21+14*r(),8+r()*8,j%4===0)
+ if(inland&&!open&&!cypress)for(let j=0;j<16;j++) tree(-29+58*r(),pin+21+14*r(),8+r()*8,j%4===0)
  // A staggered belt beyond the back of inland greens catches the low
  // afternoon light. Keep its roots below the playing surface.
- if(inland){
+ if(inland&&!open&&!cypress&&!coastalPine){
   let seed=3526+season*89+hole*48
   const drift=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let row=0;row<3;row++)for(let j=-17;j<=17;j++){
    const x=j*6+drift()*6,v=pin+58+row*19+drift()*15
-   const pine=drift()<needle,kind=(pine?0:3)+Math.floor(3*drift())
+   if(style&&isSea(x,v))continue
+   const pine=drift()<(augusta?.8:sandbelt?0:needle),kind=(pine?0:3)+Math.floor(3*drift())
    const h=9+drift()*6+row*2+3*cos(x*.079+season+hole*.3)
    const w=h*(pine?.41:.78)*(.83+drift()*.4)
-   const tint=drift()<fall*.44?0xf3b080:pine?0x94bbb4:0xcfe8cb
+   const tint=sandbelt?0xa4c5ca:!style&&drift()<fall*.44?0xf3b080:pine?0x94bbb4:0xcfe8cb
    layer(0,x,h*.47-3.95,v,drift()<.5?-w:w,h,kind,x,v,tint,.58+drift()*.5,drift()*6)
+  }
+ }
+ // Ground cover hugs the mesh. A shared foliage tile carries dark glossy
+ // leaves beneath the smaller, independently lit blossom sprays.
+ const gorse=[0x59662d,0x6e732c,0x617035,0x666836]
+ const scrub=[0x727f4f,0x7d8b66,0x576d52,0x808756]
+ const azalea=[0xff4f86,0xf399c5,0xfa7381,0xfcede1,0xd82d69]
+ const golds=[0xf3bf39,0xe4af21,0xf6d364]
+ function shrub(x,v,size,petals){
+  if(v>pin+36||abs(x-axis(v))<12&&v<pin+16||surface(x,v)!=='Rough'||isSea(x,v))return
+  const y=meshFloor(x,v),wide=size*(1.46+1.16*r()),phase=(r()-.5)*6
+  const hue=augusta?0x416633:flowering?pick(gorse):pick(scrub)
+  const base=y+size*.28
+  const shade=shadows.createRadialGradient(x,v,0,x,v,.56*wide)
+  shade.addColorStop(0,'#142616a1');shade.addColorStop(1,'#1a311b00')
+  shadows.fillStyle=shade;shadows.fillRect(x-wide,v-wide,wide*2,wide*2)
+  layer(1,x,base,v,wide,size*1.32,0,x,v,hue,.81+.41*r(),phase)
+  layer(1,x-.23*wide,base+.18*size,v+.29*size,wide*.62,size*1.17,0,x,v,hue,1.24,-phase)
+  if(!petals)return
+  for(let j=0;j<(augusta?3:2);j++){
+   const u=x+wide*(j*.22-.23),z=v-size*(.17+r()*.28)
+   const f=augusta?.68:.53
+   layer(1,u,base+size*(.28+r()*.24),z,wide*f,size*f,3,x,v,petals,1.2+r()*.55,phase-j)
+  }
+ }
+ if(augusta){
+  // Deep banks of flowering shrubs at Amen Corner, with smaller patches
+  // amongst the pine trunks elsewhere. The green and flags stay clear.
+  const corner=hole>=10&&hole<=12
+  for(let i=0;i<(corner?38:15);i++){
+   const a=(r()-.5)*3.98,rad=20+14*r(),petals=pick(azalea)
+   for(let j=0;j<7;j++){
+    shrub(rad*sin(a)+j-3,pin+rad*cos(a)+r()*4-2,.91+1.51*r(),r()<.81?petals:0)
+   }
+  }
+  for(const side of [-1,1])for(let v=12;v<pin-25;v+=13+49*r()){
+   const x=axis(v)+side*(22+r()*9),petals=pick(azalea)
+   for(let j=0;j<8;j++)shrub(x+r()*5-2,v+1.31*j,.63+1.12*r(),r()<.52?petals:0)
+  }
+ }else if(open||sandbelt||cypress||coastalPine){
+  const thin=style==='cape'||cliffs
+  for(const side of [-1,1]){
+   for(let v=-5;v<pin+30;v+=8+r()*21){
+    const x=axis(v)+side*(21+26*r())
+    const mass=(thin?.65:1)*(.73+.9*r())
+    const flowers=flowering&&r()<.72?pick(golds):0
+    for(let i=0;i<(thin?5:10);i++){
+     const t=r()-.5
+     shrub(x+7*t+6*r(),v+14*t,mass*(.54+.79*r()),r()<.63?flowers:0)
+    }
+   }
   }
  }
  // Fescue follows the mowing boundary in broken drifts. Favor warm seed heads
@@ -343,12 +470,12 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    const mid=axis(v)
    let outer=mid+side*(19+6*r()+2*cos(.081*v))
    if(!inland&&side===1)outer=coastAt(v)-1-r()*3
-   const gold=!inland||r()<.14
-   if(r()<(inland?.28:.09))continue
-   const scale=.44+.61*r()
-   for(let i=0;i<13;i++){
-    const u=outer+(r()-.5)*3.5,z=v+r()*6
-    if(abs(u-axis(z))<16||u>=coastAt(z)-.55||surface(u,z)!=='Rough')continue
+   const gold=!inland||r()<(open?.92:sandbelt?.66:.14)
+   if(r()<(open?.06:augusta?.73:inland?.28:.09))continue
+   const scale=(.44+.61*r())*(open?1.35:1)
+   for(let i=0;i<(open?20:13);i++){
+    const u=outer+(r()-.5)*(open?10:3.5),z=v+r()*6
+    if(abs(u-axis(z))<16||u>=coastAt(z)-.55||surface(u,z)!=='Rough'||style&&isSea(u,z))continue
     const size=scale*(.46+.72*r())
     layer(2,u,meshFloor(u,z)+size*.41,z,size*(1.34+1.34*r()),size,2,u,z,pick(gold?tawny:meadow),.78+r()*.53,(r()-.5)*6)
    }

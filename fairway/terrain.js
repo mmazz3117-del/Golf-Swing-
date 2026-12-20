@@ -1,0 +1,67 @@
+// Hole grids are north/east DEM samples reprojected along each tee line.
+// Relative decimetres keep the game files small. The HUD uses source feet,
+// while the view softens vertical extremes for a readable mobile camera.
+export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
+ const {pin,terrain:{x,y,w,step,samples}}=layout
+ const {hypot,min,max,floor,sin,cos,tanh}=Math
+ const lerp=(a,b,t)=>a+(b-a)*t
+ const smooth=t=>t<0?0:t>=1?1:t*t*(3-2*t)
+ const rows=samples.length/w
+ function relative(u,v){
+  const i=max(0,min((u-x)/step,w-1.00001)),j=max(0,min((v-y)/step,rows-1.00001))
+  const col=floor(i),row=floor(j),k=row*w+col,f=i-col
+  return lerp(lerp(samples[k],samples[k+1],f),lerp(samples[k+w],samples[k+w+1],f),j-row)*.1
+ }
+ // One additional coastline mask extends out to the skyline for the
+ // aerial camera, distant ridges, sea shader, and placement of trees.
+ const route=overview.hole[hole]
+ const [e,n]=route[0],dx=route.at(-1)[0]-e,dy=route.at(-1)[1]-n
+ const scale=pin/(dx*dx+dy*dy)
+ const shore=(overview.sea||[]).map(ring=>ring.map(([a,b])=>[scale*((a-e)*dy-(b-n)*dx),scale*((a-e)*dx+(b-n)*dy)]))
+ let mask,atlas
+ if(shore.length){
+  atlas=document.createElement('canvas')
+  atlas.width=atlas.height=1024
+  const ctx=atlas.getContext('2d')
+  ctx.fillStyle='#000';ctx.fillRect(0,0,1024,1024)
+  ctx.fillStyle='#fff'
+  for(const ring of shore){
+   ctx.beginPath()
+   for(const [u,v] of ring)ctx.lineTo(512+u*.5,512+(v-pin*.5)*.5)
+   ctx.closePath();ctx.fill()
+  }
+  mask=ctx.getImageData(0,0,1024,1024).data
+ }
+ function isSea(u,v){
+  if(!mask)return false
+  const i=floor(512+u*.5),j=floor(512+(v-pin*.5)*.5)
+  return i>=0&&i<1024&&j>=0&&j<1024&&mask[4*(i+1024*j)]>125
+ }
+ const steep=style==='cape'||style==='kawana'
+ const relief=m=>7.2+6.9*tanh(m*(steep?.049:style==='links'?.039:.066))
+ const start=relief(relative(0,0))+.56
+ function height(u,v){
+  const zone=atMap(u,v),r=hypot(u,v-pin)
+  const water=zone===3 && mask && isSea(u,v)
+  if(water)return -4.6
+  const d=hypot(u,v)
+  const underlying=relative(u,v)
+  let land=relief(underlying)
+  if(zone===0){
+   const bump=sin(.127*u+.06*v)+.6*cos(.25*u-.18*v)
+   land+=bump*(style==='links'?.43:.11)*smooth((r-15)/11)
+  }
+  // Level beds around pins, preserving the measured grade where available.
+  // Fairways and rough blend back into the terrain outside the collar.
+  const plane=7.2+grade[0]*u+grade[1]*(v-pin)
+  land=lerp(plane,land,smooth((r-10)/19))
+  land=lerp(start,land,smooth((d-4)/23))
+  if(banks&&d>5){
+   const dist=banks(u,v)
+   land-=.73*(1-smooth(dist/4))*smooth((r-4)/8)*smooth((d-5)/4)
+  }
+  if(zone===2)land-=style==='links'?.56:.33
+  return land
+ }
+ return {height,atlas,isSea}
+}
