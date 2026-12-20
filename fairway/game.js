@@ -5,7 +5,7 @@ import {equipLook,showLookFrame} from './looks.js?v=9'
 import {playRival} from './rival.js?v=9'
 import {createWoods} from './woods.js?v=9.5'
 import {createHorizon} from './horizon.js?v=8'
-import {createGolfAudio} from './audio.js?v=9.5'
+import {createGolfAudio} from './audio.js?v=9.5.1'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=9.5'
 import {landmarks} from './landmarks.js?v=9.5'
@@ -166,7 +166,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.5')
+ u.searchParams.set('v','9.5.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -411,16 +411,8 @@ for(let layer=0;layer<3;layer++){
 for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
 }
-// Three grass heights. The striped run-up is the short cut of rough, not
-// an alteration to the lie map. Keep all mapped bunkers, greens and lakes.
+// Keep the tee approach sunlit, but only mow stripes inside the fairway.
 const tone=({andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]
-let firstCut=5
-if(inland){
- for(firstCut=5;firstCut<pin-12;firstCut++){
-  const mid=axis(firstCut)
-  if(atMap(mid,firstCut)===4||atMap(mid-3,firstCut)===4||atMap(mid+3,firstCut)===4)break
- }
-}
 const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),(g,W,H)=>{
  const im=g.createImageData(W,H)
  const strip=(n)=>clamp(Math.sin(n*PI)*2.95,-1,1)
@@ -428,7 +420,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
  for(let j=0;j<H;j++){
   const v=(j+.5)/H*depth-26,mid=axis(v),width=widthAt(v),sides=coastAt(v)
   const nearby=bunkers.filter(b=>abs(v-b[1])<b[3]+2)
-  const throat=3.35+min(11,max(0,v)*.17)+.77*sin(v*.105+hole*.7)
+  const approach=inland?ease(sat((v+4)/13))*(1-ease(sat((v-55)/136))):0
   const lengthwise=sin(v*.056+season)*2
   for(let k=0;k<W;k++){
    const u=(k+.5)/W*span-offset,zone=atMap(u,v),side=abs(u-mid)
@@ -437,7 +429,6 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    const green=inland?zone===1:distGreen<1
    const sand=!inland&&nearby.find(b=>((u-b[0])/b[2])**2+((v-b[1])/b[3])**2<1)
    const fair=inland?zone===4:side<width&&v<pin-2
-   const runup=!fair&&(!world||firstCut<80)&&v>0&&v<firstCut+15&&side<throat
    const wave=sin(v*.25+u*.19)*2.7+sin(v*.16-u*.51)*1.5
    let noise=(rand()-.5)*8+wave,r,gc,b
    if(zone===3){r=30;gc=107;b=163;noise=0}
@@ -449,27 +440,21 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     r=118;gc=171;b=83;noise=noise*.51+3.5*strip((u+v*.26)/1.96)+1.65*strip((v-u*.26)/2.12)
    }else if(tee){
     r=102;gc=151;b=60;noise+=strip((u-.32*v)/1.18)*4+strip((v+.26*u)/2.18)*1.9
-   }else if(fair||runup||!inland&&distGreen<1.13){
+   }else if(fair||!inland&&distGreen<1.13){
     // Warm and cool grain alternate on successive passes of the mower.
     const across=u-.39*mid+lengthwise*.44+.18*sin(u*.4+v*.13)
     const stripe=(season+hole)%3
     const cut=stripe===1?strip((across+.045*v)/3.36):stripe===2?strip((v*.48+across)/5.1):
      strip((across+.14*v)/4.65)*.83+strip((across-v*.83)/6.3)*.17
-    const light=runup?.87:1
-    const blade=light*cut
-    r=(runup?96:107)+blade*8;gc=(runup?146:159)+blade*8;b=(runup?53:63)+blade*4
-    if(runup){
-     const rim=ease(sat((side-throat+1.45)/1.45))
-     const edge=ease(sat((v-firstCut+4+3.5*sin(u*.42))/17))
-     noise-=rim*9+edge*15
-    }
+    r=107+cut*8;gc=159+cut*8;b=63+cut*4
     if(!inland&&distGreen<1.13){r=85;gc=159;b=50;noise*=.5}
    }else{
     // The outer rough is a deeper green. Keep the central sightline sunlit.
-    let bank=ease(sat((side-12)/18))
-    r=80-15*bank;gc=123-17*bank;b=49-3*bank
+    const bank=ease(sat((side-12)/18))
+    const light=approach*(1-ease(sat((side-4+wave*.35)/19)))
+    r=80-15*bank+12*light;gc=123-17*bank+17*light;b=49-3*bank+5*light
     noise+=4.1*sin(u*.48+sin(v*.31)*2)+2.75*sin(v*.89+u*.12)
-    if(!inland&&side<width+1.8&&v<pin||inland&&v>0&&side<throat+1.4&&v<firstCut+6)noise-=6
+    if(!inland&&side<width+1.8&&v<pin)noise-=6
    }
    // Soften the fringe between the very short tee cut and the first
    // mowing pass. The visible edge follows the hill rather than a hard seam.
@@ -486,7 +471,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     }
    }
    if(zone!==2&&zone!==3){
-    if(world&&!green&&!fair&&!tee&&!runup){
+    if(world&&!green&&!fair&&!tee){
      const dry=slug==='andrews'||slug==='cape'?1:slug==='melbourne'?.67:0
      const patch=clamp(.41+.28*sin(v*.15+sin(u*.2))+.19*cos(u*.29)+noise*.017,0,1)
      r+=dry*patch*62;gc+=dry*patch*19;b+=dry*patch*13
@@ -495,6 +480,29 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     noise+=2.3*sin((u*.062+v*.046)+season)
    }
    im.data[i++]=r+noise;im.data[i++]=gc+noise;im.data[i++]=b+noise;im.data[i++]=255
+  }
+ }
+ // A quarter-yard transition on either side of the actual fairway edge
+ // softens raster steps in flight. Leave hazard, tee and green pixels alone.
+ if(inland){
+  const pixels=im.data
+  for(let k=W+1;k<ground.length-W-1;k++){
+   const zone=ground[k]
+   if(zone!==4&&zone!==0)continue
+   const other=4-zone
+   if(ground[k-1]!==other&&ground[k+1]!==other&&ground[k-W]!==other&&ground[k+W]!==other)continue
+   const col=k%W
+   if(!col||col===W-1||k<35*W&&abs(col-4*offset)<25)continue
+   const p=k*4
+   for(let c=p;c<p+3;c++){
+    const val=pixels[c]
+    let diff=0
+    if(ground[k-1]===other)diff+=pixels[c-4]-val
+    if(ground[k+1]===other)diff+=pixels[c+4]-val
+    if(ground[k-W]===other)diff+=pixels[c-4*W]-val
+    if(ground[k+W]===other)diff+=pixels[c+4*W]-val
+    pixels[c]=val+diff*.16
+   }
   }
  }
  // Feather the collar of each green at high magnification. Smooth the
@@ -1968,7 +1976,20 @@ function update(){
  if(drag||planPointer){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
  else address()
 }
-const audio=createGolfAudio({coast:!inland||!!layout.sea,windMph})
+let waitingShot=null,offeredSound=false
+function playWaitingShot(){
+ const begin=waitingShot
+ if(!begin)return
+ waitingShot=null
+ $('watchShot').hidden=true
+ begin()
+}
+const audio=createGolfAudio({coast:!inland||!!layout.sea,windMph,onReady:playWaitingShot})
+$('watchShot').onclick=()=>{
+ audio.unlock()
+ // Never trap the player if sound is unavailable on this device.
+ playWaitingShot()
+}
 // The crowd and recorded applause respond to the same event on each
 // player's turn. During a swing the normal renderer owns the frame.
 function hushGallery(){
@@ -2161,8 +2182,21 @@ function watchRival(){
  const addressMs=1250,backMs=putt?485:780,downMs=putt?160:285
  const impact=addressMs+backMs+downMs,ms=shot.ms*action.t
  const duration=impact+ms+1550
- let sound=false,finished=false,downswing=false,bounced=false
- animate(duration,t=>{
+ let sound=false,finished=false,downswing=false,bounced=false,rolled=false
+ // A new document loads between holes. If the computer has honors,
+ // the phone may require a tap before its first stroke can be heard.
+ if(!offeredSound&&audio.waiting===true){
+  audio.unlock()
+  if(audio.waiting){
+   offeredSound=true
+   waitingShot=begin
+   $('watchShot').hidden=false
+   return
+  }
+ }
+ begin()
+ function begin(){animate(duration,followRival,endRival)}
+ function followRival(t){
   const elapsed=t*duration
   if(elapsed<impact){
    const back=sat((elapsed-addressMs)/backMs)
@@ -2197,6 +2231,12 @@ function watchRival(){
     audio.bounce({lie:surface(shot.cx,shot.cz),power})
     bounced=true
    }
+   if(!rolled&&!action.penalty&&distanceTravelled>=.875){
+    const ground=surface(a,b)
+    if(ground!=='Sand')audio.bounce({lie:ground,power,second:true})
+    audio.roll({lie:ground,ms:ms*(1-progress),power})
+    rolled=true
+   }
   }
   place(a,b,lift)
   if(progress>=1){
@@ -2208,10 +2248,12 @@ function watchRival(){
    $('phase').textContent=other.name+' · '+(action.holed?'In the cup':action.landing)
    $('travel').textContent=action.holed?'In for '+rival.score:action.penalty?'Penalty · +1':distanceLabel(action.remaining)+' to pin'
   }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
- },endRival)
+ }
 }
 function endRival(){
  if(!rivalTurn)return
+ waitingShot=null
+ $('watchShot').hidden=true
  cancelAnimationFrame(frame)
  const action=computerShot
  const [u,v]=action.penalty?[action.x,action.z]:action.end
@@ -2453,7 +2495,7 @@ $('replay').onclick=()=>{
  },closeReplay)
 }
 $('view').onclick=()=>{
- if(rivalTurn){hushGallery();endRival();return}
+ if(rivalTurn){hushGallery();audio.stopRoll();endRival();return}
  if(replaying){closeReplay();return}
  if(timing||won||drag||planPointer)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
@@ -2719,7 +2761,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.5');location.replace(home.href)
+ home.searchParams.set('v','9.5.1');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)

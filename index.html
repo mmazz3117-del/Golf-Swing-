@@ -201,6 +201,8 @@ main{background:linear-gradient(to bottom,#042238aa,#07273849 14%,transparent 24
 #flightReadout{display:none;bottom:max(6%,calc(env(safe-area-inset-bottom) + 22px));padding:9px 22px 11px;min-width:128px;text-shadow:0 2px 12px #001b1c}
 #phase{font-size:11px;color:#ffebaf;text-transform:uppercase;letter-spacing:1.8px}
 #travel{display:block;font:italic bold 34px Georgia,serif}
+#watchShot{margin:10px auto 2px;min-height:44px;padding-inline:20px;gap:8px;background:#ffdf93;color:#0b3735;font-size:14px}
+#watchShot svg{width:15px;height:15px;fill:currentColor;stroke:none}
 .striking #flightReadout{display:block}
 .striking footer,.striking #tools,.striking header button{opacity:0;visibility:hidden}
 #tools,header button,footer{transition:opacity .18s ease-out}
@@ -333,7 +335,9 @@ html:not([data-playing]) #welcome{background:
 <button id="matchStrip" title="View match scorecard" aria-live="polite" hidden></button>
 </header>
 <div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
-<div id="flightReadout"><span id="phase"></span><b id="travel"></b></div>
+<div id="flightReadout"><span id="phase"></span><b id="travel"></b>
+ <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
+</div>
 <div id="passTurn" hidden>
  <div class="turnCard">
   <div role="status" aria-atomic="true">
@@ -385,7 +389,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.5</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.5.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -466,8 +470,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V9.5</div>
+  <div class="welcome-version">V9.5.1</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=9.5"></script></body></html>
+<script type="module" src="./launch.js?v=9.5.1"></script></body></html>

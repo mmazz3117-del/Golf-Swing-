@@ -33,10 +33,13 @@ function rustle(out, start, duration, low, high, level, attack = .012) {
   }
 }
 
-export function createGolfAudio({coast = false, windMph = 4} = {}) {
+export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
+  let away = false, recovery
   try { enabled = localStorage.getItem(key) !== 'off' } catch {}
+  const wanted = () => enabled && !away && !document.hidden
+  const running = () => wanted() && ac?.state === 'running'
   const voices = new Set()
 
   // A single local MP3 contains four isolated recordings separated by
@@ -76,7 +79,7 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
   // Each reaction uses a different passage. Let the ball hit the liner
   // before the crowd swells, and let distinct individual claps trail off.
   function applaud({level, duration, delay}) {
-    if (!audienceOn || !enabled || !active || document.hidden || !ac || !recording) return
+    if (!audienceOn || !active || !running() || !recording) return
     hush()
     const excerpt = (at, length, gain, span, wait, attack) => {
       const speed = .975+.05*random()
@@ -131,7 +134,7 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
   }
 
   function render(seconds, volume, make, pan, delay) {
-    if (!active || !enabled || document.hidden || !ac) return
+    if (!active || !running()) return
     const buffer = ac.createBuffer(1, index(seconds), rate)
     const data = buffer.getChannelData(0)
     make(data)
@@ -144,7 +147,7 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
   }
 
   function birdCall() {
-    if (!active || document.hidden) return
+    if (!active || !running()) return
     const base = 1740 + random() * 860, count = 2 + Math.floor(random() * 3)
     render(1.15, .012 + random() * .012, out => {
       for (let k = 0; k < count; k++) {
@@ -162,15 +165,15 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
   }
 
   function air() {
-    if (!active || document.hidden) return
+    if (!active || !running()) return
     if (!breeze) {
       // Reuse one quiet, smoothly looped stereo bed. Surf only on the coast.
-      const sr = 12000, n = sr * 11
+      const sr = 12000, n = sr * 11, overlap = 600
       breeze = ac.createBuffer(2, n, sr)
       for (let channel = 0; channel < 2; ++channel) {
         const data = breeze.getChannelData(channel)
         let lo = 0, mid = 0, hi = 0, gust = 0, surf = 0
-        for (let i = 0; i < n; i++) {
+        for (let i = 0; i < n + overlap; i++) {
           if (i % 128 === 0) {
             const p = tau * i/n
             gust = .65 + .19*Math.sin(3*p + channel*.5) + .15*Math.sin(7*p)
@@ -180,36 +183,73 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
           lo += .046 * (s-lo)
           mid += .26 * (s-mid)
           hi += .67 * (s-hi)
-          data[i] = ((mid-lo)*gust + (hi-lo)*surf) * Math.min(1,i/600,(n-i-1)/600)
+          const sample = (mid-lo)*gust + (hi-lo)*surf
+          if (i < n) data[i] = sample
+          else {
+            // Continue the filter across the loop point and crossfade the
+            // extra tail into the head, keeping the wind audible throughout.
+            const t = (i-n) * Math.PI / (2*(overlap-1))
+            data[i-n] = sample*Math.cos(t) + data[i-n]*Math.sin(t)
+          }
         }
       }
     }
     play(breeze, .032 + .019 * limit(windMph/9), true)
   }
 
-  function unlock() {
-    if (!enabled || !Audio || document.hidden) return
-    try {
-      if (!ac) ac = new Audio()
-      if (ac.state !== 'running') ac.resume().catch(() => {})
-      if (active) return
-      active = true
-      loadAudience()
-      // Prime inside the initiating gesture for mobile Safari.
-      play(ac.createBuffer(1, 1, ac.sampleRate), 0)
-      breezeTimer = setTimeout(air, 430)
-      birds = setTimeout(birdCall, 3200 + random()*5000)
-    } catch { active = false }
-  }
-  function stop() {
+  // The speaker is a saved preference. A phone call, a locked screen or
+  // a browser gesture requirement can suspend playback independently.
+  function silence() {
     active = false
+    clearTimeout(recovery)
     clearTimeout(breezeTimer)
     clearTimeout(birds)
-    for (const source of voices) source.stop()
+    for (const source of voices) {
+      try { source.stop() } catch {} // Context may have closed.
+    }
     voices.clear()
     crowdVoices.clear()
     rollSource = null
-    if (ac?.state === 'running') ac.suspend().catch(() => {})
+  }
+  function activate() {
+    if (active || !running()) return
+    clearTimeout(recovery)
+    active = true
+    loadAudience()
+    breezeTimer = setTimeout(air, 180)
+    birds = setTimeout(birdCall, 3200 + random()*5000)
+    onReady?.()
+  }
+  function changed() {
+    if (running()) return activate()
+    if (!active) return
+    // Drop old transients instead of playing several impacts on resume.
+    silence()
+    if (wanted()) recovery = setTimeout(unlock, 180)
+  }
+  function unlock() {
+    if (!Audio || !wanted()) return
+    try {
+      if (!ac || ac.state === 'closed') {
+        if (ac) { ac.onstatechange = null; silence() }
+        ac = new Audio()
+        ac.onstatechange = changed
+      }
+      if (running()) return activate()
+      if (active) silence()
+      // A pending resume outside a gesture must not block a fresh request
+      // from touchend. Only start timers when playback is actually running.
+      ac.resume().then(activate, () => {})
+      if (running()) activate()
+    } catch {} // A later gesture may be allowed to initialize audio.
+  }
+  function stop() {
+    const pausedByPage = !wanted()
+    silence()
+    // A rapid hide/show can finish suspending after the page is visible.
+    if (ac?.state === 'running') ac.suspend().then(() => {
+      if (pausedByPage) retry()
+    }, () => {})
   }
   function tap() {
     render(.045,.24,out => {
@@ -224,13 +264,24 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
     return enabled
   }
 
-  // iOS may accept the release of the first touch but not its pointerdown.
-  function retry() { if (ac && (!active || ac.state !== 'running')) unlock() }
+  function retry() { if (ac && (!active || !running())) unlock() }
+  function gesture(event) {
+    if (!wanted() || (active && running()) || event.target?.closest?.('button')?.id === 'sound') return
+    // A first pointerdown may have been too early to even create a context.
+    unlock()
+    if (event.type === 'touchend' && ac?.state === 'suspended') {
+      // Prime Safari on release. Never enqueue actual effects while blocked.
+      try { play(ac.createBuffer(1, 1, ac.sampleRate), 0) } catch {}
+    }
+  }
   if (typeof document !== 'undefined') {
-    document.addEventListener('pointerup',retry,{passive:true,capture:true})
+    for (const event of ['pointerup','touchend','click','keydown']) {
+      document.addEventListener(event,gesture,{passive:true,capture:true})
+    }
     document.addEventListener('visibilitychange',() => document.hidden ? stop() : retry())
-    globalThis.addEventListener?.('pagehide',stop)
-    globalThis.addEventListener?.('pageshow',retry)
+    globalThis.addEventListener?.('pagehide',() => { away = true; stop() })
+    globalThis.addEventListener?.('pageshow',() => { away = false; retry() })
+    globalThis.addEventListener?.('focus',retry)
   }
 
   function swing({club, putt, power = 1, delay = .22} = {}) {
@@ -384,5 +435,6 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
       }
     })
   }
-  return {unlock, get enabled(){return enabled}, toggle, swing, impact, bounce, roll, cup, water, tap, stop, setGallery, applaud, hush}
+  return {unlock, get enabled(){return enabled}, get waiting(){return enabled && !!Audio && !running()},
+    toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
 }
