@@ -6,7 +6,7 @@ import {playRival} from './rival.js?v=9'
 import {createWoods} from './woods.js?v=9.5.2'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=8'
-import {createGolfAudio} from './audio.js?v=9.5.1'
+import {createGolfAudio} from './audio.js?v=9.6'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=9.5'
 import {landmarks} from './landmarks.js?v=9.5'
@@ -170,7 +170,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.5.3')
+ u.searchParams.set('v','9.6')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -262,6 +262,9 @@ function showResult(){
   if(!best||sum<best)localStorage.setItem(key+'.best',sum)
  }catch{}
 }
+// World units are yards. Use physical dimensions for every close view,
+// regardless of which club was selected when the shot began.
+const ballRadius=1.68/72, cupRadius=4.25/72
 const V=T.Vector3, scene=new T.Scene(), cam=new T.PerspectiveCamera(47,1,.018,1100)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 let fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(innerWidth*innerHeight)))
@@ -392,6 +395,17 @@ for(let layer=0;layer<3;layer++){
   const u=r*sin(a),v=pin*.5+r*cos(a)
   pts.push(u,-23,-v,u,top,-v)
   if(i){const j=i*2;indices.push(j-2,j-1,j,j,j-1,j+1)}
+ }
+ // Ease the skyline into open water rather than ending it in a vertical wall.
+ if(world){
+  const falloff=new Uint8Array(3072).fill(52)
+  for(let i=0;i<3072;i++)if(pts[6*i+4]===-6){
+   for(let k=-51;k<=51;k++){
+    const j=(i+k+3072)%3072
+    falloff[j]=min(falloff[j],abs(k))
+   }
+  }
+  for(let i=0;i<=3072;i++)pts[i*6+4]=mix(-6,pts[i*6+4],ease(falloff[i%3072]/52))
  }
  const geo=new T.BufferGeometry()
  geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
@@ -715,7 +729,7 @@ const tufts=(()=>{
    const b=(depth-27-k)*(span+1)+i+offset,fx=u-i,fz=v-k
    const base=(1-max(fx,fz))*pos.getY(b+span+1)+min(fx,fz)*pos.getY(b+1)
              +(fx>fz?(fx-fz)*pos.getY(b+span+2):(fz-fx)*pos.getY(b))
-   const scale=(rough?.059:.012)*(.68+.79*random())
+   const scale=(rough?.038:.009)*(.68+.79*random())
    for(let leaf=0;leaf<3;leaf++){
     const t=random(),dx=(leaf-1.1)*scale*.4,dz=(random()-.5)*scale*.51
     const reach=scale*(.59+.51*random()),w=rough?.004:.0023
@@ -1298,7 +1312,7 @@ const faces=await galleryArt
 // A parallax cutaway under the green. For each point in the opening,
 // intersect the viewing ray with a cylinder to locate the exposed wall.
 // The terrain and collision radius are unchanged.
-const lip=new T.CircleGeometry(.068,56).rotateX(-PI/2)
+const lip=new T.CircleGeometry(cupRadius+.002,64).rotateX(-PI/2)
 const lipVerts=lip.attributes.position,pinY=meshFloor(0,pin)
 for(let i=0;i<lipVerts.count;i++){
  lipVerts.setY(i,meshFloor(lipVerts.getX(i),pin-lipVerts.getZ(i))-pinY)
@@ -1316,29 +1330,30 @@ const cup=mesh(lip,new T.ShaderMaterial({
   float radial=length(atLip),reach=max(.0001,length(eyeRay.xz));
   vec2 axis=eyeRay.xz/reach;
   float b=dot(atLip,axis);
-  float t=max(0.,sqrt(max(0.,b*b+.064*.064-radial*radial))-b);
+  const float radius=${cupRadius};
+  float t=max(0.,sqrt(max(0.,b*b+radius*radius-radial*radial))-b);
   float depth=max(0.,-eyeRay.y*t/reach);
-  vec2 wall=(atLip+t*axis)*15.625;
+  vec2 wall=(atLip+t*axis)/radius;
   float light=.5+.5*dot(wall,vec2(-.923,-.385));
   vec3 soil=vec3(.082,.045,.019)*(.69+.31*light);
   vec3 liner=vec3(.68,.74,.71)*(.41+.57*light);
   vec3 inside=mix(soil,liner,smoothstep(.003,.005,depth));
   inside=mix(inside,vec3(.002,.005,.004),smoothstep(.006,.017,depth));
-  vec3 edge=mix(vec3(.85,.83,.65),vec3(.058,.091,.018),smoothstep(.065,.068,radial));
-  gl_FragColor=vec4(mix(inside,edge,smoothstep(.0635,.0645,radial)),1.);
+  vec3 edge=mix(vec3(.85,.83,.65),vec3(.058,.091,.018),smoothstep(radius,radius+.002,radial));
+  gl_FragColor=vec4(mix(inside,edge,smoothstep(radius-.0005,radius+.0005,radial)),1.);
   #include <colorspace_fragment>
  }`
 }))
 cup.position.set(0,pinY+.0016,-pin)
-const flag=new T.Group();scene.add(flag);flag.position.copy(point(0,pin))
+const flag=new T.Group();scene.add(flag);flag.position.set(0,pinY,-pin)
 const enamel=texture(8,256,(g,W,H)=>{
  g.fillStyle='#fffdf3';g.fillRect(0,0,W,H)
  g.fillStyle='#1e2c33'
  for(const y of [78,150,222])g.fillRect(0,y,W,34)
  g.fillStyle='#dbab4e';g.fillRect(0,62,W,3)
 })
-tube(flag,new T.MeshPhongMaterial({map:enamel,shininess:42}),new V(),new V(0,2.6,0),.019,.014)
-part(flag,sphere,0xf6d795,0,2.65,0,.043,.05,.043)
+tube(flag,new T.MeshPhongMaterial({map:enamel,shininess:42}),new V(),new V(0,2.55,0),.007,.009)
+part(flag,sphere,0xf6d795,0,2.575,0,.025,.028,.025)
 // Rope sleeve, narrow folded hem, and a lighthouse stitched onto the flag.
 const bunting=texture(320,176,(g,W,H)=>{
  g.fillStyle='#ed2819';g.fillRect(0,0,W,H)
@@ -1356,7 +1371,7 @@ const bunting=texture(320,176,(g,W,H)=>{
  g.fillStyle='#4000000c'
  for(let i=1;i<H;i+=3)g.fillRect(0,i,W,1)
 })
-const silk=new T.PlaneGeometry(1.04,.57,20,4)
+const silk=new T.PlaneGeometry(.68,.42,20,4)
 const fp=silk.attributes.position
 fp.setUsage(T.DynamicDrawUsage)
 mesh(silk,new T.MeshLambertMaterial({map:bunting,emissive:0x820b03,side:T.DoubleSide}),flag)
@@ -1373,18 +1388,23 @@ function waveFlag(clock){
  const gust=clock*(3.65+windMph*.26),yaw=PI/2-windDir+.11*sin(clock*1.66)
  const c=cos(yaw),s=sin(yaw),tension=clamp(windMph*.12,.32,.96)
  const light=sun.position,L=light.y-grade[0]*light.x+grade[1]*light.z
- const scale=flag.scale.x
+ // Only distant flags need enlargement. Return to true scale as the camera closes.
+ const scale=clamp(cam.position.distanceTo(flag.position)/92,1,2.15)
+ flag.scale.setScalar(scale)
  function shade(i,X,Y,Z){
   const t=(Y-grade[0]*X+grade[1]*Z)/L,u=(X-light.x*t)*scale,z=(Z-light.z*t)*scale
-  vp.setXYZ(i,u,.006+grade[0]*u-grade[1]*z,z)
+  vp.setXYZ(i,u,.002+meshFloor(u,pin-z)-pinY,z)
  }
- for(let j=0;j<4;j++)shade(j,0,j<2?0:2.62,j%2?.041:-.041)
+ for(let j=0;j<4;j++){
+  const side=(j%2?1:-1)*(j<2?.007:.009)
+  shade(j,-.385*side,j<2?0:2.55,.923*side)
+ }
  for(let j=0;j<=20;j++){
-  const a=j/20,len=1.04*a*(.84+.12*tension)
+  const a=j/20,len=.68*a*(.84+.12*tension)
   for(let k=0;k<5;k++){
    const h=.5-.25*k,ripple=sin(8*a-gust+h*.72)
-   const z=a*(.205*ripple+.049*sin(17*a-1.54*gust-h))
-   const y=2.298+.57*h-a*(.37-.32*tension)+.058*sin(4.3*a)+a*.035*sin(gust*.73-6*a)
+   const z=a*(.124*ripple+.032*sin(17*a-1.54*gust-h))
+   const y=2.325+.42*h-a*(.235-.20*tension)+.038*sin(4.3*a)+a*.023*sin(gust*.73-6*a)
    const x=c*len+s*z,v=c*z-s*len
    fp.setXYZ(k*21+j,x,y,v)
    if(j%2===0&&(k===0||k===4))shade(4+j+k/4,x,y,v)
@@ -1393,7 +1413,13 @@ function waveFlag(clock){
  fp.needsUpdate=vp.needsUpdate=true
  silk.computeVertexNormals()
 }
-const ball=mesh(sphere,new T.MeshBasicMaterial({color:0xffffff})),shadow=mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x152518,transparent:true,opacity:.55}));shadow.rotation.x=-PI/2
+const ball=mesh(sphere,new T.MeshBasicMaterial({color:0xffffff}))
+const shadow=mesh(new T.PlaneGeometry(2,2,4,4).rotateX(-PI/2),new T.MeshBasicMaterial({
+ transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+}))
+shadow.frustumCulled=false
+const shadowPoints=shadow.geometry.attributes.position
+shadowPoints.setUsage(T.DynamicDrawUsage)
 // The original swing photographs are taken from the playing camera.
 // Keep the separate articulated model for the orbiting replay camera only.
 const player={visible:false}
@@ -1416,15 +1442,18 @@ function positionStance(clock){
   const base=meshFloor(u0,v0)
   const elevation=(u,v)=>(meshFloor(u0+scale*(hand*u*co-v*si),v0-scale*(hand*u*si+v*co))-base)/scale
   replayRig.rotation.y=-dir;replayRig.position.set(u0,base,-v0);replayRig.scale.set(scale*hand,scale,scale)
-  replayRig.pose(pose,swing.club,clock,elevation,sun.position,.081/scale,address)
+  replayRig.pose(pose,swing.club,clock,elevation,sun.position,ballRadius/scale,address)
   return
  }
  if(stance.hidden)return
  const cell=pose< -1.34?3:pose<-.44?2:pose<-.09?0:pose<.04?1:pose<.26?4:pose<.67?5:pose<1.44?6:7
  showLookFrame(cell)
  cam.updateMatrixWorld()
- const origin=new V(x,meshFloor(x,z)+.081,-z).applyMatrix4(cam.matrixWorldInverse)
- const radius=.081*h/(-2*origin.z*Math.tan(cam.fov*PI/360))
+ const origin=new V(x,meshFloor(x,z)+ballRadius,-z)
+ const size=displayRadius(origin)
+ origin.y+=size-ballRadius
+ origin.applyMatrix4(cam.matrixWorldInverse)
+ const radius=size*h/(-2*origin.z*Math.tan(cam.fov*PI/360))
  origin.applyMatrix4(cam.projectionMatrix)
  const edge=w*(1+origin.x)*.5-radius
  const scale=min(.33*h/740,.525*w/740,(edge-4)/650)
@@ -1454,7 +1483,8 @@ const contact=texture(128,128,(g,W)=>{
  p.addColorStop(.61,'#0d21176d');p.addColorStop(1,'#0a1e1300')
  g.fillStyle=p;g.fillRect(0,0,W,W)
 })
-shadow.material=new T.MeshBasicMaterial({map:contact,transparent:true,depthWrite:false})
+shadow.material.map=contact
+const equipmentShadow=new T.MeshBasicMaterial({map:contact,transparent:true,depthWrite:false,opacity:.78})
 // Normal-map the dimples in tangent space so their depth stays stable
 // across device pixel ratios. Fit fewer dimples toward the poles.
 const dimples=texture(512,256,(g,W,H)=>{
@@ -1497,7 +1527,7 @@ for(const s of [-1,1]){
  const v=1.1*cos(teeHeading)-s*1.8*sin(teeHeading)
  const m=new T.Group();m.position.set(u,meshFloor(u,v),-v);boxMarkers.add(m)
  part(m,sphere,teeFinish,0,.079,0,.107,.092,.107)
- part(m,new T.PlaneGeometry(.65,.4),shadow.material,-.083,.018,-.031,1,1,1).rotation.x=-PI/2
+ part(m,new T.PlaneGeometry(.53,.35),equipmentShadow,-.083,.018,-.031,1,1,1).rotation.x=-PI/2
 }
 
 // Close green camera. A weighted mallet pivots about the grip. Keep the
@@ -1532,19 +1562,20 @@ shaftFinish.onBeforeCompile=s=>{
   'diffuseColor.a*=taper;\n #include <opaque_fragment>')
 }
 tube(mallet,shaftFinish,new V(-.065,.071,-.014),new V(-.693,1.218,.033),.006,.009)
-part(mallet,new T.PlaneGeometry(.36,.19),shadow.material,-.025,.005,.008,1,1,1).rotation.x=-PI/2
+part(mallet,new T.PlaneGeometry(.36,.19),equipmentShadow,-.025,.005,.008,1,1,1).rotation.x=-PI/2
 function putterView(){
  mallet.visible=putt&&!planning&&(!review||rivalTurn)&&!won&&ball.visible&&distanceTravelled<.13
  if(!mallet.visible)return
  const dir=angle+aim
  const reach=clamp(d*.43,.44,1.3)
  const load=pose<0?-pose*.134:-pose*.068
- const clearance=busy?.061:.148
+ const clearance=busy?ballRadius+.026:.112
  const shift=clearance+reach*load
  const u=x-shift*sin(dir),v=z-shift*cos(dir)
  mallet.position.set(u,meshFloor(u,v)+reach*load*load*.51,-v)
  mallet.rotation.set(-load*.73,-dir,0,'YXZ')
- mallet.scale.setScalar(clamp(d*.3,.87,1.4))
+ // A consistent 4.5-inch face at every putting distance.
+ mallet.scale.setScalar(.81)
  if(!rivalTurn&&golfer.left)mallet.scale.x*=-1
 }
 
@@ -1698,7 +1729,7 @@ function setCamera(){
    eye=max(eye,terrain+(height(mix(x,backX,frac),mix(z,backV,frac))-terrain+.10)/frac)
   }
   cam.position.set(backX,eye,-backV)
-  const pitch=Math.atan2(eye-terrain-(putt?.032:.073),b)-(putt?.150:.149)
+  const pitch=Math.atan2(eye-terrain-ballRadius,b)-(putt?.150:.149)
   cam.lookAt(x,eye-b*Math.tan(pitch),-z)
   return
  }
@@ -1719,19 +1750,43 @@ function setCamera(){
  cam.position.set(u-back*sin(bearing),cy+dist*sin(pitch),-v+back*cos(bearing))
  cam.lookAt(u,cy,-v)
 }
+function displayRadius(p){
+ const distance=cam.position.distanceTo(p)
+ // The aerial map uses a locator. On the course, keep the distant ball
+ // readable, but never carry that minimum screen size into a cup close-up.
+ if(planning)return max(ballRadius,distance*(shots?.0054:.0048))
+ if(replaying)return ballRadius
+ const away=ease(sat((hypot(p.x,p.z+pin)-1.5)/7))
+ const floor=distance*(.00325+.00105*ease(sat((distance-12)/10)))
+ return mix(ballRadius,max(ballRadius,floor),away)
+}
 function place(u,v,Y=0){
  const floor=meshFloor(u,v)
- const size=putt&&!replaying?.029:.081
- ball.position.set(u,floor+size+Y,-v)
- const radius=max(size,cam.position.distanceTo(ball.position)*(planning&&!shots?.0048:.0062))
+ ball.position.set(u,floor+ballRadius+Y,-v)
+ const radius=displayRadius(ball.position)
  ball.scale.setScalar(radius)
- if(ball.rotation)ball.rotation.x=-hypot(u-x,v-z)/size
- const altitude=(size*.77+Y)/sun.position.y
- const sx=u-sun.position.x*altitude,sz=v+sun.position.z*altitude
- shadow.position.set(sx,meshFloor(sx,sz)+.0025,-sz)
- shadow.scale.set(radius*2.25,radius*1.61,1)
- shadow.rotation.z=-.395
- shadow.material.opacity=.89/(1+Y*.22)
+ if(!planning)ball.position.y=floor+radius+Y
+ // The rolling axis is perpendicular to the line of travel.
+ const dx=u-(replaying?.x??x),dz=v-(replaying?.z??z)
+ const distance=hypot(dx,dz)
+ const airborne=replaying?distance:putt||!shot?0:distanceTravelled<.75?distance:shot.carry
+ const rotation=(distance-1.14*airborne)/ballRadius
+ if(distance>0)ball.quaternion.setFromAxisAngle(new V(-dz,0,-dx).normalize(),rotation)
+ else ball.quaternion.identity()
+ // Conform the entire contact patch to the green. A flat decal can slice
+ // straight through a sloped green and leave a hard rectangular cutoff.
+ const light=sun.position,altitude=(radius*.83+Y)/light.y
+ const sx=u-light.x*altitude,sz=v+light.z*altitude,base=meshFloor(sx,sz)
+ shadow.position.set(sx,base+.0007,-sz)
+ const uv=shadow.geometry.attributes.uv
+ const blur=1+min(.72,Y*1.3)
+ for(let i=0;i<uv.count;i++){
+  const a=(uv.getX(i)*2-1)*radius*2.1*blur,b=(1-uv.getY(i)*2)*radius*1.55*blur
+  const X=.923*a-.385*b,Z=.385*a+.923*b
+  shadowPoints.setXYZ(i,X,meshFloor(sx+X,sz-Z)-base,Z)
+ }
+ shadowPoints.needsUpdate=true
+ shadow.material.opacity=(planning?.52:.82)/(1+Y*.48)
 }
 function project(u,v,lift=.052){
  const p=point(u,v,lift).project(cam)
@@ -1782,14 +1837,14 @@ function flightInk(sx,sy,gap){
  if(putt||t<=.001)return
  // A short, tapered streak. Only sample forward-facing points which are
  // continuously receding from the ball. Never project across the near plane.
- if(t<.78){
+ if(t<.75){
   const reach=min(h*.265,w*.40),tail=[]
   let size=0,dx=0,dy=0
   for(let i=1;i<=40;i++){
    const stamp=t-i*min(.0042,.42/max(4,shot.total))
    if(stamp<0)break
    const [u,v,Y]=shot.at(stamp)
-   const [a,b,ok]=project(u,v,Y+.073)
+   const [a,b,ok]=project(u,v,Y+ball.scale.x)
    if(!ok)break
    const len=hypot(a-sx,b-sy)
    if(len+1<size||len>reach*1.45||dx*(a-sx)+dy*(b-sy)<0)break
@@ -2007,7 +2062,6 @@ function ambient(){
 function address(){
  lastPlay=performance.now()
  distanceTravelled=0;player.visible=!putt&&!planning;flag.visible=pennantShadow.visible=!putt&&!planning
- flag.scale.setScalar(clamp(d/85,1,2.15))
  setCamera();place(x,z);swing(-power*1.98);draw()
 }
 function update(){
@@ -2208,6 +2262,55 @@ function finishTurn(X,Z,holed,penalty){
   startTurn()
  })
 }
+// Keep both players on the same contact clock. The forecast owns the wind,
+// horizontal path, carry and stopping point. Only the hops above that path
+// and the matching audio depend on the cut of the grass.
+function touchdown(path,spin,power){
+ const first=surface(path.cx,path.cz)
+ const soft=first==='Rough',dead=first==='Sand'||first==='Out'||first==='Water'
+ const energy=sat(.12+.61*Math.sqrt(path.carry/250)+.27*power)
+ const firm=dead?0:soft?.50:first==='Green'?.83:1
+ const hop=firm*(.082+.030*energy)*(1+.10*spin)
+ const next=.75+hop
+ const [a,b]=path.at(next)
+ const second=surface(a,b)
+ const skip=!dead&&!soft&&['Green','Fairway'].includes(second)&&energy>.18
+ const settled=next+(skip?hop*.36:0)
+ let landed=false,tapped=false,rolling=false
+ function rebound(t,start,end){
+  // Acceleration due to gravity in yards per second squared.
+  const seconds=path.ms/1000
+  return 5.363*(t-start)*(end-t)*seconds*seconds
+ }
+ return (t,u,v,lift)=>{
+  if(t<.75)return lift
+  if(dead&&first!=='Sand')return 0
+  if(!landed){
+   audio.bounce({lie:first,power,energy})
+   landed=true
+   if(!rivalTurn)$('phase').textContent='Carry '+Math.round(path.carry)+' yd'
+   // A dropped frame must not stack two impacts at the same instant.
+   if(t>=next)tapped=true
+  }
+  if(t<next)return rebound(t,.75,next)
+  if(skip&&!tapped){
+   audio.bounce({lie:second,power,second:true,energy:energy*.19*firm})
+   tapped=true
+  }
+  if(t<settled)return rebound(t,next,settled)
+  if(!rolling){
+   const lie=surface(u,v)
+   if(lie!=='Sand'&&lie!=='Water'&&lie!=='Out')audio.roll({lie,ms:path.ms*(1-t),power:energy*(lie==='Rough'?.48:1)})
+   rolling=true
+  }
+  return 0
+ }
+}
+// Let the ball bounce inside the frame. Ease out of the descent just before
+// first contact so the ground stays still on chips and long approaches alike.
+function followPoint(u,v,lift,t){
+ return new V(u,meshFloor(u,v)+lift*ease(sat((.75-t)/.043)),-v)
+}
 function watchRival(){
  if(planning)setPlanning(false)
  busy=rivalTurn=true
@@ -2227,7 +2330,7 @@ function watchRival(){
  $('shot').textContent='Shot '+shots
  $('dist').textContent=measure(d)+' to pin'
  ball.visible=shadow.visible=true;player.visible=flag.visible=pennantShadow.visible=!putt
- distanceTravelled=0;flag.scale.setScalar(clamp(d/85,1,2.15))
+ distanceTravelled=0
  setCamera();place(x,z);swing(0);draw()
  const start=cam.position.clone(),orientation=cam.quaternion.clone()
  // Use the same real-time flight clock as the human player, including
@@ -2235,7 +2338,8 @@ function watchRival(){
  const addressMs=1250,backMs=putt?485:780,downMs=putt?160:285
  const impact=addressMs+backMs+downMs,ms=shot.ms*action.t
  const duration=impact+ms+1550
- let sound=false,finished=false,downswing=false,bounced=false,rolled=false
+ let sound=false,finished=false,downswing=false
+ const contact=putt?null:touchdown(shot,spin,power)
  // A new document loads between holes. If the computer has honors,
  // the phone may require a tap before its first stroke can be heard.
  if(!offeredSound&&audio.waiting===true){
@@ -2270,26 +2374,17 @@ function watchRival(){
   if(finished)return
   const progress=sat((elapsed-impact)/ms)
   distanceTravelled=progress*action.t
-  const [a,b,lift]=shot.at(distanceTravelled)
+  const [a,b,y]=shot.at(distanceTravelled)
+  const lift=putt?0:contact(distanceTravelled,a,b,y)
   player.visible=!putt&&progress<.103
   swing((.7+power*1.59)*ease(sat(progress*7)))
   if(!putt){
    const back=clamp(shot.total*.12,4.5,26)*(1-.58*ease(progress))
-   const look=point(a,b,lift)
+   const look=followPoint(a,b,lift,distanceTravelled)
    const eye=new V(a-back*sin(angle),look.y+back*.6,-b+back*cos(angle))
    eye.y=max(eye.y,height(eye.x,-eye.z)+1.5)
    cam.position.copy(start).lerp(eye,ease(sat((progress-.105)*3.6)))
    cam.lookAt(look.add(new V(0,back*.09,0)));cam.quaternion.slerp(orientation,1-ease(sat(progress*10)))
-   if(!bounced&&!action.penalty&&distanceTravelled>=.75){
-    audio.bounce({lie:surface(shot.cx,shot.cz),power})
-    bounced=true
-   }
-   if(!rolled&&!action.penalty&&distanceTravelled>=.875){
-    const ground=surface(a,b)
-    if(ground!=='Sand')audio.bounce({lie:ground,power,second:true})
-    audio.roll({lie:ground,ms:ms*(1-progress),power})
-    rolled=true
-   }
   }
   place(a,b,lift)
   if(progress>=1){
@@ -2324,7 +2419,7 @@ function hit(){
  const dir=angle+aim+alignment,len=shot.total,begin=cam.position.clone(),q=cam.quaternion.clone()
  const quality=1-sat(abs(alignment)*13),clean=quality>.96,flush=clean&&abs(power-goal)<.005
  const swingData={club:bag[club][1],putt,power,lie,quality}
- const penalty=hazard(shot),firstBounce=surface(shot.cx,shot.cz)
+ const penalty=hazard(shot),contact=putt?null:touchdown(shot,spin,power)
  lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:clamp(4.6/cam.aspect,7.35,10.1)*min(.166,.277*cam.aspect),swing:swingData,path:shot}
  $('replay').hidden=!lastSwing
  const duration=putt?136:Math.round(188+power*90)
@@ -2340,7 +2435,7 @@ function hit(){
   audio.impact(swingData)
   if(putt)audio.roll({lie,putt,ms:shot.ms,power})
   else feedback(flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',swingData.club+' · '+Math.round(power*100)+'%',min(1270,shot.ms*.56))
-  let caught=false,last=0,X=x,Z=z,splashed=false,landed=false,rolled=false
+  let caught=false,last=0,X=x,Z=z,splashed=false
   const drop=()=>{
    caught=true;ball.visible=shadow.visible=false
    audio.cup({under:par-shots,putt})
@@ -2356,7 +2451,8 @@ function hit(){
     const [u,v]=shot.at(i)
     if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*(putt?1:1.6)<1.55){drop();return}
    }
-   const [u,v,Y]=shot.at(t);X=u;Z=v
+   const [u,v,flightY]=shot.at(t);X=u;Z=v
+   let Y=flightY
    const distance=hypot(X-x,Z-z)
    $('travel').textContent=measure(distance)
    if(penalty==='Water'&&(putt||t>=.75)){
@@ -2372,24 +2468,14 @@ function hit(){
    if(!putt){
     const blend=ease(sat((t-.111)*3.6)),b=clamp(len*.118,5.1,32)*(1-.60*ease(t))
     const cx=X-b*sin(dir),cv=Z-b*cos(dir)
-    const look=point(X,Z,Y)
+    if(!splashed)Y=contact(t,X,Z,flightY)
+    const look=followPoint(X,Z,Y,t)
     if(splashed)look.y=world?max(-2.75,height(X,Z)):inland?waterLevel:-4
     const follow=new V(cx,max(height(cx,cv)+1.35,look.y+b*(.54+.20*sin(PI*t))),-cv)
     cam.position.copy(begin).lerp(follow,blend)
     cam.lookAt(look.add(new V(0,b*.117,0)));cam.quaternion.slerp(q,1-ease(sat(t*14)))
     player.visible=t<.105
     if(splashed)return
-    if(!landed&&t>=.75){
-     audio.bounce({lie:firstBounce,power})
-     $('phase').textContent='Carry '+Math.round(shot.carry)+' yd'
-     landed=true
-    }
-    if(!rolled&&t>=.875){
-     const ground=surface(X,Z)
-     if(ground!=='Sand')audio.bounce({lie:ground,power,second:true})
-     audio.roll({lie:ground,ms:shot.ms*(1-t),putt,power})
-     rolled=true
-    }
    }
    if(!splashed)place(X,Z,Y)
   },()=>{
@@ -2814,7 +2900,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.5.3');location.replace(home.href)
+ home.searchParams.set('v','9.6');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)

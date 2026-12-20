@@ -1,12 +1,12 @@
-// Render the golf sounds locally. Real audience recordings are separate
-// from the impact and cup, so switching the gallery off preserves both.
+// The golf and gallery recordings have independent playback. Render the
+// contact effects locally as a fallback if the clips haven't loaded yet.
 const rate = 24000, tau = Math.PI * 2, random = Math.random
 const noise = () => 2 * random() - 1
 const limit = x => Math.min(1, Math.max(0, x))
 const index = s => Math.round(rate * s)
 const key = 'fairway.sound'
 
-// Decaying inharmonic modes for the club head, ball, turf and cup liner.
+// Decaying inharmonic modes for the putter, water and cup liner.
 function ring(out, start, hz, duration, level, bend = 0) {
   let phase = 0
   const a = index(start), n = Math.min(index(duration), out.length - a)
@@ -33,6 +33,23 @@ function rustle(out, start, duration, low, high, level, attack = .012) {
   }
 }
 
+// A short pressure pulse excites a damped band of frequencies. Each
+// collision has a fresh texture, with no sustained note or pitch sweep.
+function contact(out, start, hz, decay, strength, pressure = .002) {
+  const begin = index(start), impulse = index(pressure)
+  const n = Math.min(out.length-begin, impulse+index(decay*6))
+  const damp = Math.exp(-1/(rate*decay)), angle = tau*hz/rate
+  const a = 2*damp*Math.cos(angle), b = damp*damp
+  const gain = strength*Math.sin(angle)
+  let last = 0, older = 0
+  for (let i=0; i<n; ++i) {
+    const push = i===0 ? 1 : i<impulse ? noise()*(1-i/impulse)*.35 : 0
+    const next = a*last - b*older + gain*push
+    out[begin+i] += next
+    older = last; last = next
+  }
+}
+
 export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
@@ -41,6 +58,29 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
   const wanted = () => enabled && !away && !document.hidden
   const running = () => wanted() && ac?.state === 'running'
   const voices = new Set()
+  // The golf sprite contains four strikes, three turf textures and a swish,
+  // each trimmed to its transient on a 400 ms grid. Fetch independently of
+  // the gallery and never wait on the network at the moment of contact.
+  let hits, hitData, decodingHits = false
+  function loadHits() {
+    if (!enabled || !Audio || hits || decodingHits || !globalThis.fetch) return
+    hitData ??= fetch('./art/links.mp3?v=9.6')
+      .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
+    if (!ac?.decodeAudioData) return
+    decodingHits = true
+    hitData.then(data => data && ac.decodeAudioData(data))
+      .then(buffer => { if (buffer?.duration >= 3.17) hits = buffer })
+      .catch(() => {}).finally(() => { decodingHits = false; hitData = null })
+  }
+  loadHits()
+  function sample(slot, volume, speed, pan = 0, delay = 0) {
+    if (!hits || !active || !running()) return false
+    // Some decoders include the encoder's leading 1105 samples at 44.1 kHz.
+    const padding = hits.duration > 3.226 ? .025 : 0
+    const trim = Math.max(0,-delay*speed)
+    play(hits,volume,false,pan,Math.max(0,delay),{slot,offset:.4*slot+padding+trim,speed,trim})
+    return true
+  }
 
   // A single local MP3 contains four isolated recordings separated by
   // silence. Fetch without delaying the course. Decode after a user gesture.
@@ -118,7 +158,10 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
     }
     voices.add(source)
     const when = ac.currentTime + delay
-    if (cue) {
+    if (cue?.slot != null) {
+      source.playbackRate.value = cue.speed
+      source.start(when,cue.offset,.379-cue.trim)
+    } else if (cue) {
       const {offset,span,speed,attack} = cue
       source.playbackRate.value = speed
       const level = gain.gain.value
@@ -215,6 +258,7 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
     if (active || !running()) return
     clearTimeout(recovery)
     active = true
+    loadHits()
     loadAudience()
     breezeTimer = setTimeout(air, 180)
     birds = setTimeout(birdCall, 3200 + random()*5000)
@@ -289,7 +333,10 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
     const speed = (driver ? 1 : /wood|hybrid/i.test(club) ? .88 : .73) * (.35+.65*p)
     const contact = Math.max(.014, Math.min(delay, .29))
     const peak = contact*.93, tail = putt ? .07 : .153
-    render(peak+tail, putt ? .042 : .51*speed, out => {
+    // Align the peak just before impact, even on a late downswing frame.
+    const rateScale = .87+.17*speed+.04*noise()
+    const recorded = !putt && sample(7,.227*speed,rateScale,-.085,delay-.213/rateScale)
+    render(peak+tail, putt ? .042 : (recorded ? .095 : .29)*speed, out => {
       // The head accelerates through the arc, then the wake falls in pitch
       // just after contact. Keep the low flutter of the shaft underneath.
       let mid = 0, low = 0, air = 0, wake = 0, gust = 0
@@ -315,7 +362,10 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
     const p = Math.sqrt(limit(power)), clean = limit(quality)
     const pitch = (.94+.06*p+.021*noise())*(.947+.053*clean)
     const volume = putt ? .49 : driver ? .95 : short ? .71 : .89
-    render(putt ? .15 : .38, volume*(.3+.7*p), out => {
+    const gain = volume*(.3+.7*p)
+    const recorded = !putt && !sand && sample(driver ? 0 : wood ? 1 : short ? 3 : 2,
+      gain*(rough ? .74 : 1)*(.76+.24*clean), pitch)
+    render(putt ? .15 : .38, gain*(recorded ? rough ? .34 : .115 : 1), out => {
       if (putt) {
         // A soft, heavy insert and a brief click at the leading edge.
         rustle(out,0,.014,430,7900,1.04)
@@ -327,16 +377,26 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
         return
       }
       const bite = (sand ? .26 : rough ? .79 : 1)*(.55+.45*clean)
-      // Ball compression, face snap, then vibration of the hollow shell.
-      rustle(out,0,.013,560,9200,2.35*bite)
-      rustle(out,.002,.056,160,3750,1.14*bite)
-      ring(out,0,164*pitch,.089,.95,182)
-      ring(out,.0006,413*pitch,.052,.73,127)
-      ring(out,.0008,(driver ? 829 : wood ? 945 : 1190)*pitch,.056,.56*bite,37)
-      const face = (driver ? 3380 : wood ? 2650 : 3930)*pitch
-      const tail = driver ? .218 : wood ? .131 : .071
-      for (const [ratio,decay,level] of [[.53,.43,.17],[.88,.67,.19],[1,1,.22],[1.037,.85,.17],[1.41,.44,.15],[1.72,.21,.1]]) {
-        ring(out,.0003+.001*random(),face*ratio*(1+.007*noise()),tail*decay,bite*level)
+      // A crisp face crack over the quieter body of the head. A wood
+      // flexes for a few milliseconds longer than an iron or wedge.
+      const shell = driver ? 1 : wood ? .74 : .43
+      const core = (driver ? 510 : wood ? 610 : 730)*pitch
+      rustle(out,0,.0065,720,8200,1.46*bite,.048)
+      rustle(out,.0006,.018,290,3540,.91*bite,.068)
+      rustle(out,.002,.071,128,970,.63)
+      contact(out,.0003,247*pitch,.0045,.38)
+      contact(out,.0005,core,.004,.38)
+      contact(out,.0002,core*2.12,.0028,.34*bite)
+      for (const hz of [1690,2050,2360,2750,3140,3520,4080,4550]) {
+        contact(out,.0003+.001*random(),hz*pitch*(1+.042*noise()),
+          (.003+random()*.006)*shell,.12*bite,.001)
+      }
+      if (driver || wood) {
+        // Brief upper partials in the metal face. Retain the crack on
+        // phone speakers even when the bass of the strike falls away.
+        contact(out,.00015,3840*pitch,.008*shell,.17*bite,.0012)
+        contact(out,.00035,5160*pitch,.006*shell,.12*bite,.001)
+        contact(out,.00012,6050*pitch,.009*shell,.16*bite,.0012)
       }
       if (sand) {
         rustle(out,0,.184,115,1760,1.43,.047)
@@ -349,27 +409,55 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
         rustle(out,.007,rough ? .23 : .134,119,2230,.94,.06)
         rustle(out,.015,rough ? .154 : .063,730,6500,rough ? .59 : .32)
       }
-      // Short outdoor reflections have a tighter decay over open water.
-      for (const [lag,gain] of [[.014,.135],[.033,.089],[.047,.079],[.081,.064],[.137,.036]]) {
+      // Scatter only the initial crack back from the gallery and trees,
+      // rolling off the top end with distance. Avoid repeating echoes.
+      const dry = out.slice(0,index(.032))
+      for (let t=.012; t<.27; t+=.003+.011*random()) {
+        const shift = index(t), strength = (.054+.047*random())*Math.exp(-t/.078)*(coast ? .68 : 1)
+        const cutoff = .62/(1+9*t)
         let blur = 0
-        const shift = index(lag*(1+.12*noise())), strength = gain*(coast ? .68 : 1)
-        for (let i=shift; i<out.length; i++) {
-          blur += .51*(out[i-shift]-blur)
-          out[i] += strength*blur
+        for (let i=0; i<dry.length; ++i) {
+          blur += cutoff*(dry[i]-blur)
+          out[shift+i] += strength*blur
         }
       }
     })
   }
 
-  function bounce({lie, power = 1, second} = {}) {
-    const sand = lie === 'Sand', rough = lie === 'Rough'
-    const soft = sand || rough, pitch = (soft ? 146 : lie === 'Green' ? 224 : 185)*(1+.067*noise())
-    render(.22,(second ? .27 : .58)*(.4+.6*limit(power)),out=>{
-      rustle(out,0,.074,96,soft ? 1390 : 2600,1.36)
-      ring(out,0,pitch,.082,soft ? .43 : .69,106)
-      ring(out,.0007,pitch*1.94,.047,soft ? .15 : .38,37)
-      if (soft) rustle(out,.003,sand ? .209 : .143,450,sand ? 6200 : 4170,sand ? .6 : .33,.12)
-      else rustle(out,.002,.021,740,4900,.57)
+  function bounce({lie, power = 1, second, energy} = {}) {
+    if (lie === 'Water') return
+    const sand = lie === 'Sand', rough = lie === 'Rough', green = lie === 'Green'
+    const hit = limit(energy ?? ((second ? .22 : 1)*(.23+.77*limit(power))))
+    if (!hit) return
+    const firm = green ? 1 : rough || sand ? .25 : .66
+    const pitch = (143+67*firm)*(1+.105*noise())
+    const duration = (sand ? .19 : rough ? .155 : green ? .069 : .107)*(.91+.18*random())
+    const gain = (.31+.13*firm)*hit**.73
+    const recorded = !sand && sample(green ? 4 : rough ? 6 : 5,
+      gain*(rough ? .51 : .68),(.94+.065*hit+.036*noise())*(second ? 1.085 : 1),.08)
+    render(.24,gain*(recorded ? .27 : 1),out=>{
+      // Soil gives a short low thump. Close-cut greens expose the first
+      // tap, while blades of long grass brush across the cover for longer.
+      contact(out,.0006,pitch,.006,.57,.004)
+      contact(out,.001,pitch*2.23,.0032,.28,.002)
+      rustle(out,0,.039,88,580+420*firm,1.04,.073)
+      rustle(out,.0008,.017,390,1250+1650*firm,.58*firm*hit,.09)
+      rustle(out,.002,duration,250,sand ? 5500 : 2100,sand ? .63 : rough ? .44 : .22,.065)
+      for (let i=0; i<(green ? 5 : 16); ++i) {
+        const t = random()
+        rustle(out,.003+duration*t*.8,.004+random()*.011,480,1900+random()*2100,
+          (.17+.13*random())*(1-t),.12)
+      }
+      if (!sand) {
+        // The layer of grass and soil absorbs the bright plastic click.
+        let lo = 0, body = 0
+        const alpha = .29+.16*firm
+        for (let i=0; i<out.length; ++i) {
+          lo += alpha*(out[i]-lo)
+          body += alpha*(lo-body)
+          out[i] = body
+        }
+      }
     },.08)
   }
   function stopRoll() { rollSource?.stop(); rollSource = null }
@@ -377,7 +465,7 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
     stopRoll()
     if (ms < 45 || lie === 'Water') return
     const dur = Math.min(ms/1000,5), green = lie === 'Green'
-    rollSource = render(dur,(putt ? .15 : .103)*(.49+.51*limit(power)),out=>{
+    rollSource = render(dur,(putt ? .15 : .031)*(.49+.51*limit(power)),out=>{
       // Let friction soften and decelerate continuously. Irregular blades
       // catch the rolling cover, especially on the longer fairway cut.
       let lo = 0, hi = 0, grain = 0
@@ -390,6 +478,14 @@ export function createGolfAudio({coast = false, windMph = 4, onReady} = {}) {
       }
       for (let t=.008;t<dur;t+=(.004+.024*random())*(1+3*t/dur)) {
         rustle(out,t,.006+random()*.012,140,2560,(1-t/dur)*(green ? .32 : .6))
+      }
+      if (!putt) {
+        // Muffle the distant rolling texture under the last contact.
+        let bed = 0
+        for (let i=0; i<out.length; ++i) {
+          bed += (.29-.14*i/out.length)*(out[i]-bed)
+          out[i] = bed
+        }
       }
     })
   }
