@@ -89,7 +89,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
 
   // A single local MP3 contains four isolated recordings separated by
   // silence. Fetch without delaying the course. Decode after a user gesture.
-  let recording, pending, decoding = false, audienceOn = false
+  let recording, pending, waitingCheer, decoding = false, audienceOn = false
   const crowdVoices = new Map()
   function setGallery(on) {
     audienceOn = on
@@ -104,11 +104,21 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     if (!ac) return
     decoding = true
     pending.then(data => data && ac.decodeAudioData(data))
-      .then(decoded => { recording = decoded })
+      .then(decoded => {
+        recording = decoded
+        // A very quick first hole can beat the initial Safari decode.
+        // Join only the current celebration, keeping its original end time.
+        const cue = waitingCheer
+        waitingCheer = null
+        if (!cue || !recording) return
+        const wait = cue.when - ac.currentTime
+        if (wait > -.28) applaud({...cue, delay: Math.max(0,wait), duration: cue.duration+Math.min(0,wait)})
+      })
       .catch(() => {}) // Sound and gameplay still work on a missing/corrupt clip.
       .finally(() => { pending = null; decoding = false })
   }
   function hush() {
+    waitingCheer = null
     for (const [source, {gain, when}] of crowdVoices) {
       const now = ac.currentTime
       if (now <= when) { source.stop(now); continue }
@@ -123,13 +133,27 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   }
   // Each reaction uses a different passage. Let the ball hit the liner
   // before the crowd swells, and let distinct individual claps trail off.
-  function applaud({level, duration, delay}) {
-    if (!audienceOn || !active || !running() || !recording) return
+  function applaud(cue) {
+    if (!audienceOn || !active || !running()) return
     hush()
+    const {level, duration, delay, celebration} = cue
+    if (!recording) {
+      if (celebration && decoding) waitingCheer = {...cue, when: ac.currentTime+delay}
+      return
+    }
     const excerpt = (at, length, gain, span, wait, attack) => {
       const speed = .975+.05*random()
       const offset = at+.06+random()*Math.max(0,length-span*speed-.18)
       play(recording,gain,false,noise()*.16,wait,{offset,span,speed,attack})
+    }
+    // One live reaction replaces the regular ovation. The first passage
+    // leads with voices. The handclaps enter slightly later and ring out
+    // on their own, with time for the full whistle on an ace.
+    const ace = celebration === 'ace'
+    if (ace || celebration === 'eagle') {
+      excerpt(11,ace ? 2.61 : 1.58,ace ? .82 : .58,duration-.095,delay,.085)
+      excerpt(ace ? 15.17 : 14.25,ace ? 2.67 : 1.96,ace ? .51 : .4,duration-.065,delay+.065,.145)
+      return
     }
     const polite = level <= 2
     const gain = [0,.21,.35,.53,.67,.76][level]
@@ -277,6 +301,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
       try { source.stop() } catch {} // Context may have closed.
     }
     voices.clear()
+    waitingCheer = null
     crowdVoices.clear()
     rollSource = null
   }

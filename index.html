@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=10.1">
+<link rel="modulepreload" href="./launch.js?v=10.2">
 <link rel="modulepreload" href="./clubhouse.js?v=10.1">
 <link rel="modulepreload" href="./studio.js?v=10.0">
 <link rel="modulepreload" href="./catalog-art.js?v=10.0">
@@ -311,7 +311,8 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
 <link rel="stylesheet" href="./daily.css?v=10.1">
 <link rel="stylesheet" href="./aim.css?v=9.9">
-<link rel="stylesheet" href="./approach.css?v=10.1"></head>
+<link rel="stylesheet" href="./approach.css?v=10.1">
+<link rel="stylesheet" href="./honors.css?v=10.2"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -347,6 +348,39 @@ html:not([data-playing]) #welcome{background:
 <button id="matchStrip" title="View match scorecard" aria-live="polite" hidden></button>
 </header>
 <div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
+<div id="honors" role="status" aria-live="polite" aria-atomic="true">
+ <div id="celebration" hidden>
+  <div class="honorArt" aria-hidden="true">
+   <svg viewBox="0 0 204 86" class="eagleArt">
+    <g id="eagleWing"><path d="M99 53Q85 31 61 26Q31 21 4 9Q15 30 52 36Q36 35 20 30Q33 44 64 46L38 44Q51 55 78 56L58 55Q71 64 90 63Z"/></g>
+    <g transform="translate(204 0) scale(-1 1)"><path d="M99 53Q85 31 61 26Q31 21 4 9Q15 30 52 36Q36 35 20 30Q33 44 64 46L38 44Q51 55 78 56L58 55Q71 64 90 63Z"/></g>
+    <path d="M102 40C97 40 94 45 92 51L82 62L96 61L91 73L102 68L113 73L108 61L122 62L109 49Q114 46 118 48Q118 42 111 42Q110 39 102 40Z" fill="#fff6d8"/>
+   </svg>
+   <svg viewBox="0 0 184 104" class="aceArt">
+    <g id="laurelLeft">
+     <path d="M30 61Q12 47 22 27Q34 41 30 61ZM39 74Q19 70 12 54Q30 56 39 74ZM54 84Q37 87 23 74Q40 71 54 84ZM72 91Q55 98 40 88Q58 82 72 91Z"/>
+     <path d="M36 69Q33 53 42 43Q46 57 36 69ZM49 80Q39 64 49 55Q55 67 49 80ZM65 87Q51 78 56 66Q69 73 65 87Z"/>
+     <path d="M29 56Q37 85 81 94" fill="none" stroke="currentColor" stroke-width="2"/>
+    </g>
+    <g transform="translate(184 0) scale(-1 1)">
+     <path d="M30 61Q12 47 22 27Q34 41 30 61ZM39 74Q19 70 12 54Q30 56 39 74ZM54 84Q37 87 23 74Q40 71 54 84ZM72 91Q55 98 40 88Q58 82 72 91Z"/>
+     <path d="M36 69Q33 53 42 43Q46 57 36 69ZM49 80Q39 64 49 55Q55 67 49 80ZM65 87Q51 78 56 66Q69 73 65 87Z"/>
+     <path d="M29 56Q37 85 81 94" fill="none" stroke="currentColor" stroke-width="2"/>
+    </g>
+    <circle cx="92" cy="54" r="38" fill="#082f35" stroke="currentColor" stroke-width="2"/>
+    <circle cx="92" cy="54" r="34" fill="none" stroke="currentColor" stroke-width=".8"/>
+    <ellipse cx="84" cy="71" rx="14" ry="3.6" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M84 71V31" stroke="#fff3bc" stroke-width="3"/>
+    <path d="M85 32Q98 27 111 37V55Q97 46 85 51Z" fill="#ffdc7a"/>
+    <path d="M96 37l3-2v11m-3 0h6" stroke="#062b32" stroke-width="2" fill="none"/>
+    <path d="M92 0 94 5 100 6 96 10 97 16 92 13 87 16 88 10 84 6 90 5Z"/>
+    <path d="m60 12 2 5 5 2-5 2-2 5-2-5-5-2 5-2Zm64 0 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#fff4d1"/>
+   </svg>
+  </div>
+  <div class="honorBand"><b id="accolade"></b></div>
+  <span id="scorer"></span>
+ </div>
+</div>
 <div id="flightReadout"><span id="phase"></span><b id="travel"></b>
  <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
 </div>
@@ -431,7 +465,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V10.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V10.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -486,7 +520,7 @@ html:not([data-playing]) #welcome{background:
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
  <p>Tap Aim and place the finish ring. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The gold diamond marks first contact. Follow the dashed line to the finish ring. The ball stops the instant it touches sand. Use your sand wedge on the next shot with no penalty. A red × shows where you’ll take a penalty. On the green, the small trails point downhill.</p>
- <p>After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
+ <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
 </div>
@@ -525,8 +559,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V10.1</div>
+  <div class="welcome-version">V10.2</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=10.1"></script></body></html>
+<script type="module" src="./launch.js?v=10.2"></script></body></html>

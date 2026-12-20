@@ -1,3 +1,4 @@
+import {triggsSix} from './triggs.js?v=10.2'
 import {approach} from './approach.js?v=10.1'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {createGolfer} from './golfer.js?v=10.0'
@@ -13,7 +14,7 @@ import {createHorizon} from './horizon.js?v=9.8'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=9.9'
+import {createGolfAudio} from './audio.js?v=10.2'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=9.8'
 import {landmarks} from './landmarks.js?v=9.5'
@@ -28,7 +29,7 @@ const coast=[
 import {available,forecast,solve,hazard} from './flight.js?v=10.1'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=9.8'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.2'
 const clubRoom=clubhouse()
 const daily=params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
@@ -193,7 +194,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','10.1')
+ u.searchParams.set('v','10.2')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -235,7 +236,12 @@ function matchLine(){
 let gallery,cheering,crowdFrame
 let galleryOn=true
 try{galleryOn=localStorage.getItem('links.gallery.v1')!=='off'}catch{}
-const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
+let reducedMotion=motionPreference.matches
+motionPreference.addEventListener?.('change',()=>{
+ reducedMotion=motionPreference.matches
+ if(reducedMotion)cheering=null
+})
 let natureOn=!reducedMotion,air,fauna,natureClock=0,previousTime
 try{
  const setting=localStorage.getItem('links.scenery.v1')
@@ -251,8 +257,9 @@ function frameGallery(){
  flag.visible=pennantShadow.visible=true
  flag.scale.setScalar(1)
 }
-function finishHole(){
+function finishHole(moment,u,v){
  if(!isPractice)storeRound({complete:true})
+ if(moment)return celebrate(moment,u,v,showResult)
  showResult()
 }
 function showResult(){
@@ -784,6 +791,7 @@ turf.onBeforeCompile=s=>{
  gl_FragColor.a=coverage;`)
 }
 mesh(land,turf).renderOrder=-1
+const teeBoughs=signature==='pond'?triggsSix({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading,wind}):null
 // Ground the ball in a thin layer of cut grass. Reuse the terrain's exact
 // triangles and update this one small buffer only when the lie changes.
 const tufts=(()=>{
@@ -1907,18 +1915,28 @@ function place(u,v,Y=0){
  else ball.quaternion.identity()
  // Conform the entire contact patch to the green. A flat decal can slice
  // straight through a sloped green and leave a hard rectangular cutoff.
- const light=sun.position,altitude=(radius*.83+Y)/light.y
+ // On Triggs 6 the approach crosses a bank. Trace the last few yards
+ // of the shadow down the sun ray to the actual slope, then let the
+ // broad penumbra tighten into a darker contact patch on the bounce.
+ const landing=signature==='pond'&&!planning&&busy&&(replaying?replaying.follow&&!replaying.putt:!putt)
+  ?ease(sat((distanceTravelled-.5)/.2))*(1-ease(sat((Y-1)/3.5))):0
+ const light=sun.position
+ let altitude=(radius*.83+Y)/light.y
+ if(landing){
+  const bank=meshFloor(u-light.x*altitude,v+light.z*altitude)
+  altitude+=landing*clamp(floor-bank,-.45,.45)/light.y
+ }
  const sx=u-light.x*altitude,sz=v+light.z*altitude,base=meshFloor(sx,sz)
  shadow.position.set(sx,base+.0007,-sz)
  const uv=shadow.geometry.attributes.uv
- const blur=1+min(.72,Y*1.3)
+ const blur=(1+min(.72,Y*1.3))*(1+.32*landing)
  for(let i=0;i<uv.count;i++){
   const a=(uv.getX(i)*2-1)*radius*2.1*blur,b=(1-uv.getY(i)*2)*radius*1.55*blur
   const X=.923*a-.385*b,Z=.385*a+.923*b
   shadowPoints.setXYZ(i,X,meshFloor(sx+X,sz-Z)-base,Z)
  }
  shadowPoints.needsUpdate=true
- shadow.material.opacity=(planning?.52:.82)/(1+Y*.48)
+ shadow.material.opacity=(planning?.52:.82+.16*landing)/(1+Y*(.48-.26*landing))
 }
 function project(u,v,lift=.052){
  const p=point(u,v,lift).project(cam)
@@ -2242,6 +2260,7 @@ function draw(idle=false){
  previousTime=animate?clock:undefined
  air?.(cam,natureClock,animate)
  fauna?.(cam,natureClock,animate,ball)
+ teeBoughs?.(cam,natureClock,animate&&!reducedMotion,chart)
  gallery?.update(cam,ball,galleryOn&&!chart,cheering,clock)
  tufts(!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
  if(flag.visible)waveFlag(clock)
@@ -2380,10 +2399,11 @@ function hushGallery(){
  cancelAnimationFrame(crowdFrame)
  audio.hush()
 }
-function reaction(result){
+function reaction(result,celebration){
  if(!galleryOn)return
  const cue=galleryCue(result)
  if(!cue)return
+ if(celebration)Object.assign(cue,{celebration,delay:.18,duration:celebration==='ace'?2.30:1.34})
  hushGallery()
  audio.applaud(cue)
  if(reducedMotion)return
@@ -2460,6 +2480,31 @@ document.addEventListener('visibilitychange',()=>{
   if(won||ready())draw()
  }
 })
+// A captured special shot hands off directly at the cup. Only the live
+// stroke can emit this event. The scorecard, a reload and a replay cannot.
+const atCup=Symbol('atCup')
+function specialScore(stroke){
+ return stroke===1?'ace':par-stroke===2?'eagle':null
+}
+function celebrate(kind,u,v,next){
+ const panel=$('celebration'),ace=kind==='ace',ms=ace?2650:1750
+ feedback()
+ busy=true
+ player.visible=false
+ document.body.classList.add('busy','striking','celebrating')
+ panel.dataset.kind=kind
+ $('scorer').textContent=paired?roster[active].name:''
+ $('accolade').textContent=ace?'HOLE IN ONE!':'EAGLE · −2'
+ panel.hidden=false
+ // The completed stroke is already saved. Use the same pause-aware
+ // clock as the shot, including the last few frames below the lip.
+ animate(ms,t=>finishEffect(u,v,false,t*ms),()=>{
+  panel.hidden=true
+  document.body.classList.remove('busy','striking','celebrating')
+  busy=false
+  next()
+ })
+}
 function animate(ms,step,end){
  const start=(hiddenAt??performance.now())-pausedMs
  let previous
@@ -2468,8 +2513,9 @@ function animate(ms,step,end){
   if(previous!==undefined)measureFrame(now-previous)
   previous=now
   const t=sat((now-pausedMs-start)/ms)
-  step(t);draw()
-  if(t<1)frame=requestAnimationFrame(tick)
+  const captured=step(t)===atCup
+  draw()
+  if(t<1&&!captured)frame=requestAnimationFrame(tick)
   else end()
  }
  frame=requestAnimationFrame(tick)
@@ -2537,10 +2583,11 @@ function recordStroke(b){
  handoff=localPair&&next>=0&&next!==active
  storeRound()
 }
-function finishTurn(X,Z,holed,penalty){
+function finishTurn(X,Z,holed,penalty,moment){
  priorSwings[active]=lastSwing
  const b=holed?{x:0,z:pin,shots,done:true}:penalty?{x,z,shots:shots+1,done:false}:{x:X,z:Z,shots,done:false}
  recordStroke(b)
+ if(moment)return celebrate(moment,X,Z,startTurn)
  $('phase').textContent=golfer.name+' · '+(holed?'In the cup':penalty||surface(X,Z))
  $('travel').textContent=holed?'In for '+shots:penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
  // Leave the landing in view long enough to read it before moving to
@@ -2722,6 +2769,7 @@ function watchRival(){
  const duration=impact+ms+1550
  let sound=false,finished=false,downswing=false
  const [stopX,stopZ]=shot.at(action.t)
+ const moment=action.holed?specialScore(action.stroke):null
  const contact=putt?null:touchdown(shot,spin,power)
  // A new document loads between holes. If the computer has honors,
  // the phone may require a tap before its first stroke can be heard.
@@ -2735,7 +2783,7 @@ function watchRival(){
   }
  }
  begin()
- function begin(){animate(duration,followRival,endRival)}
+ function begin(){animate(duration,followRival,()=>endRival(moment))}
  function followRival(t){
   const elapsed=t*duration
   if(elapsed<impact){
@@ -2780,13 +2828,14 @@ function watchRival(){
    if(signature&&(action.holed||action.penalty==='Water'))finishEffect(a,b,!action.holed,0)
    if(action.penalty==='Water')audio.water()
    if(action.holed)audio.cup({under:par-rival.score,putt})
-   reaction({...action,under:par-rival.score,yards:action.path.total})
+   reaction({...action,under:par-rival.score,yards:action.path.total},moment)
+   if(moment)return atCup
    $('phase').textContent=other.name+' · '+(action.holed?'In the cup':action.landing)
    $('travel').textContent=action.holed?'In for '+rival.score:action.penalty?'Penalty · +1':distanceLabel(action.remaining)+' to pin'
   }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
  }
 }
-function endRival(){
+function endRival(moment){
  if(!rivalTurn)return
  waitingShot=null
  $('watchShot').hidden=true
@@ -2799,6 +2848,10 @@ function endRival(){
  rivalTurn=busy=false
  document.body.classList.remove('busy','rivalTurn')
  $('view').textContent='Flyover'
+ if(moment){
+  const [a,b]=action.path.at(action.t)
+  return celebrate(moment,a,b,startTurn)
+ }
  startTurn()
 }
 
@@ -2826,7 +2879,7 @@ function hit(){
   audio.impact(swingData)
   if(putt)audio.roll({lie,putt,ms:shot.ms*(shot.sandAt??1),power})
   else feedback(flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',swingData.club+' · '+Math.round(power*100)+'%',min(1270,shot.ms*.56))
-  let caught=false,last=0,X=x,Z=z,splashed=false,impactAt
+  let caught=false,last=0,X=x,Z=z,splashed=false,impactAt,moment
   const drop=t=>{
    caught=true
    ;[X,Z]=shot.at(t)
@@ -2834,8 +2887,10 @@ function hit(){
    if(signature)followFeature(shot,t,dir,begin,q,putt,X,Z,0)
    finishEffect(X,Z,false,0)
    audio.cup({under:par-shots,putt})
-   reaction({holed:true,under:par-shots,stroke:shots,putt,yards:len})
+   moment=specialScore(shots)
+   reaction({holed:true,under:par-shots,stroke:shots,putt,yards:len},moment)
    $('phase').textContent='In the cup'
+   if(moment)return atCup
   }
   // Let the splash finish even when the ball rolls into water at rest.
   const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
@@ -2852,7 +2907,7 @@ function hit(){
    if(last===1)return
    if(!penalty)for(let i=max(last,putt?0:.91);i<=t&&(!shot.stuck||i<shot.sandAt);i+=.001){
     const [u,v]=shot.at(i)
-    if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*(putt?1:1.6)<1.55){drop(i);return}
+    if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*(putt?1:1.6)<1.55)return drop(i)
    }
    // Stop on the same first hazard sample used by Aim and the opponent.
    const stamp=penalty==='Water'?min(t,riskTime):t
@@ -2893,11 +2948,11 @@ function hit(){
    if(!holed&&!penalty)reaction({stroke:shots,putt,yards:len,remaining:hypot(X,Z-pin),landing:surface(X,Z)})
    if(paired){
     if(penalty==='Water'&&!splashed)audio.water()
-    finishTurn(X,Z,holed,penalty)
+    finishTurn(X,Z,holed,penalty,moment)
     return
    }
    busy=false;document.body.classList.remove('busy','striking')
-   if(holed){finishHole();return}
+   if(holed){finishHole(moment,X,Z);return}
    const played=measure(len)
    if(penalty){
     if(penalty==='Water'&&!splashed)audio.water()
@@ -3511,7 +3566,7 @@ $('restart').onclick=()=>{
 }
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','10.1');location.replace(home.href)
+ home.searchParams.set('v','10.2');location.replace(home.href)
 }
 // The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0

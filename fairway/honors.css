@@ -1,0 +1,68 @@
+/* The HUD stays anchored while the live shot hands off to the card. */
+.celebrating #flightReadout,.celebrating #feedback{display:none}
+#honors{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+#celebration{
+ position:absolute;left:50%;top:max(calc(var(--header-top) + 127px),32%);transform:translate(-50%,-50%);
+ color:#ffdf8f;text-align:center;width:min(79%,326px);filter:drop-shadow(0 7px 12px #0126266e)
+}
+#celebration[data-kind=ace]{top:max(calc(var(--header-top) + 151px),33%);width:min(92%,402px)}
+.honorArt{position:relative;width:100%;display:flex;justify-content:center;margin-bottom:-5px}
+.honorArt svg{z-index:1;width:48%;height:auto;fill:currentColor;stroke:none;filter:drop-shadow(0 2px 2px #30220e92)}
+.honorArt .aceArt{width:42%}
+[data-kind=ace] .eagleArt,[data-kind=eagle] .aceArt{display:none}
+#celebration:before{
+ content:"";position:absolute;inset:-55% -12%;
+ background:radial-gradient(ellipse at center,#11312fc9 7%,#0528299c 23%,#162a2600 67%)
+}
+.honorBand{
+ position:relative;width:100%;padding:3px 6px;isolation:isolate;
+ clip-path:polygon(0 0,100% 0,96.8% 50%,100% 100%,0 100%,3.2% 50%);
+ background:linear-gradient(100deg,#ca862f,#ffe5a3 15%,#fffbd3 44%,#ffd16d 75%,#bf7923);
+ color:#082c2f;overflow:hidden
+}
+#accolade{
+ display:block;font:italic 900 clamp(25px,8.4vw,36px)/1.18 Georgia,serif;letter-spacing:.035em;
+ padding:7px 2px 8px;white-space:nowrap;clip-path:inherit;background:linear-gradient(178deg,#fff4bd,#ffc451);
+ text-shadow:0 1px #fff5c288
+}
+[data-kind=ace] #accolade{
+ color:#ffe298;font-size:clamp(28px,9.35vw,42px);letter-spacing:-.026em;
+ background:linear-gradient(175deg,#16605c,#082e35 66%,#0e4244);text-shadow:0 2px 4px #041e26
+}
+[data-kind=ace] .honorArt:before{
+ content:"";position:absolute;width:112%;height:285%;top:105%;left:50%;
+ transform:translate(-50%,-50%);border-radius:50%;
+ background:repeating-conic-gradient(from 1deg,#ffde85a8 0deg .65deg,transparent 1deg 10deg);
+ mask-image:radial-gradient(ellipse,#0000 32%,#000 45%,#0000 69%);
+ -webkit-mask-image:radial-gradient(ellipse,#0000 32%,#000 45%,#0000 69%)
+}
+#scorer{
+ display:block;position:relative;width:max-content;max-width:82%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+ margin:0 auto;padding:5px 19px 7px;border-radius:0 0 14px 14px;
+ background:#072f34ed;color:#fff3c6;font-size:14px;font-weight:700
+}
+#scorer:empty{display:none}
+@media(max-height:570px){
+ #celebration,#celebration[data-kind=ace]{top:34%;width:min(65%,300px)}
+ .honorArt svg,.honorArt .aceArt{width:106px}
+ #accolade,[data-kind=ace] #accolade{font-size:26px;padding:4px}
+}
+@media(max-height:425px){
+ .celebrating #stats{visibility:hidden}
+ #celebration,#celebration[data-kind=ace]{top:32%;width:min(70%,265px)}
+ .honorArt svg,.honorArt .aceArt{width:79px}
+ #scorer{font-size:12px;padding:3px 12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .celebrating .honorBand{animation:raiseBand .27s cubic-bezier(.15,.78,.32,1.22) both}
+ .celebrating .honorArt svg{animation:raiseEmblem .38s cubic-bezier(.25,.65,.25,1.3) both}
+ .celebrating [data-kind=ace] .honorArt:before{animation:goldRays .75s ease-out both}
+ .celebrating .honorBand:after{
+  content:"";position:absolute;inset:0;background:linear-gradient(108deg,transparent 37%,#fffac664 50%,transparent 61%);
+  animation:goldGlint .72s ease-out .25s both
+ }
+}
+@keyframes raiseBand{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:none}}
+@keyframes raiseEmblem{from{opacity:0;transform:translateY(12px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes goldGlint{from{transform:translateX(-75%)}to{transform:translateX(75%)}}
+@keyframes goldRays{from{transform:translate(-50%,-50%) scale(.46);opacity:0}to{transform:translate(-50%,-50%);opacity:.87}}
