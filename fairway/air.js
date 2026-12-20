@@ -172,14 +172,14 @@ function flock(T,scene,dusk,gulls,count){
  return {mesh,flap}
 }
 
-export function createAir({T,scene,slug,hole,pin,season,style,sunset,wind,teeAngle,meshFloor}){
+export function createAir({T,scene,slug,hole,pin,season,signature,style,sunset,wind,teeAngle,meshFloor}){
  const seed=season*13+hole*7+(style?17:0)
  const coast=slug==='ocean'||slug==='down'||slug==='portrush'||['links','pebble','cape','kawana'].includes(style)
  const lighthouse=slug==='ocean'&&hole===0
  const lowPass=slug==='ocean'&&hole===1||slug==='sawgrass'&&hole===0
  const opening=slug==='down'&&hole===0
- const aerostat=lighthouse||opening||!lowPass&&hole>0&&(seed%11===2||seed%17===7)
- const airplane=lowPass||!aerostat&&(seed%6===1||seed%13===10)
+ const aerostat=!signature&&(lighthouse||opening||!lowPass&&hole>0&&(seed%11===2||seed%17===7))
+ const airplane=!signature&&(lowPass||!aerostat&&(seed%6===1||seed%13===10))
  const sky=aerostat?balloon(T,scene,sunset,opening?1:sunset?2:seed%3):airplane?plane(T,scene,sunset):null
  const birds=lighthouse||(!lowPass&&(!hole||seed%5!==2))?flock(T,scene,sunset,coast,3+seed%4):null
  const tee=meshFloor(0,0)+3,ct=cos(teeAngle),st=sin(teeAngle)
@@ -222,7 +222,8 @@ export function createAir({T,scene,slug,hole,pin,season,style,sunset,wind,teeAng
    // Alternate long clear spells with brief fly-bys. Fade the flock
    // at each end of the track to hide the wrap on wide displays.
    const delay=hole===0?0:seed%10*1.87
-   const s=(t+12+delay)%24-12
+   // Brief crossings with long clear stretches, especially over a signature carry.
+   const s=signature?(t+17)%58-29:(t+18+delay)%36-18
    const track=lighthouse?1:direction
    const x=track*(s*9.1-6.7)
    const dip=lighthouse?1.9*smooth((s-.2)/1.76):0

@@ -14,7 +14,7 @@
 <base href="./fairway/">
 <script>
 const entry=new URLSearchParams(location.search);
-if(entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
+if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
 <link rel="manifest" href="../ocean-state.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/ocean-links-180.png">
@@ -302,7 +302,9 @@ html:not([data-playing]) #welcome{background:
 </style>
 <link rel="stylesheet" href="./clubhouse.css?v=9.8.1">
 <link rel="stylesheet" href="./records.css?v=9.7">
-<link rel="stylesheet" href="./scoreboard.css?v=9.7"></head>
+<link rel="stylesheet" href="./scoreboard.css?v=9.7">
+<link rel="stylesheet" href="./daily.css?v=9.9">
+<link rel="stylesheet" href="./aim.css?v=9.9"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -327,6 +329,7 @@ html:not([data-playing]) #welcome{background:
 </section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
 <div id="tools"><div id="wind"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
+<span id="aimHint">Drag to aim · Pinch to zoom</span>
 <button id="sound" aria-label="Mute sound" aria-pressed="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke-width="1.2"/><path id="waves" d="M15.5 8.5q3 3.5 0 7M18.7 5.5q5.8 6.5 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
 </button>
@@ -354,7 +357,8 @@ html:not([data-playing]) #welcome{background:
  </div>
  <div id="total"></div><div id="card"></div>
  <div id="earned"></div>
- <div class="resultActions"><button id="clubAfter" hidden>View records</button><button id="again">Next</button></div>
+ <div class="resultActions"><button id="dailyShare" hidden>Share scorecard</button><button id="clubAfter" hidden>View records</button><button id="again">Next</button></div>
+ <div id="dailyStatus" role="status"></div>
 </div>
 <footer>
 <div id="planTools">
@@ -377,6 +381,16 @@ html:not([data-playing]) #welcome{background:
 </footer>
 <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank" id="credit" hidden>© OpenStreetMap contributors</a>
 </main>
+<dialog id="dailyBook" aria-label="Daily Three">
+ <form method="dialog"><div><small id="dailyDate"></small><strong>Daily Three</strong></div><button aria-label="Close challenge">×</button></form>
+ <div id="dailyPlayer"></div>
+ <div id="dailyPreview"></div>
+ <p id="dailyRecord"></p>
+ <p>Everyone plays the same tees, pins and wind. New holes at midnight Eastern. Your best score stays on this device.</p>
+ <button id="dailyStart">Start Daily Three</button>
+ <button id="dailyBestShare" hidden>Share best scorecard</button>
+ <div id="dailyBestStatus" role="status"></div>
+</dialog>
 <dialog id="clubhouse" aria-label="Clubhouse">
  <form method="dialog"><strong>Clubhouse</strong><span id="balance"></span><button aria-label="Close clubhouse">×</button></form>
  <nav aria-label="Player options"><button id="playTab">Play</button><button id="outfitsTab">Outfits</button><button id="gearTab">Gear</button><button id="recordsTab">Records</button></nav>
@@ -396,7 +410,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.8.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.9</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -447,7 +461,7 @@ html:not([data-playing]) #welcome{background:
  <p>In a two-player game, pass the phone when the next name appears. Against the computer, tap Skip shot to jump to the result of that shot. The stroke still counts. Tap the score next to the shot number to open your scorecard. E means even par. A minus sign means under par and a plus means over. Out and In show totals for completed holes on the front and back nine. The player with the fewest total strokes wins.</p>
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
- <p>Tap Aim and tap a landing spot. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The ring marks the projected finish after wind, break and roll. A white dot shows first bounce when space allows.</p>
+ <p>Tap Aim and place the finish ring. Pinch or tap + and − to zoom around the target. Zoom in and drag anywhere for fine control, or use the arrows. Tap the magnification to see the full hole. The gold diamond marks first contact. Follow the dashed line to the finish ring. A red × shows where you’ll take a penalty. On the green, the small trails point downhill.</p>
  <p>After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
  <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
@@ -468,8 +482,13 @@ html:not([data-playing]) #welcome{background:
   <div class="welcome-actions" id="welcomeActions">
    <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
    <button id="chooseCourse" class="primary">Play / Choose Course</button>
+   <button id="chooseDaily">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
+    <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
+   </button>
    <button id="choosePractice">Practice</button>
    <button id="openWelcomeClub">Clubhouse</button>
+   <button id="islandDemo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18V3l12 4-12 4M4 16q-6 5 7 5t5-5"/></svg>Try the island green · Sawgrass 17 <span>›</span></button>
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
@@ -481,8 +500,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V9.8.1</div>
+  <div class="welcome-version">V9.9</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=9.8.1"></script></body></html>
+<script type="module" src="./launch.js?v=9.9"></script></body></html>

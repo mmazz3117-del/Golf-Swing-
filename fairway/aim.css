@@ -1,0 +1,51 @@
+/* Keep a consistent legend height when a shot crosses a hazard. */
+.planning #guide:has(>span){
+ display:grid;grid-template-columns:1fr .58fr 1fr;align-items:center;
+ background:#042a30d9;border:1px solid #c9f7ec42;border-radius:14px;
+ margin:7px auto;max-width:480px;padding:5px 0;text-shadow:none
+}
+.planning #guide>span+span{border-left:1px solid #ffffff30}
+.planning #guide>span{display:grid;gap:1px;line-height:1.2;font-weight:650;white-space:nowrap}
+.planning #guide b{
+ color:#d3e4df;font:720 9px/1.26 system-ui;text-transform:uppercase;
+ letter-spacing:1.1px;display:flex;justify-content:center;align-items:center;gap:5px
+}
+.planning #guide .carry b{color:#ffdc83}
+.planning #guide .finish b{color:#6bffea}
+.planning #guide .risk b{color:#ffab95}
+.planning #guide .carry b:before,.planning #guide .finish b:before{content:"";width:6px;height:6px}
+.planning #guide .carry b:before{background:currentColor;transform:rotate(45deg)}
+.planning #guide .finish b:before{border:1.5px solid currentColor;border-radius:50%}
+@media(max-height:530px){
+ .planning #guide:has(>span){margin:2px auto;padding:3px 0;border-radius:10px;font-size:11px}
+}
+/* In landscape the ball sits just above the power controls. Use the free
+   side opposite the zoom buttons instead of covering the start of the line. */
+@media(max-height:530px) and (min-width:540px){
+ .planning #guide:has(>span){
+  position:absolute;left:max(12px,env(safe-area-inset-left));top:24%;margin:0;
+  width:121px;grid-template-columns:1fr;padding:0 6px
+ }
+ .planning #guide>span{padding:5px 0}
+ .planning #guide>span+span{border:0;border-top:1px solid #ffffff30}
+}
+.planning.touring #planTools{display:none}
+/* Keep the wind and speaker clear of the course and camera buttons. */
+@media(max-height:530px) and (min-width:540px){
+ header{width:min(100%,1050px)}
+ header>section:first-child{padding-right:132px}
+ #stats{padding-right:114px}
+ #tools{top:10px}
+ #tools #wind{padding:5px 8px 5px 5px}
+}
+#aimHint{display:none}
+@media(min-height:590px){
+ .planning:not(.touring) #aimHint{
+  display:block;color:#fff7e5;font:650 clamp(10px,2.76vw,13px)/1.25 system-ui;
+  border:1px solid #ffffff35;background:#062d33be;border-radius:20px;padding:6px 9px;
+  text-align:center;align-self:center;white-space:nowrap
+ }
+ .planning #tools #sound{margin-left:0}
+ .planning #tools:has(#wind[hidden]) #aimHint{margin-left:auto}
+}
+@media(max-width:344px){.planning:not(.touring) #aimHint{white-space:normal;max-width:110px;padding:4px}}

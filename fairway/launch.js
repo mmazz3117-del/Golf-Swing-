@@ -1,11 +1,13 @@
+import {welcomeDaily} from './daily.js?v=9.9'
 import {catalog} from './courses.js?v=9.8'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=9.8.1').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=9.9').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const {clubhouse}=await import('./clubhouse.js?v=9.8')
  const club=clubhouse()
+ welcomeDaily(club.players[club.config.first])
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
  }
@@ -17,13 +19,14 @@ if(document.documentElement.hasAttribute('data-playing')){
  try{last=catalog.find(entry=>entry.id===localStorage.getItem('links.last-course.v1'))}catch{}
  const resumable=last&&progressed(slot(last))?last:catalog.find(entry=>progressed(slot(entry)))
  const preferred=resumable||last||catalog.at(-1)
- const open=(entry,practice=0)=>{
+ const open=(entry,practice=0,aim=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','9.8.1')
+  dest.searchParams.set('v','9.9')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
+  if(aim)dest.searchParams.set('aim','1')
   location.assign(dest.href)
  }
  const make=(label,click)=>{
@@ -98,6 +101,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('chooseCourse').onclick=()=>show('play')
  by('choosePractice').onclick=()=>show('practice')
+ by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,true)
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  by('openWelcomeClub').onclick=()=>club.open({
   slug:preferred.id,

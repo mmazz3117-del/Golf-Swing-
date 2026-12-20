@@ -8,10 +8,10 @@ import {playRival} from './rival.js?v=9'
 import {createWoods} from './woods.js?v=9.8'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=9.8'
-import {createAir} from './air.js?v=9.8'
+import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=9.6'
+import {createGolfAudio} from './audio.js?v=9.9'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=9.8'
 import {landmarks} from './landmarks.js?v=9.5'
@@ -26,14 +26,22 @@ const coast=[
 import {available,forecast,solve} from './flight.js?v=7'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=9.8'
-const selected=catalog.find(entry=>entry.id===params.get('course'))||catalog.at(-1)
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=9.9'
+const clubRoom=clubhouse()
+const daily=params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
+// A dated link keeps an in-progress attempt on the same three holes at midnight.
+if(daily){
+ if(params.get('daily')!==daily.day)history.replaceState(null,'',daily.url)
+ document.body.classList.add('daily')
+}
+const selected=catalog.find(entry=>entry.id===(daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
 const inland=slug!=='ocean'
 const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const course=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
-const clubRoom=clubhouse(),key=clubRoom.key(slug)
+const key=daily?.key||clubRoom.key(slug)
 let saved={}
 function loadRound(id){
  try{const raw=localStorage.getItem(id);if(raw)return JSON.parse(raw)||{}}catch{}
@@ -43,22 +51,25 @@ function loadRound(id){
  }
  return {}
 }
-saved=loadRound(key)
+saved=daily?.saved||loadRound(key)
 const practice=Number(params.get('practice'))||0
-const isPractice=practice>0&&practice<=course.length&&Number.isInteger(practice)
-if(!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
+const isPractice=!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
+if(!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<course.length?saved.scores:[]
 const {config,players,other}=clubRoom
-const localPair=!isPractice&&config.mode==='local',cpu=!isPractice&&config.mode==='cpu',paired=localPair||cpu
+const localPair=!daily&&!isPractice&&config.mode==='local',cpu=!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
 const first=players[config.first],roster=[first,other]
+// Cosmetic choices carry over, but a daily entry always has the same equipment.
+const fitted=(p,item)=>!daily&&isFitted(p,item)
 let golfer=first
 const opponents=paired&&Array.isArray(saved.opponents)?saved.opponents:[]
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
-const hole=isPractice?practice-1:scores.length
+const hole=daily?daily.current.number-1:isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
 const lastHole=hole===course.length-1
+const signature=({'sawgrass:17':'island','pebble:8':'cliffs','triggs:6':'pond'})[slug+':'+(hole+1)]||''
 const sunset=inland?hole>=Math.floor(course.length*.78):hole===2
 const grade=layout.grade||(inland?[.009*cos(hole*3.8+season),.007*sin(2.3*hole+.5+season)]:[-.009,.004])
 const windDir=[1.21,-.85,2.39][hole%3]+hole*.36+season*.79
@@ -149,23 +160,29 @@ function surface(u,v){
  return abs(u-axis(v))<widthAt(v)&&v<pin-2?'Fairway':'Rough'
 }
 const number=pad(hole+1)
-if(world){
- const delta=layout.terrain.deltaFt
+const advice=({
+ island:'Check the carry diamond. Backspin leaves more room to land on the island.',
+ cliffs:'Lay up before the cliff. Check your carry over the inlet on the second shot.',
+ pond:'Follow the fairway left. The long way around the bend opens up the green.'
+})[signature]||layout.tip
+if(world||signature){
+ const delta=layout.terrain?.deltaFt||0
  const caption=[title,layout.name,layout.yards+' yd'].filter(Boolean).join(' · ')
  const elevation=Math.abs(delta)<3?'':(' · '+(delta>0?'Uphill ≈':'Downhill ≈')+Math.abs(delta)+' ft')
  $('holeNote').textContent=caption+elevation
- $('holeAdvice').textContent=layout.tip
+ $('holeAdvice').textContent=advice
  $('caddie').hidden=false
 }
 document.querySelector('header small').textContent=venue
 document.querySelector('header strong').textContent=title
-document.querySelector('#stats span').textContent=(isPractice?'Practice':number+' / '+pad(course.length))+' · Par '+par
+document.querySelector('#stats span').textContent=(daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':number+' / '+pad(course.length))+' · Par '+par
 $('credit').hidden=!inland
 document.title=venue+' · '+title
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
 function storeRound(extra={}){
  if(isPractice)return
  const state=paired?{x:balls[0].x,z:balls[0].z,shots:balls[0].shots,balls,last,handoff,complete:balls.every(b=>b.done)}:{x,z,shots}
+ if(daily){daily.save({scores,...state,...extra});return}
  const value=JSON.stringify({scores,run,opponents,...state,...extra})
  try{localStorage.setItem(key,value)}catch{
   try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(value))}catch{}
@@ -173,7 +190,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.8.1')
+ u.searchParams.set('v','9.9')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -195,7 +212,7 @@ function roundMark(){
  const mark=$('roundMark')
  mark.hidden=isPractice||won
  if(mark.hidden)return
- const diff=vsPar(course,paired&&active===1?opponents:scores)
+ const diff=vsPar(daily?.holes||course,paired&&active===1?opponents:scores)
  mark.textContent=relative(diff)
  mark.setAttribute('aria-label',roster[active].name+' · '+(diff?Math.abs(diff)+' ':'')+parWords(diff)+' · Open scorecard')
 }
@@ -244,13 +261,17 @@ function showResult(){
  const sum=totalOf(card)
  const rows=[{name:first.name,scores:card}]
  if(paired)rows.push({name:other.name,scores:rivalCard})
- const board=standings(isPractice?[layout]:course,rows)
+ const board=standings(isPractice?[layout]:daily?.holes||course,rows)
  clubRoom.badge(first)
  $('roundMark').hidden=true
- $('clubAfter').hidden=isPractice||!lastHole
+ $('clubAfter').hidden=!!daily||isPractice||!lastHole
  $('result').scrollTop=0
  $('result').hidden=false
  const holeResult=score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+ if(daily){
+  dailyResult(daily,card,holeResult)
+  return
+ }
  const finalSolo=!isPractice&&!paired&&lastHole
  document.querySelector('#result small').textContent=title+' · Par '+par+(finalSolo?' · '+holeResult:'')
  $('score').textContent=finalSolo?'Round complete':holeResult
@@ -651,16 +672,21 @@ blades.wrapS=blades.wrapT=T.RepeatWrapping;blades.anisotropy=4
 // The playable mesh and high-resolution lie map keep their own dimensions.
 const scenerySpan=max(1640,Math.ceil(pin*4))
 const backdropSpan=max(scenerySpan,Math.ceil(pin*7.6))
-let hinterland
 const lakeClock={value:0}
-const turf=new T.MeshLambertMaterial({map:grass})
+// Keep the opaque depth pass for trees, people and the ball. Blend only
+// the perimeter over the real backdrop after lighting, reflections and fog.
+// This also hides the height offset between the lake and the flat map.
+const turf=new T.MeshLambertMaterial({
+ map:grass,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+ blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
+})
 turf.onBeforeCompile=s=>{
  Object.assign(s.uniforms,{
-  lakeClock,woods:{value:hinterland},blades:{value:blades},lawn:{value:turfDetail},beach:{value:sandDetail},
+  lakeClock,blades:{value:blades},lawn:{value:turfDetail},beach:{value:sandDetail},
   breeze:{value:new T.Vector2(wind[0],wind[1]).multiplyScalar(.42)}
  })
  s.fragmentShader=`uniform float lakeClock;
- uniform sampler2D woods,blades,lawn,beach;
+ uniform sampler2D blades,lawn,beach;
  uniform vec2 breeze;
  `+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  const vec2 extent=vec2(${span}.0,${depth}.0);
@@ -699,19 +725,19 @@ turf.onBeforeCompile=s=>{
  float sandLight=clamp(.955+(sand-.51)*1.52+ridge*.078+slope*.81+grassPatch.b*.23,.47,1.4);
  diffuseColor.rgb=mix(turfColor,diffuseColor.rgb*vec3(1.,.988,.947)*sandLight,grains);
  vec2 edgeDist=min(yard,extent-yard);
- float margin=min(${inland?'edgeDist.x':'yard.x'},edgeDist.y);
- float encroach=1.+4.*sin(yard.y*.13)+2.*cos(yard.x*.15);
- vec2 mapUV=.5+(localYard-vec2(0.,${pin/2}))/${scenerySpan}.;
- vec3 distant=texture2D(woods,mapUV).rgb;
- float aerial=smoothstep(65.,260.,cameraPosition.y);
- float blend=1.-smoothstep(.75,18.+encroach+aerial*12.,margin);
- diffuseColor.rgb=mix(diffuseColor.rgb,distant*.98,blend);
+ // Longer feather along the flanks, shorter behind the tee. Dappled
+ // transitions stop at the same zero-coverage rim at every zoom level.
+ float aerial=smoothstep(38.,190.,cameraPosition.y);
+ float feather=clamp(grassPatch.b*17.+cut.b*4.,-5.,5.);
+ float flank=smoothstep(1.5,18.+aerial*15.+feather,${inland?'edgeDist.x':'yard.x'});
+ float ends=smoothstep(1.5,13.+aerial*7.+feather,edgeDist.y);
+ float coverage=flank*ends;
  // World-space light follows the same wind as the flag and shot model.
  vec2 drift=localYard-breeze*lakeClock;
  float cloud=texture2D(blades,drift*vec2(.0039,.0052)+.21).b;
  // Vary the light across a hole, with warm clearings and blue shade.
  vec3 sunlight=mix(vec3(.65,.767,.94),vec3(1.2,1.116,.976),smoothstep(.22,.674,cloud));
- diffuseColor.rgb*=mix(sunlight,vec3(1.),max(blend,aerial*.78));
+ diffuseColor.rgb*=mix(sunlight,vec3(1.),max(1.-coverage,aerial*.78));
  ${inland&&banks?`
  // A view-dependent reflection of sky and the opposite bank, distorted by
  // two wave scales. The existing lie texture doubles as the shoreline mask.
@@ -746,9 +772,10 @@ turf.onBeforeCompile=s=>{
   pool*=mix(.58,1.25,cloud)*(1.-rim*.55)*(.81+.41*reflection);
   diffuseColor.rgb=mix(diffuseColor.rgb,pool,pond);
  }` : ''}
- `)
+ `).replace('#include <fog_fragment>',`#include <fog_fragment>
+ gl_FragColor.a=coverage;`)
 }
-mesh(land,turf)
+mesh(land,turf).renderOrder=-1
 // Ground the ball in a thin layer of cut grass. Reuse the terrain's exact
 // triangles and update this one small buffer only when the lie changes.
 const tufts=(()=>{
@@ -843,7 +870,7 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
 {
  const data=overview
  const edge=scenerySpan
- hinterland=texture(1280,1280,(g,W,H)=>{
+ const hinterland=texture(1280,1280,(g,W,H)=>{
   // A low-res canopy density mask clears the actual routes, ponds and greens.
   // All map coordinates use the tee's rotation, including the neighbouring holes.
   const layers={}
@@ -951,11 +978,35 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
   cut('tee','#92bf5fe6','#458142',2)
   cut('green','#a4cc67cc','#538c42',5)
   cut('bunker','#e6d5ae','#736837',2)
-  cut('water_hazard','#397680','#345538',5)
-  cut('lateral_water_hazard','#397680','#345538',5)
+  // A lake can be split into adjacent survey polygons at an islet.
+  // Ink all shorelines first, then run one continuous ripple field
+  // through the water, covering shared edges on both banks.
+  const lakes=['water_hazard','lateral_water_hazard']
+  if(lakes.some(k=>layers[k]?.length)){
+   const tile=document.createElement('canvas')
+   tile.width=tile.height=256
+   const ctx=tile.getContext('2d'),water=ctx.createImageData(256,256)
+   for(let i=0,k=0;i<field.length;i++){
+    const ripple=field[i]*.14+field[(i*3)&65535]*.072
+    water.data[k++]=46+ripple;water.data[k++]=98+ripple;water.data[k++]=117+ripple;water.data[k++]=255
+   }
+   ctx.putImageData(water,0,0)
+   g.strokeStyle='#345538';g.lineWidth=4.4
+   for(const k of lakes)paths(k,()=>g.stroke())
+   g.fillStyle=g.strokeStyle=g.createPattern(tile,'repeat')
+   g.lineWidth=1.25
+   for(const k of lakes)paths(k,()=>{g.stroke();g.fill()})
+  }
   if(seaMap){
+   // Erase in pixel space so a transformed composite cannot clip the
+   // coastal polygon at the tee (local y=0) on some canvas engines.
+   g.setTransform(1,0,0,1,0,0)
    g.globalCompositeOperation='destination-out'
-   paths('sea',()=>g.fill())
+   for(const ring of layers.sea){
+    g.beginPath()
+    for(const [u,v] of ring)g.lineTo((u/edge+.5)*W,((v-pin/2)/edge+.5)*H)
+    g.closePath();g.fill()
+   }
    g.globalCompositeOperation='source-over'
   }
  })
@@ -973,7 +1024,19 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
  const surround=mesh(backdrop,new T.MeshBasicMaterial({map:hinterland,alphaTest:.46}))
  surround.rotation.x=-PI/2;surround.position.set(0,inland?-3.66:-3.62,-pin/2)
  if(seaMap)surround.position.y=-1.9
+ // In Aim the flat course map sits below the surveyed terrain. Project
+ // its markings up to the height of the grounds so paths and waterlines
+ // meet at oblique camera angles. Sea-level artwork stays at the coast.
+ if(inland&&!seaMap){
+  const level=layout.wall?meshFloor(0,pin-34):meshFloor(0,pin)
+  surround.material.onBeforeCompile=s=>{
+   s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+    float lift=smoothstep(23.,72.,cameraPosition.y)*${(level-surround.position.y).toFixed(4)}/max(1.,cameraPosition.y+${-surround.position.y});
+    vMapUv+=(vec2(cameraPosition.x,-cameraPosition.z-${(pin*.5).toFixed(1)})-position.xy)*(lift/${edge}.);`)
+  }
+ }
  ocean.visible=!inland||!!seaMap
+ surround.renderOrder=ocean.renderOrder=-2
 }
 
 // Batch shoreline rocks, pines and dune grasses.
@@ -1634,13 +1697,14 @@ let timing=false,planning=false,zoom=0,anchor,spin=0,bag,club,goal,manual=false,
 let lastSwing=null,replaying=null
 const opts=()=>({x,z,putt,wind,grade,spin,height,clubName:bag[club]?.[1]})
 const model=(p=goal,delta=0)=>forecast({...opts(),dir:angle+aim+delta,length:range*p})
-function hazard(f){
+function hazard(f,onRisk){
  // Inspect roll as well as first contact, leaving airborne carries alone.
  const samples=max(1,Math.ceil((f.total-f.carry)*2))
  for(let k=0;k<=samples;k++){
-  const [a,b]=f.at(1-(putt?1:.25)*Math.sqrt(1-k/samples))
+  const t=1-(putt?1:.25)*Math.sqrt(1-k/samples)
+  const [a,b]=f.at(t)
   const zone=surface(a,b)
-  if(zone==='Out'||zone==='Water')return zone
+  if(zone==='Out'||zone==='Water'){onRisk?.(t,zone);return zone}
  }
 }
 function pinDistance(y){
@@ -1715,7 +1779,7 @@ function recommend(){
 function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);lie=surface(x,z);putt=lie==='Green'
  bag=available(lie,shots,d)
- if(isFitted(golfer,'woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
+ if(fitted(golfer,'woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
  spin=power=aim=alignment=0;drag=planPointer=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
  $('dist').textContent=measure(d)+' to pin';$('shot').textContent='Shot '+(shots+1)
@@ -1805,7 +1869,7 @@ function displayRadius(p){
  // The aerial map uses a locator. On the course, keep the distant ball
  // readable, but never carry that minimum screen size into a cup close-up.
  if(planning)return max(ballRadius,distance*(shots?.0054:.0048))
- if(replaying)return ballRadius
+ if(replaying&&!replaying.follow)return ballRadius
  const away=ease(sat((hypot(p.x,p.z+pin)-1.5)/7))
  const floor=distance*(.00325+.00105*ease(sat((distance-12)/10)))
  return mix(ballRadius,max(ballRadius,floor),away)
@@ -1819,7 +1883,8 @@ function place(u,v,Y=0){
  // The rolling axis is perpendicular to the line of travel.
  const dx=u-(replaying?.x??x),dz=v-(replaying?.z??z)
  const distance=hypot(dx,dz)
- const airborne=replaying?distance:putt||!shot?0:distanceTravelled<.75?distance:shot.carry
+ const airborne=replaying?(replaying.follow&&distanceTravelled>=.75?replaying.path.carry:distance):
+  putt||!shot?0:distanceTravelled<.75?distance:shot.carry
  const rotation=(distance-1.14*airborne)/ballRadius
  if(distance>0)ball.quaternion.setFromAxisAngle(new V(-dz,0,-dx).normalize(),rotation)
  else ball.quaternion.identity()
@@ -1925,6 +1990,119 @@ function flightInk(sx,sy,gap){
   ink.restore()
  }
 }
+// The two shapes here also key the numbers below the map. A red cross marks
+// a stopped shot. Beyond that point the pale ring is only the drag handle.
+function aimPath(f,px,py,pok){
+ const [a,b]=f.end,delta=hypot(a,b-pin),compact=h<=530
+ const gold='#ffdc83',aqua='#6bffea',red='#ff9c85',dark='#042d34'
+ const pinOff=!pok||px<16||px>w-22||py<h*.25||py>h*.71
+ const onMap=([X,Y,ok])=>ok&&X>5&&X<w-5&&Y>0&&Y<h
+ // Meet the actual ground at carry and finish, interpolating between
+ // them so a cliff or raised bunker can't pull an airborne line backwards.
+ const floor=(u,v)=>max(inland?-2.74:-4,meshFloor(u,v))
+ const start=floor(x,z),bounce=floor(f.cx,f.cz),end=floor(a,b),roll=rollLength(f)
+ const pathPoint=t=>{
+  const [u,v]=f.at(t),dist=hypot(u-x,v-z)
+  const level=putt?mix(start,end,sat(dist/max(.001,f.total))):
+   t<.75?mix(start,bounce,sat(dist/max(.001,f.carry))):
+   mix(bounce,end,sat(hypot(u-f.cx,v-f.cz)/max(.001,roll)))
+  return project(u,v,level-height(u,v)+(putt?.003:.045))
+ }
+ const path=Array.from({length:61},(_,i)=>pathPoint(i/60))
+ const [cx,cy]=path[45],[ux,uy]=path[60]
+ const carryVisible=onMap(path[45]),finishVisible=onMap(path[60])
+ const span=hypot(cx-ux,cy-uy)
+ const radius=putt?13:clamp(span-8,6,zoom?17:14)
+ if(putt){
+  // The short tails point downhill, using the same gradient as the putt.
+  // The map stays aligned to the hole even as the player moves the aim.
+  const step=zoom?holeDistance()/(2**zoom*13):clamp(d/6,.135,1.8)
+  const across=grade[0]*cos(angle)-grade[1]*sin(angle)
+  const along=grade[0]*sin(angle)+grade[1]*cos(angle)
+  const scale=min(860,9/max(.0001,hypot(across,along)))
+  for(let i=-6;i<=6;i++)for(let j=-7;j<=7;j++){
+   const U=(zoom?anchor[0]:x*.5)+step*(i*cos(angle)+j*sin(angle))
+   const Z=(zoom?anchor[1]:(z+pin)*.5)+step*(j*cos(angle)-i*sin(angle))
+   const [A,B,show]=project(U,Z,.014)
+   if(!show||A<0||A>w||B<0||B>h||surface(U,Z)!=='Green')continue
+   line([[A+across*scale,B-along*scale],[A,B]],'#d6ffe954',1.35)
+   circle(A,B,1.4,'#e7fff2a1')
+  }
+ }
+ const danger=landing==='Water'||landing==='Out'
+ let stop=1
+ if(danger)hazard(f,t=>{stop=t})
+ const first=danger&&!putt&&stop===.75
+ const stopPoint=danger?pathPoint(stop):path[60]
+ const [rx,ry]=stopPoint
+ const through=Math.floor(stop*60)
+ ink.save();ink.shadowBlur=4;ink.shadowColor='#073b40'
+ const route=ink.createLinearGradient(0,0,0,h)
+ route.addColorStop(.66,'#5bf9f0');route.addColorStop(.82,'#5bf9f000')
+ if(putt)line([...path.slice(0,through+1),stopPoint],route,2.4)
+ else{
+  line(path.slice(0,46),route,2.4)
+  if(!first)line([...path.slice(45,through+1),stopPoint],danger?red:gold,2.2,[4,4])
+ }
+ if(danger)line([stopPoint,...path.slice(through+1)],'#ffffff88',1.7,[2,5])
+ ink.restore()
+ if(putt&&pok)circle(px,py,8,'#ffffffed',1.6,.72)
+ if(!putt&&pok&&py>75&&py<h-90&&px>0&&px<w){
+  line([[px,py],[px,py-23]],'#fff',2)
+  ink.fillStyle='#ff593b';ink.beginPath();ink.moveTo(px,py-24);ink.lineTo(px+15,py-19);ink.lineTo(px,py-13);ink.fill()
+ }
+ if(zoom&&pinOff){
+  const dx=-a*cos(angle)-(pin-b)*sin(angle),dy=-a*sin(angle)+(pin-b)*cos(angle)
+  const dir=atan2(dx,dy),edge=max(abs(sin(dir)),abs(cos(dir)))
+  const arrow='↑↗→↘↓↙←↖'[(Math.round(dir*4/PI)+8)%8]
+  pill(w*.5+sin(dir)/edge*(w*.5-42),h*(.5-.187*cos(dir)/edge),'Pin '+arrow,'#ffdf93')
+ }
+ if(finishVisible){
+  const color=danger?'#ffffffbd':landing==='Sand'?'#ffc493':aqua
+  circle(ux,uy,radius,'#062b3966')
+  circle(ux,uy,radius,dark,3.8)
+  circle(ux,uy,radius,color,2.1)
+  if(!danger)circle(ux,uy,3,color)
+  for(const sign of [-1,1])line([[ux+sign*(radius-2),uy],[ux+sign*(radius+5),uy]],'white',2)
+ }
+ if(!putt&&carryVisible){
+  const size=clamp(span*.32,4.2,7)
+  const points=[[cx,cy-size],[cx+size,cy],[cx,cy+size],[cx-size,cy],[cx,cy-size]]
+  line(points,dark,4);ink.fillStyle=first?red:gold;ink.fill()
+ }
+ if(danger&&onMap(stopPoint)){
+  circle(rx,ry,8.6,'#6f231c')
+  circle(rx,ry,8.5,red,1.7)
+  for(const k of [-1,1])line([[rx-3,ry-3*k],[rx+3,ry+3*k]],'white',2)
+ }
+ const high=compact?85:min(222,h*.26),low=h-(compact?135:min(222,h*.32))
+ if(!putt&&!first&&carryVisible&&cy>high&&cy<low){
+  const side=cx>100?-1:1
+  const y=cy+(span<33?13:0)
+  line([[cx+side*8,cy],[cx+side*21,y]],gold,1.5)
+  pill(cx+side*50,y,'Carry',gold)
+ }else if(zoom&&!putt&&!danger&&cy>=low&&uy<low-35){
+  // At high zoom the landing mark may be under the footer or off the
+  // chart. Indicate the direction without inventing a nearer landing.
+  pill(clamp(cx-61,48,w-48),low,'Carry ↓',gold)
+ }
+ if(danger){
+  const clearAbove=uy-41>high&&(!pok||abs(ux-px)>97||abs(uy-41-py)>46)
+  const Y=clearAbove?uy-41:min(max(ry,uy,first||putt?uy:cy)+42,uy+80)
+  pill(ux,clamp(Y,high,low),riskText(f),red)
+ }else if(finishVisible){
+  const remaining=delta<.064?'On pin':(delta<1/3?Math.round(delta*36)+' in':pinDistance(delta))+(putt?' to cup':' to pin')
+  const besidePin=pok&&abs(py-uy)<44&&abs(px-ux)<146
+  const side=besidePin&&ux>147&&ux<w-147?(px>=ux?-1:1):ux<w*.5?1:-1
+  // Keep the pin clear when the shot ends close to it or the header.
+  const useSide=uy-40<high||abs(px-ux)<70&&abs(uy-40-py)<46
+  const Y=clamp(uy-(useSide?14:40),high,low)
+  const nearFlag=pok&&abs(Y-(py-12))<25
+  const labelX=ux+(useSide?side*89:0)
+  const intersects=nearFlag&&labelX+48>px-4&&labelX-48<px+18
+  pill(labelX,intersects&&py-44>=high?py-44:Y,remaining,aqua)
+ }
+}
 function guideInk(sx,sy,gap){
  const f=model(power||goal,alignment)
  const [a,b]=f.end
@@ -1942,58 +2120,7 @@ function guideInk(sx,sy,gap){
     circle(X,sy,2.25,'#123b49')
    }
   }
-  // One projected route with a single carry marker and a finish reticle.
-  // Using the ball-to-target plane avoids doubling back over steep banks.
-  const start=meshFloor(x,z),end=max(-2.74,meshFloor(a,b))
-  const pointOnLine=t=>{
-   const [u,v]=f.at(t)
-   const progress=sat(hypot(u-x,v-z)/max(.001,f.total))
-   return project(u,v,mix(start,end,progress)-height(u,v)+(putt?.003:.045))
-  }
-  const path=Array.from({length:61},(_,i)=>pointOnLine(i/60))
-  const [tx,ty,tok]=path[45]
-  const [ux,uy,targetOK]=path[60]
-  const color=warning?'#ffba74':'#63fff0'
-  if(putt){
-   // Dots reveal the break without putting a second aiming line on the green.
-   const step=zoom?holeDistance()/(2**zoom*13):clamp(d/6,.135,1.8)
-   for(let i=-6;i<=6;i++)for(let j=-7;j<=7;j++){
-    const U=(zoom?anchor[0]:x*.5)+step*(i*cos(angle)+j*sin(angle))
-    const Z=(zoom?anchor[1]:(z+pin)*.5)+step*(j*cos(angle)-i*sin(angle))
-    const [A,B,show]=project(U,Z,.014)
-    if(show&&surface(U,Z)==='Green')circle(A,B,1.25,'#dcfff58a')
-   }
-  }
-  ink.save();ink.shadowBlur=4;ink.shadowColor='#073b40'
-  // Fade a close-up's offscreen origin before it reaches the controls.
-  const route=ink.createLinearGradient(0,0,0,h)
-  route.addColorStop(.66,'#5bf9f0');route.addColorStop(.82,'#5bf9f000')
-  line(path,route,2.5);ink.restore()
-  if(!putt&&tok&&ty<h*.81&&hypot(tx-ux,ty-uy)>24)circle(tx,ty,3.9,'white')
-  if(putt&&pok)circle(px,py,9,'#ffffffed',1.6,.72)
-  if(!putt&&pok&&py>75&&py<h-90&&px>0&&px<w){
-   line([[px,py],[px,py-23]],'#fff',2)
-   ink.fillStyle='#ff593b';ink.beginPath();ink.moveTo(px,py-24);ink.lineTo(px+15,py-19);ink.lineTo(px,py-13);ink.fill()
-  }
-  if(zoom&&(!pok||px<16||px>w-22||py<h*.25||py>h*.71)){
-   // Keep a bearing to the pin even when zoomed in on a faraway layup.
-   const dx=-a*cos(angle)-(pin-b)*sin(angle),dy=-a*sin(angle)+(pin-b)*cos(angle)
-   const dir=atan2(dx,dy),edge=max(abs(sin(dir)),abs(cos(dir)))
-   const arrow='↑↗→↘↓↙←↖'[(Math.round(dir*4/PI)+8)%8]
-   pill(w*.5+sin(dir)/edge*(w*.5-42),h*(.5-.187*cos(dir)/edge),'Pin '+arrow,'#ffdf93')
-  }
-  if(targetOK){
-   circle(ux,uy,29,'#042c3057',0,.77);circle(ux,uy,28,color,2,.77);circle(ux,uy,16,'#ffffffcf',1,.77)
-   if(zoom){circle(ux,uy,5,'#062d30cc',1.7);circle(ux,uy,3.5,color,1.7)}
-   else circle(ux,uy,6,color,0,.77)
-   for(const s of [-1,1]){
-    line([[ux+s*23,uy],[ux+s*34,uy]],'white',2.5)
-    line([[ux,uy+s*17],[ux,uy+s*26]],'white',2.5)
-   }
-   const delta=hypot(a,b-pin)
-   const label=zoom&&delta<10&&landing==='Green'?(delta<.064?'On pin':pinDistance(delta)+' to pin'):measure(f.total)+' · '+landing
-   pill(ux,clamp(uy<160||abs(px-ux)<72&&abs(uy-44-py)<48?uy+43:uy-44,105,h-180),label,warning?'#ffca89':'white')
-  }
+  aimPath(f,px,py,pok)
   return
  }
  // Project the shot on a local plane. Sample travel along the intended line,
@@ -2029,7 +2156,7 @@ function guideInk(sx,sy,gap){
   circle(ex,ey,size,'#033e3b54',0,.33)
   circle(ex,ey,size,color,1.65,.33)
   circle(ex,ey,2,'white')
-  if(drag?.mode==='aim')pill(ex,ey-31,measure(f.total)+' · '+landing,color)
+  if(drag?.mode==='aim')pill(ex,ey-31,riskText(f)||measure(f.total)+' · '+landing,color)
   ink.restore()
  }
  if(guide.length>1){
@@ -2072,7 +2199,7 @@ function draw(idle=false){
  if((!gallery&&faces)||(natureOn&&!air)){
   const teeAngle=x===0&&z===0?angle+aim:inland&&pin>270?atan2(axis(250),250):0
   if(natureOn&&!air){
-   const setting={T,scene,slug,hole,pin,season,style:selected.style,sunset,wind,teeAngle,meshFloor,axis,widthAt,surface:scenerySurface,coastAt,trees:layout.trees}
+   const setting={T,scene,slug,hole,pin,season,signature,style:selected.style,sunset,wind,teeAngle,meshFloor,axis,widthAt,surface:scenerySurface,coastAt,trees:layout.trees}
    air=createAir(setting)
    fauna=createFauna(setting)
   }
@@ -2132,6 +2259,48 @@ function address(){
  distanceTravelled=0;player.visible=!putt&&!planning;flag.visible=pennantShadow.visible=!putt&&!planning
  setCamera();place(x,z);swing(-power*1.98);draw()
 }
+function rollLength(f){return hypot(f.end[0]-f.cx,f.end[1]-f.cz)}
+function riskText(f){
+ if(landing==='Out')return 'Out of bounds'
+ if(landing==='Water')return !putt&&surface(f.cx,f.cz)==='Water'?'First bounce in water':'Rolls into water'
+}
+const readCells=Array.from({length:3},()=>{
+ const el=document.createElement('span'),title=document.createElement('b'),value=document.createElement('span')
+ el.append(title,value)
+ return {el,title,value}
+})
+function showPlan(f,risk){
+ const guide=$('guide')
+ if(guide.firstChild!==readCells[0].el)guide.replaceChildren(...readCells.map(q=>q.el))
+ const cell=(i,kind,label,text)=>{
+  const {el,title,value}=readCells[i]
+  if(el.className!==kind)el.className=kind
+  if(title.textContent!==label)title.textContent=label
+  if(value.textContent!==text)value.textContent=text
+ }
+ if(putt){
+  const across=grade[0]*cos(angle+aim)-grade[1]*sin(angle+aim)
+  const along=grade[0]*sin(angle+aim)+grade[1]*cos(angle+aim)
+  const pct=s=>abs(s)<.0005?'Level':(abs(s)*100).toFixed(1)+'%'
+  cell(0,'','Slope',pct(along)+(abs(along)<.0005?'':along>0?' uphill':' downhill'))
+  cell(1,'','Break',pct(across)+(abs(across)<.0005?'':across>0?' ←':' →'))
+  cell(2,risk?'risk':'finish',risk?'Penalty':'Finish',risk?'+1 stroke':measure(f.total))
+ }else{
+  const zone=surface(f.cx,f.cz)
+  const length=n=>n<1?Math.round(n*36)+' in':measure(n)
+  cell(0,zone==='Water'||zone==='Out'?'risk':'carry','Carry',length(f.carry)+' · '+zone)
+  if(risk){
+   cell(1,'risk','Roll',zone===landing?'None':landing)
+   cell(2,'risk','Penalty','+1 stroke')
+  }else{
+   // Show the gain in displayed yards. Rounding the three distances
+   // independently would give inconsistent totals (129 + 13 = 141).
+   const roll=Math.round(f.total)-Math.round(f.carry)
+   cell(1,'','Roll','+'+length(roll>0?roll:rollLength(f)))
+   cell(2,'finish','Finish',length(f.total)+' · '+landing)
+  }
+ }
+}
 function update(){
  const f=model(power||goal,alignment)
  landing=hazard(f)||surface(f.end[0],f.end[1])
@@ -2142,14 +2311,18 @@ function update(){
  $('windArrow').style.transform='rotate('+(windDir-(planning?mapBearing():angle+aim))+'rad)'
  $('windSpeed').textContent=windMph.toFixed(1)+' mph'
  $('bag').setAttribute('aria-label','Club · '+bag[club][1])
- $('guide').textContent=planning?(putt?pinDistance(hypot(f.end[0],pin-f.end[1]))+' from cup · '+(cos(angle)*grade[0]-sin(angle)*grade[1]<0?'Break →':'Break ←')+' · Drag to aim':Math.round(f.carry)+' yd carry · '+pinDistance(hypot(f.end[0],pin-f.end[1]))+' left · '+(zoom?'Drag to refine':'Pinch to zoom')):
- power?'Sweep straight up through the ball':putt?(cos(angle+aim)*grade[0]-sin(angle+aim)*grade[1]<0?'Break →':'Break ←')+' · Tap Swing or swipe down and up':
- 'Slide sideways to aim · Lift, then swipe down & up'
- if(!planning&&!power&&d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
- if(!planning&&!power&&shots===0&&hole===1&&!inland)$('guide').textContent='Carry the cove · Pull to the mark and sweep up'
- if(!power&&['Water','Out','Sand'].includes(landing))$('guide').textContent=({Water:'Water hazard',Out:'Out of bounds',Sand:'In the sand'})[landing]+' · Adjust your aim'
- if(!power&&slug==='sawgrass'&&hole===16&&z===0&&landing==='Water'&&surface(f.cx,f.cz)==='Water'&&surface(...f.end)==='Green')
-  $('guide').textContent='First bounce in water · Aim farther onto the green'
+ const risk=riskText(f)
+ if(planning)showPlan(f,risk)
+ else{
+  $('guide').textContent=power?'Sweep straight up through the ball':putt?(cos(angle+aim)*grade[0]-sin(angle+aim)*grade[1]<0?'Break →':'Break ←')+' · Tap Swing or swipe down and up':
+   'Slide sideways to aim · Lift, then swipe down & up'
+  if(!power&&d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
+  if(!power&&shots===0&&hole===1&&!inland)$('guide').textContent='Carry the cove · Pull to the mark and sweep up'
+  if(!power&&(risk||landing==='Sand')){
+   const hint=risk==='First bounce in water'&&surface(...f.end)==='Green'?'Aim farther onto the green':'Adjust your aim'
+   $('guide').textContent=(risk||'In the sand')+' · '+hint
+  }
+ }
  if(drag||planPointer){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
  else address()
 }
@@ -2161,7 +2334,7 @@ function playWaitingShot(){
  $('watchShot').hidden=true
  begin()
 }
-const audio=createGolfAudio({coast:!inland||!!layout.sea,windMph,onReady:playWaitingShot})
+const audio=createGolfAudio({slug,hole,coast:!inland||!!layout.sea,windMph,onReady:playWaitingShot})
 $('watchShot').onclick=()=>{
  audio.unlock()
  // Never trap the player if sound is unavailable on this device.
@@ -2352,7 +2525,12 @@ function touchdown(path,spin,power){
  const soft=first==='Rough',dead=first==='Sand'||first==='Out'||first==='Water'
  const energy=sat(.12+.61*Math.sqrt(path.carry/250)+.27*power)
  const firm=dead?0:soft?.50:first==='Green'?.83:1
- const hop=firm*(.082+.030*energy)*(1+.10*spin)
+ // A backspun approach checks sooner than a shot onto the firm cliffs.
+ // Keep flight times, horizontal travel and the landing point unchanged.
+ const response=signature?clamp((signature==='cliffs'?1.06:signature==='pond'?.95:1)+spin*.16,.74,1.22):1+.10*spin
+ const hop=firm*(.082+.030*energy)*response
+ // The visible ocean sits above the seabed sampled by the flight model.
+ const deck=signature?max(-2.75,meshFloor(path.cx,path.cz))-height(path.cx,path.cz):0
  const next=.75+hop
  const [a,b]=path.at(next)
  const second=surface(a,b)
@@ -2365,12 +2543,12 @@ function touchdown(path,spin,power){
   return 5.363*(t-start)*(end-t)*seconds*seconds
  }
  return (t,u,v,lift)=>{
-  if(t<.75)return lift
+  if(t<.75)return signature?max(0,lift+height(u,v)-meshFloor(u,v)+deck*ease(sat((t-.43)/.32))):lift
   if(dead&&first!=='Sand')return 0
   if(!landed){
    audio.bounce({lie:first,power,energy})
    landed=true
-   if(!rivalTurn)$('phase').textContent='Carry '+Math.round(path.carry)+' yd'
+   if(!rivalTurn&&!replaying)$('phase').textContent='Carry '+Math.round(path.carry)+' yd'
    // A dropped frame must not stack two impacts at the same instant.
    if(t>=next)tapped=true
   }
@@ -2392,6 +2570,83 @@ function touchdown(path,spin,power){
 // first contact so the ground stays still on chips and long approaches alike.
 function followPoint(u,v,lift,t){
  return new V(u,meshFloor(u,v)+lift*ease(sat((.75-t)/.043)),-v)
+}
+// On the featured holes the camera eases sideways to show the carry,
+// then closes on the green. The lens tracks the ground during a bounce.
+// This pass is shared by the player, the opponent and the landing replay.
+function followFeature(path,t,dir,start,orientation,putting,u,v,lift){
+ const sweep=reducedMotion?0:({island:.19,cliffs:-.24,pond:.16})[signature]
+ const close=putting?ease(sat(t*1.24)):ease(sat((t-.32)/.68))
+ const left=hypot(path.end[0],path.end[1]-pin)
+ const yaw=dir+sweep*ease(sat((t-.12)*1.32))*(putting?.56:1)
+ const back=putting?clamp(path.total*.19,1.06,2.2):
+  mix(clamp(path.total*.137,5.5,29),clamp(2.65+left*.26,2.65,6.9),close)
+ // Ease the last few feet of descent into the landing. A small, symmetric
+ // shoulder rounds off the change in vertical speed at first contact.
+ const feel=max(0,1-abs(t-.75)/.022)
+ const shoulder=feel&&!putting?.10*min(6,path.at(.70)[2])*feel*feel:0
+ const look=new V(u,max(-2.75,meshFloor(u,v)+(t<.75?lift:0))+shoulder,-v)
+ const eye=new V(u-back*sin(yaw),look.y+back*(putting?.66:.49+.26*sin(PI*t)),-v+back*cos(yaw))
+ if(!putting){
+  // Round off the descent before contact, even over a vertical bulkhead.
+  const bank=max(-2.75,meshFloor(path.cx,path.cz))
+  const fall=look.y-bank
+  eye.y+=.5*(hypot(fall,back*.47)-fall)*ease(sat((t-.47)*4))*(1-close)
+ }
+ const settle=putting?close:ease(sat((t-.105)*3.45))
+ if(start)eye.lerp(start,1-settle)
+ // A steep bank behind the ball mustn't hide the final bounce.
+ for(const a of [.25,.5,.75,1]){
+  const ground=meshFloor(mix(u,eye.x,a),mix(v,-eye.z,a))
+  eye.y=max(eye.y,look.y+(ground-look.y+.08)/a)
+ }
+ cam.position.copy(eye)
+ look.y+=back*(putting?.036:.088)
+ cam.lookAt(look)
+ if(orientation)cam.quaternion.slerp(orientation,1-(putting?close:ease(sat(t*12))))
+}
+// Splash rings and a single instanced spray are allocated on first use.
+// Physics and audio determine the exact contact location and time.
+let wake
+function finishEffect(u,v,water,ms){
+ shadow.visible=ball.visible=false
+ if(!signature||reducedMotion)return
+ const t=ms*.001
+ if(!water){
+  if(ms<98){
+   ball.visible=true;ball.scale.setScalar(ballRadius)
+   const k=1-ease(sat(ms/81))
+   ball.position.set(k*u,meshFloor(0,pin)+ballRadius-5.363*t*t,-pin+k*(pin-v))
+  }
+  return
+ }
+ if(!wake){
+  const group=new T.Group(),ring=new T.RingGeometry(.94,1,48).rotateX(-PI/2)
+  const rings=[0,1].map(()=>mesh(ring,new T.MeshBasicMaterial({color:0xddffff,transparent:true,depthWrite:false}),group))
+  const spray=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xe2f9ff}),35)
+  spray.frustumCulled=false
+  group.add(spray);scene.add(group)
+  wake={group,rings,spray,drop:new T.Object3D()}
+ }
+ const {group,rings,spray,drop}=wake
+ group.visible=t<.85
+ if(!group.visible)return
+ group.position.set(u,max(-2.75,meshFloor(u,v))+.015,-v)
+ rings.forEach((ring,i)=>{
+  const age=sat((t-i*.12)/.73)
+  ring.visible=age>0;ring.scale.setScalar(.055+1.26*age)
+  ring.material.opacity=.68*(1-age)**2
+ })
+ spray.visible=t<.51
+ if(!spray.visible)return
+ for(let i=0;i<spray.count;i++){
+  const a=i*2.4,r=t*(.94+.61*cos(i*4.67)),y=t*(1.84+.83*sin(i*2.84)-5.363*t)
+  drop.position.set(r*cos(a),y,r*sin(a))
+  const s=y<0?0:.011+.007*cos(i*1.31)
+  drop.scale.set(s,s*(1+max(0,3-t*16)),s)
+  drop.updateMatrix();spray.setMatrixAt(i,drop.matrix)
+ }
+ spray.instanceMatrix.needsUpdate=true
 }
 function watchRival(){
  roundMark()
@@ -2422,6 +2677,7 @@ function watchRival(){
  const impact=addressMs+backMs+downMs,ms=shot.ms*action.t
  const duration=impact+ms+1550
  let sound=false,finished=false,downswing=false
+ const [stopX,stopZ]=shot.at(action.t)
  const contact=putt?null:touchdown(shot,spin,power)
  // A new document loads between holes. If the computer has honors,
  // the phone may require a tap before its first stroke can be heard.
@@ -2454,14 +2710,18 @@ function watchRival(){
    if(putt)audio.roll({lie,putt,ms,power})
    sound=true
   }
-  if(finished)return
+  if(finished){
+   if(signature&&(action.holed||action.penalty==='Water'))finishEffect(stopX,stopZ,!action.holed,elapsed-impact-ms)
+   return
+  }
   const progress=sat((elapsed-impact)/ms)
   distanceTravelled=progress*action.t
   const [a,b,y]=shot.at(distanceTravelled)
   const lift=putt?0:contact(distanceTravelled,a,b,y)
   player.visible=!putt&&progress<.103
   swing((.7+power*1.59)*ease(sat(progress*7)))
-  if(!putt){
+  if(signature)followFeature(shot,distanceTravelled,angle,start,orientation,putt,a,b,lift)
+  else if(!putt){
    const back=clamp(shot.total*.12,4.5,26)*(1-.58*ease(progress))
    const look=followPoint(a,b,lift,distanceTravelled)
    const eye=new V(a-back*sin(angle),look.y+back*.6,-b+back*cos(angle))
@@ -2473,6 +2733,7 @@ function watchRival(){
   if(progress>=1){
    finished=true
    ball.visible=shadow.visible=!action.holed&&!action.penalty
+   if(signature&&(action.holed||action.penalty==='Water'))finishEffect(a,b,!action.holed,0)
    if(action.penalty==='Water')audio.water()
    if(action.holed)audio.cup({under:par-rival.score,putt})
    reaction({...action,under:par-rival.score,yards:action.path.total})
@@ -2486,6 +2747,7 @@ function endRival(){
  waitingShot=null
  $('watchShot').hidden=true
  cancelAnimationFrame(frame)
+ if(wake)wake.group.visible=false
  const action=computerShot
  const [u,v]=action.penalty?[action.x,action.z]:action.end
  recordStroke({x:u,z:v,shots:action.stroke+(action.penalty?1:0),done:action===rival.shots.at(-1)})
@@ -2502,8 +2764,9 @@ function hit(){
  const dir=angle+aim+alignment,len=shot.total,begin=cam.position.clone(),q=cam.quaternion.clone()
  const quality=1-sat(abs(alignment)*13),clean=quality>.96,flush=clean&&abs(power-goal)<.005
  const swingData={club:bag[club][1],putt,power,lie,quality}
- const penalty=hazard(shot),contact=putt?null:touchdown(shot,spin,power)
- lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:clamp(4.6/cam.aspect,7.35,10.1)*min(.166,.277*cam.aspect),swing:swingData,path:shot}
+ let riskTime=1
+ const penalty=hazard(shot,t=>riskTime=t),contact=putt?null:touchdown(shot,spin,power)
+ lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:clamp(4.6/cam.aspect,7.35,10.1)*min(.166,.277*cam.aspect),swing:swingData,path:shot,spin,dirHit:dir,penalty,riskTime}
  $('replay').hidden=!lastSwing
  const duration=putt?136:Math.round(188+power*90)
  $('guide').textContent=putt?'Rolling…':''
@@ -2518,37 +2781,50 @@ function hit(){
   audio.impact(swingData)
   if(putt)audio.roll({lie,putt,ms:shot.ms,power})
   else feedback(flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',swingData.club+' · '+Math.round(power*100)+'%',min(1270,shot.ms*.56))
-  let caught=false,last=0,X=x,Z=z,splashed=false
-  const drop=()=>{
-   caught=true;ball.visible=shadow.visible=false
+  let caught=false,last=0,X=x,Z=z,splashed=false,impactAt
+  const drop=t=>{
+   caught=true
+   ;[X,Z]=shot.at(t)
+   impactAt=t*shot.ms
+   if(signature)followFeature(shot,t,dir,begin,q,putt,X,Z,0)
+   finishEffect(X,Z,false,0)
    audio.cup({under:par-shots,putt})
    reaction({holed:true,under:par-shots,stroke:shots,putt,yards:len})
    $('phase').textContent='In the cup'
   }
-  animate(shot.ms,t=>{
+  // Let the splash finish even when the ball rolls into water at rest.
+  const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
+  const playMs=shot.ms+(signature?hold:0)
+  animate(playMs,progress=>{
+   const elapsed=progress*playMs,t=signature?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
    const finish=min(1,t*shot.ms/435)
    swing((.7+power*1.59)*(1-(1-finish)**2))
-   if(caught||splashed)return
+   if(caught||splashed){
+    if(signature)finishEffect(X,Z,splashed,elapsed-impactAt)
+    return
+   }
+   if(last===1)return
    if(!penalty)for(let i=max(last,putt?0:.91);i<=t;i+=.001){
     const [u,v]=shot.at(i)
-    if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*(putt?1:1.6)<1.55){drop();return}
+    if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*(putt?1:1.6)<1.55){drop(i);return}
    }
-   const [u,v,flightY]=shot.at(t);X=u;Z=v
+   // Stop on the same first hazard sample used by Aim and the opponent.
+   const stamp=penalty==='Water'?min(t,riskTime):t
+   const [u,v,flightY]=shot.at(stamp);X=u;Z=v
    let Y=flightY
-   const distance=hypot(X-x,Z-z)
-   $('travel').textContent=measure(distance)
-   if(penalty==='Water'&&(putt||t>=.75)){
-    for(let i=max(last,putt?0:.75);i<t+.002;i+=.002){
-     const [lx,lz]=shot.at(min(i,t))
-     if(surface(lx,lz)==='Water'){
-      X=lx;Z=lz;audio.water();splashed=true;ball.visible=shadow.visible=false
-      $('phase').textContent='Water';feedback('Water','One penalty stroke',1500);break
-     }
-    }
+   $('travel').textContent=measure(hypot(X-x,Z-z))
+   if(penalty==='Water'&&t>=riskTime){
+    splashed=true;impactAt=elapsed
+    $('phase').textContent='Water';feedback('Water','One penalty stroke',1500)
+    audio.water();finishEffect(X,Z,true,0)
    }
    last=t
-   if(!putt){
+   if(signature){
+    Y=splashed||putt?0:contact(t,X,Z,flightY)
+    followFeature(shot,stamp,dir,begin,q,putt,X,Z,Y)
+    player.visible=!putt&&t<.105
+   }else if(!putt){
     const blend=ease(sat((t-.111)*3.6)),b=clamp(len*.118,5.1,32)*(1-.60*ease(t))
     const cx=X-b*sin(dir),cv=Z-b*cos(dir)
     if(!splashed)Y=contact(t,X,Z,flightY)
@@ -2564,7 +2840,8 @@ function hit(){
   },()=>{
    feedback()
    const holed=!penalty&&(caught||hypot(X,Z-pin)<.064)
-   if(holed&&!caught)drop()
+   if(wake)wake.group.visible=false
+   if(holed&&!caught)drop(1)
    if(!holed&&!penalty)reaction({stroke:shots,putt,yards:len,remaining:hypot(X,Z-pin),landing:surface(X,Z)})
    if(paired){
     if(penalty==='Water'&&!splashed)audio.water()
@@ -2607,7 +2884,7 @@ function startMeter(){
   previous=now
   const v=((now-start)/1440)%2
   const amount=limit*(1-abs(v-1))
-  power=abs(amount-goal)<=min(.024,limit*.032)*(putt&&isFitted(golfer,'putter')?1.5:1)?goal:clamp(amount,.012,1)
+  power=abs(amount-goal)<=min(.024,limit*.032)*(putt&&fitted(golfer,'putter')?1.5:1)?goal:clamp(amount,.012,1)
   $('fill').style.width=power*100+'%'
   $('readout').textContent='Power · '+Math.round(power*100)+'%'
   $('power').textContent=measure(model(power).total)
@@ -2675,6 +2952,9 @@ $('bag').onclick=()=>{
 // Never invoke hit(), setup(), or save a position during playback.
 function closeReplay(){
  cancelAnimationFrame(frame)
+ if(wake)wake.group.visible=false
+ if(replaying?.follow)audio.stopRoll()
+ ball.visible=shadow.visible=true
  replaying=null;busy=review=false
  document.body.classList.remove('replaying','busy')
  $('view').textContent='Flyover'
@@ -2714,7 +2994,28 @@ $('replay').onclick=()=>{
    const [u,v,y]=take.path.at((t-.58)*.37)
    place(u,v,y)
   }
- },closeReplay)
+ },()=>{
+  if(!signature)return closeReplay()
+  // Cut to a close pass over the landing zone. Reuse the original flight
+  // and hazard time without calling hit() or changing the live ball.
+  take.follow=true;player.visible=false;flag.visible=pennantShadow.visible=true
+  const {path,riskTime,penalty}=take,contact=touchdown(path,take.spin,data.power)
+  const start=.57,ms=path.ms*(riskTime-start),duration=ms+(penalty==='Water'?790:500)
+  let landed=false
+  $('phase').textContent='Landing replay'
+  animate(duration,k=>{
+   const elapsed=duration*k
+   const t=distanceTravelled=min(riskTime,start+elapsed/path.ms)
+   const [u,v,y]=path.at(t)
+   const water=penalty==='Water'&&elapsed>=ms
+   const lift=water?0:contact(t,u,v,y)
+   followFeature(path,t,take.dirHit,null,null,false,u,v,lift)
+   if(!landed&&water){audio.water();landed=true}
+   if(water)finishEffect(u,v,true,elapsed-ms)
+   else place(u,v,lift)
+   $('travel').textContent=elapsed<ms?Math.round(hypot(u-take.x,v-take.z))+' yd':penalty||surface(u,v)
+  },closeReplay)
+ })
 }
 $('view').onclick=()=>{
  if(rivalTurn){hushGallery();audio.stopRoll();endRival();return}
@@ -2722,9 +3023,9 @@ $('view').onclick=()=>{
  if(timing||won||drag||planPointer)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
  function finish(){document.body.classList.remove('touring');busy=review=false;$('view').textContent='Flyover';update()}
- if(world)document.body.classList.add('touring')
+ if(world||signature)document.body.classList.add('touring')
  busy=review=true;$('view').textContent='Skip';player.visible=false;flag.visible=pennantShadow.visible=true;flag.scale.setScalar(1)
- $('guide').textContent=world?($('holeNote').textContent+'\n'+layout.tip):title+' · '+(layout.yards||pin)+' yards'
+ $('guide').textContent=world||signature?($('holeNote').textContent+'\n'+advice):title+' · '+(layout.yards||pin)+' yards'
  animate(7000,t=>{
   const v=(pin-2)*ease(t),u=axis(v)+10*sin(t*6.28)
   const next=min(pin,v+44)
@@ -2823,8 +3124,8 @@ canvas.onpointermove=e=>{
  // Give delicate chips and short putts enough travel above the gesture threshold.
  const full=min(h*.155,138),mark=max(22,goal*full)
  const raw=clamp(drag.pull<=mark?goal*drag.pull/mark:goal+(1-goal)*(drag.pull-mark)/max(1,full-mark),0,1)
- power=abs(raw-goal)<(putt?(isFitted(golfer,'putter')?.021:.014):.021)?goal:raw
- alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(isFitted(golfer,'grip')?.75:1)
+ power=abs(raw-goal)<(putt?(fitted(golfer,'putter')?.021:.014):.021)?goal:raw
+ alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(fitted(golfer,'grip')?.75:1)
  update()
  if(drag.pull-dy>max(15,drag.pull*.42)){drag=null;address();hit()}
 }
@@ -2851,7 +3152,11 @@ function reset(){
   balls[0]=atTee();balls[1]=atTee()
   priorSwings.fill(null);last=null;handoff=localPair&&active!==honor
   storeRound();startTurn()
- }else{setup();storeRound()}
+ }else{
+  setup()
+  if(isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
+  storeRound()
+ }
 }
 $('reset').onclick=()=>{
  if(busy)return
@@ -2904,6 +3209,14 @@ function routingGraphic(data,active){
 }
 // Practice opens the saved competitive card without adding practice strokes.
 function showLedger(){
+ if(daily){
+  const card=won?scores.concat(shots):scores
+  $('boardName').textContent='Daily Three'
+  $('tally').textContent=daily.date+' · '+relative(vsPar(daily.holes,card))
+  $('rivalTally').hidden=true
+  $('ledger').innerHTML=routeRows(daily,card,won?0:shots)+'<p class="footnote">Solo · Standard gear · '+(daily.bestLabel()||'Par 12')+'</p>'
+  return
+ }
  const state=isPractice?loadRound(key):{scores,opponents,balls,shots,complete:won}
  const two=config.mode!=='solo'
  // Older pass-and-play saves held one live ball and a posted score.
@@ -2943,7 +3256,7 @@ $('menu').onclick=()=>{
   let best=0
   try{best=Number(localStorage.getItem(clubRoom.key(id)+'.best'))}catch{}
   const progress=hasProgress(data)
-  const current=id===slug&&!isPractice
+  const current=id===slug&&!isPractice&&!daily
   const b=document.createElement('button');b.className='venue';b.id=id
   if(current)b.setAttribute('aria-current','true')
   const action=current?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play'
@@ -2972,18 +3285,23 @@ $('menu').onclick=()=>{
   $('mapBox').querySelector('p').firstChild.textContent=course.length===9?'Nine holes · Tees in gold':'Front nine in gold · Back nine in mint'
  }
  $('reset').textContent=paired?'Restart hole for both':'Restart hole'
- $('restart').textContent='Start new round'
- bookPage('browse')
+ $('reset').hidden=!!daily
+ $('restart').textContent=daily?'Restart Daily Three':'Start new round'
+ bookPage(daily?'myround':'browse')
  $('courses').showModal()
 }
 $('restart').onclick=()=>{
+ if(daily){
+  if($('restart').textContent!=='Restart all three?'){$('restart').textContent='Restart all three?';return}
+  daily.advance([]);return
+ }
  if($('restart').textContent!=='Confirm new round'){$('restart').textContent='Confirm new round';return}
  try{localStorage.removeItem(key)}catch{}
  nav(slug)
 }
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.8.1');location.replace(home.href)
+ home.searchParams.set('v','9.9');location.replace(home.href)
 }
 // The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0
@@ -3025,18 +3343,18 @@ function dress(){
 function openClub({showRecords=false}={}){
  if(timing||busy||drag||planPointer!==null)return
  $('courses').close()
- const activeLook=golfer.look,woods=isFitted(golfer,'woods')
+ const activeLook=golfer.look,woods=fitted(golfer,'woods')
  $('clubhouse').onclose=()=>{
   if(activeLook!==golfer.look)releaseRig()
   if(won){showResult();return}
-  if(woods!==isFitted(golfer,'woods')){
+  if(woods!==fitted(golfer,'woods')){
    const planned=planning,targetPoint=model().end
    setup()
    if(planned){setPlanning(true);target(...targetPoint);update()}
   }
   else{matchLine();draw()}
  }
- clubRoom.open({slug,isPractice,showRecords,golfer:won?first:golfer,changed:dress,start:dest=>nav(dest),
+ clubRoom.open({slug,isPractice:isPractice||!!daily,showRecords,golfer:won?first:golfer,changed:dress,start:dest=>nav(dest),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''
@@ -3052,7 +3370,9 @@ if(paired){
  dress()
  const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
  x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
- setup();if(continuing&&saved.complete)finishHole()
+ setup()
+ if(isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
+ if(continuing&&saved.complete)finishHole()
 }
 $('load').textContent=''
 startAmbient()

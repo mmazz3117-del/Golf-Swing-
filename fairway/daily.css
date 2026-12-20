@@ -1,0 +1,58 @@
+#welcomeActions #chooseDaily,#welcomeActions #islandDemo{grid-column:1/-1}
+#welcomeActions #chooseDaily{
+ color:#fff7e4;gap:10px;background:linear-gradient(110deg,#12524efc,#082e38f2);
+ border-color:#85e4cc70;padding:10px 16px
+}
+#chooseDaily svg{color:#ffde94;flex:none;width:21px;height:21px}
+#chooseDaily span:first-of-type{font-weight:700}
+#chooseDaily #dailyDetail{color:#a5f1d8;margin-left:auto;text-align:right;font-size:12px}
+#welcomeActions #islandDemo{min-height:42px;background:#071f2d33;border:none;box-shadow:none;font-size:13px;color:#ffdf9e;gap:8px}
+#islandDemo span{font:22px/1 Georgia,serif}
+#islandDemo svg{color:#ffe6af;width:17px;height:17px}
+#dailyBook{background:linear-gradient(152deg,#12484a,#062832 65%);border-color:#f0d38966;max-height:calc(100% - var(--header-top) - 22px - var(--safe-bottom));margin:auto}
+#dailyBook form{margin-bottom:6px;text-align:left}
+#dailyBook small{margin:0 0 5px;font-size:11px}
+#dailyBook strong{font-size:clamp(26px,8vw,34px)}
+#dailyPlayer{color:#b5e6d7;font-size:13px;font-weight:600;padding-bottom:12px}
+#dailyStart,#dailyBestShare{width:100%;height:auto;min-height:45px;border-radius:14px;font-size:15px}
+#dailyStart{background:linear-gradient(145deg,#ffedbc,#ffd280);color:#103332;font-weight:750}
+#dailyBestShare{margin-top:9px}
+#dailyRecord{font-weight:750;color:#93f3d1;text-align:center;font-size:14px}
+#dailyRecord:empty{display:none}
+.dailyRoute{display:grid;padding:0;margin:9px 0 0;text-align:left;list-style:none}
+.dailyRoute li{display:flex;align-items:center;gap:10px;border-top:1px solid #bbe7df2c;padding:11px 2px;font:600 13px/1.35 system-ui}
+.dailyRoute li:last-child{border-bottom:1px solid #bbe7df2c}
+.dailyNumber,.dailyNet,.dailyStroke{flex:none;text-align:center}
+.dailyNumber{background:#ffffff0e;color:#d6e8dc;border:1px solid #e5efdc33;border-radius:50%;font-size:12px;width:28px;line-height:26px}
+.dailyRoute div{flex:1}
+.dailyRoute div b{display:block;color:#fff8e8;font:italic bold 18px/1.15 Georgia,serif;letter-spacing:-.02em}
+.dailyRoute div span{display:block;font-size:12px;color:#b2d4c9;margin-top:3px}
+.dailyRoute li[aria-current] .dailyNumber{background:#ffdf93;color:#0d3538}
+.dailyPlaying{color:#ffdf93;font-size:12px}
+.dailyStroke{font-size:18px}
+.dailyNet{border-radius:9px;min-width:36px;line-height:28px;background:#ffffff14;color:#faf6e9}
+.dailyNet.under{color:#9fefd3;background:#68f0c21f}
+.dailyNet.over{color:#ffda96;background:#ffb8611c}
+.daily #total{font-size:16px;color:#ffdf9e}
+.daily #earned{font-size:14px;color:#a9f4d4}
+.daily #mycourse .actions #restart{width:100%}
+#dailyStatus,#dailyBestStatus{pointer-events:auto;text-align:center}
+.daily #stats{letter-spacing:.4px}
+.daily #stats span:first-child{letter-spacing:.2px}
+@media(max-width:374px){
+ .dailyRoute li{gap:6px}
+ .dailyRoute div b{font-size:16px}
+ .dailyRoute div span{font-size:11px}
+ #welcomeActions #chooseDaily{gap:6px;padding-inline:11px;font-size:14px}
+ #chooseDaily #dailyDetail{font-size:11px}
+ .daily #stats{gap:2px;font-size:9px}
+ .daily #stats #dist{font-size:10px}
+}
+@media(max-height:560px){
+ .dailyRoute li{padding-block:6px}
+ #welcomeActions{gap:6px}
+ #welcomeActions button,#welcomeActions #islandDemo{min-height:38px;padding-block:6px}
+ #welcomeActions #continueRound{grid-column:1/-1}
+ .welcome-inner:has(#welcomeActions:not([hidden])) .welcome-brand svg{display:none}
+ .welcome-inner:has(#welcomeActions:not([hidden])){gap:8px}
+}
