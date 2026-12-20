@@ -26,7 +26,7 @@ const coast=[
 import {available,forecast,solve} from './flight.js?v=7'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=9.8'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=9.9'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=9.9.1'
 const clubRoom=clubhouse()
 const daily=params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
@@ -190,7 +190,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.9')
+ u.searchParams.set('v','9.9.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -1693,7 +1693,9 @@ function putterView(){
 }
 
 const screen=$('overlay'),ink=screen.getContext('2d')
-let timing=false,planning=false,zoom=0,anchor,spin=0,bag,club,goal,manual=false,planPointer=null,shot=null,pendingDraw=0,review=false,landing,alignment=0
+let timing=false,planning=false,zoom=0,anchor,spin=0,bag,club,goal,manual=false,shot=null,pendingDraw=0,review=false,landing,alignment=0
+const planTouches=new Map()
+let pinch=null,aimFrame=0
 let lastSwing=null,replaying=null
 const opts=()=>({x,z,putt,wind,grade,spin,height,clubName:bag[club]?.[1]})
 const model=(p=goal,delta=0)=>forecast({...opts(),dir:angle+aim+delta,length:range*p})
@@ -1780,7 +1782,7 @@ function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);lie=surface(x,z);putt=lie==='Green'
  bag=available(lie,shots,d)
  if(fitted(golfer,'woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
- spin=power=aim=alignment=0;drag=planPointer=shot=null
+ spin=power=aim=alignment=0;drag=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
  $('dist').textContent=measure(d)+' to pin';$('shot').textContent='Shot '+(shots+1)
  $('lie').textContent=shots?lie:'Tee box'
@@ -1793,11 +1795,11 @@ function setup(){
 }
 function setPlanning(on){
  feedback()
- planning=on;planPointer=null;zoom=0
+ planning=on;zoom=0
  document.body.classList.toggle('planning',on)
  $('aim').textContent=on?'Done':'Aim'
  $('center').textContent=on?'Reset':d<=1/3?'Tap in':'Swing'
- planTouches.clear();pinch=null
+ clearAimContacts()
  showZoom()
 }
 // Zoom is the base-2 logarithm of magnification. Buttons snap to full
@@ -1824,9 +1826,9 @@ function showZoom(){
  $('scaleText').textContent=+Math.pow(2,zoom).toFixed(1)+'×'
 }
 function lock(){anchor=model().end.slice(0,2)}
-function magnify(level,refocus=true){
+function magnify(level){
  zoom=clamp(level,0,zoomLimit())
- if(refocus)lock()
+ lock()
  showZoom()
  update()
 }
@@ -2182,7 +2184,7 @@ function guideInk(sx,sy,gap){
 // Keep the text, sight line, and power arc at native resolution. Only the
 // 3D viewport changes resolution during movement on slower graphics devices.
 function draw(idle=false){
- const motion=busy||timing||drag||power>0||planPointer!==null
+ const motion=busy||timing||drag||power>0||pinch
  const next=motion&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
  if(abs(next-renderScale)>.001){renderer.setPixelRatio(next);renderScale=next}
  // Use a deeper near plane for the overview to preserve the depth buffer.
@@ -2301,7 +2303,7 @@ function showPlan(f,risk){
   }
  }
 }
-function update(){
+function update(overlayOnly=false){
  const f=model(power||goal,alignment)
  landing=hazard(f)||surface(f.end[0],f.end[1])
  $('fill').style.width=(planning?goal:power)*100+'%'
@@ -2323,7 +2325,8 @@ function update(){
    $('guide').textContent=(risk||'In the sand')+' · '+hint
   }
  }
- if(drag||planPointer){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
+ if(planning&&overlayOnly)overlay()
+ else if(drag){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
  else address()
 }
 let waitingShot=null,offeredSound=false
@@ -2865,7 +2868,7 @@ function hit(){
   })
  })
 }
-function ready(){return !timing&&!busy&&!won&&!drag&&!planPointer}
+function ready(){return !timing&&!busy&&!won&&!drag&&!planTouches.size}
 function reframe(){zoom=0;showZoom()}
 // A two-tap alternative to the same swipe. Keep the rig and
 // the power arc on exactly the same animation frame.
@@ -3020,7 +3023,7 @@ $('replay').onclick=()=>{
 $('view').onclick=()=>{
  if(rivalTurn){hushGallery();audio.stopRoll();endRival();return}
  if(replaying){closeReplay();return}
- if(timing||won||drag||planPointer)return
+ if(timing||won||drag||planTouches.size)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
  function finish(){document.body.classList.remove('touring');busy=review=false;$('view').textContent='Flyover';update()}
  if(world||signature)document.body.classList.add('touring')
@@ -3033,12 +3036,26 @@ $('view').onclick=()=>{
   cam.lookAt(axis(next),world?meshFloor(axis(next),next):1,-next)
  },finish)
 }
-const planTouches=new Map()
-let pinch=null
+// The camera is fixed during a one-finger drag. Redraw the HUD at most
+// once per frame and only re-render the terrain for a zoom or recenter.
+function queueAim(){
+ if(aimFrame)return
+ aimFrame=requestAnimationFrame(()=>{
+  aimFrame=0
+  if(pinch)showZoom()
+  update(!pinch)
+ })
+}
+function clearAimContacts(){
+ if(aimFrame)cancelAnimationFrame(aimFrame)
+ aimFrame=0;pinch=null;planTouches.clear()
+}
 function keepInView(){
- if(!zoom)return
+ if(!zoom)return false
  const [u,v]=model().end,[a,b,ok]=project(u,v)
- if(!ok||a<40||a>w-40||b<h*.29||b>h*.68)lock()
+ if(ok&&a>=40&&a<=w-40&&b>=h*.29&&b<=h*.68)return false
+ lock()
+ return true
 }
 function dragTarget(X,Y){
  const p=new V(X/w*2-1,1-Y/h*2,.5).unproject(cam).sub(cam.position).normalize()
@@ -3050,20 +3067,27 @@ function dragTarget(X,Y){
   level=meshFloor(u,v)
  }
  if(hypot(u-x,v-z)<.05)return
- target(u,v);update()
+ target(u,v)
 }
 function fingerSpan(){
  const [a,b]=planTouches.values()
  return max(8,hypot(a.px-b.px,a.py-b.py))
 }
-function beginAim(e){
- const {pointerId:id,clientX:X,clientY:Y}=e
- canvas.setPointerCapture(id)
+function aimContact(X,Y,afterPinch=false){
  const [u,v]=model().end
  const [a,b]=project(u,v,meshFloor(u,v)-height(u,v)+(putt?.003:.045))
- planTouches.set(id,{X,Y,px:X,py:Y,a,b,moved:false})
- if(planTouches.size===1)planPointer=id
- else{
+ return {X,Y,px:X,py:Y,a,b,moved:false,afterPinch}
+}
+function capture(id){
+ // Capture can fail if iOS has already handed the touch to the system.
+ // Window-level release handlers still allow this contact to finish.
+ try{canvas.setPointerCapture(id)}catch{}
+}
+function beginAim(e){
+ const {pointerId:id,clientX:X,clientY:Y}=e
+ capture(id)
+ planTouches.set(id,aimContact(X,Y))
+ if(planTouches.size===2){
   lock()
   pinch={span:fingerSpan(),zoom}
  }
@@ -3072,35 +3096,43 @@ function moveAim(e){
  const t=planTouches.get(e.pointerId)
  t.px=e.clientX;t.py=e.clientY
  if(pinch){
-  if(planTouches.size===2)magnify(pinch.zoom+Math.log2(fingerSpan()/pinch.span),false)
+  const next=clamp(pinch.zoom+Math.log2(fingerSpan()/pinch.span),0,zoomLimit())
+  if(next!==zoom){zoom=next;queueAim()}
   return
  }
  const dx=t.px-t.X,dy=t.py-t.Y
  if(!t.moved&&hypot(dx,dy)<5)return
  t.moved=true
  // Magnified drag works like a trackpad so the finger never hides the cup.
- if(zoom)dragTarget(t.a+dx*.55,t.b+dy*.55)
+ if(zoom||t.afterPinch)dragTarget(t.a+dx*.55,t.b+dy*.55)
  else dragTarget(t.px,t.py)
+ queueAim()
 }
 function endAim(e){
  const t=planTouches.get(e.pointerId)
  if(!t)return
- if(!pinch&&!t.moved&&e.type==='pointerup')dragTarget(t.X,t.Y)
  planTouches.delete(e.pointerId)
- planPointer=planTouches.size?planTouches.keys().next().value:null
- if(planPointer!==null)return
- if(!pinch)keepInView()
- pinch=null
- update()
+ if(pinch){
+  // Finish the zoom even if both lifts precede the next frame. Rebase the
+  // surviving finger on the new projection, without turning it into a tap.
+  const [[id,other]]=planTouches
+  clearAimContacts()
+  showZoom();update()
+  planTouches.set(id,aimContact(other.px,other.py,true))
+  return
+ }
+ clearAimContacts()
+ if(!t.afterPinch&&!t.moved&&e.type==='pointerup')dragTarget(t.X,t.Y)
+ update(!keepInView())
 }
 // A contact has one job until it ends. Slight vertical travel while panning
 // must never start a backswing or let a returning thumb fire a shot.
 canvas.onpointerdown=e=>{
- if(planning&&planTouches.size===1&&e.pointerType==='touch'){beginAim(e);return}
+ if(planning&&planTouches.size===1&&e.pointerType==='touch'&&!e.isPrimary){beginAim(e);return}
  if(!ready()||!e.isPrimary||e.button>0)return
  feedback();soundOn()
  if(planning){beginAim(e);return}
- canvas.setPointerCapture(e.pointerId)
+ capture(e.pointerId)
  drag={id:e.pointerId,X:e.clientX,Y:e.clientY,a:aim,pull:0,mode:'pending'}
 }
 canvas.onpointermove=e=>{
@@ -3136,12 +3168,39 @@ function release(e){
   drag=null;power=alignment=0;update()
  }
 }
-canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
+// A pointer can finish over a control or outside the canvas. Consume it
+// once, before another handler can stop propagation.
+window.addEventListener('pointerup',release,true)
+window.addEventListener('pointercancel',release,true)
+canvas.onlostpointercapture=release
 function interruptContact(){
  if(drag)release({pointerId:drag.id,type:'pointercancel'})
- for(const id of planTouches.keys())release({pointerId:id,type:'pointercancel'})
+ if(planTouches.size){
+  const redraw=!!pinch
+  clearAimContacts()
+  showZoom();update(!redraw)
+ }
 }
+// A new primary pointer starts a fresh sequence. An interrupted pinch
+// must never consume the next finger as a second touch or block Done.
+window.addEventListener('pointerdown',e=>{
+ if(e.isPrimary&&(planTouches.size||drag))interruptContact()
+},true)
+window.addEventListener('click',e=>{
+ if(planTouches.size&&e.target.closest?.('button'))interruptContact()
+},true)
+function lastTouch(e){
+ if(e.touches.length||(!planTouches.size&&!drag))return
+ // Allow the matching pointerup to process a normal tap first. A new
+ // gesture has its own contact object, even if the pointer ID is reused.
+ const contact=drag||planTouches.values().next().value
+ requestAnimationFrame(()=>{
+  if(contact===drag||[...planTouches.values()].includes(contact))interruptContact()
+ })
+}
+for(const type of ['touchend','touchcancel'])window.addEventListener(type,lastTouch,{passive:true,capture:true})
 window.addEventListener('blur',interruptContact)
+window.addEventListener('pagehide',interruptContact)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptContact()})
 function reset(){
  hushGallery()
@@ -3248,7 +3307,7 @@ function bookPage(id){
 }
 for(const id of ['browse','myround','practiceTab'])$(id).onclick=()=>bookPage(id)
 $('menu').onclick=()=>{
- if(timing||busy||drag||planPointer)return
+ if(timing||busy||drag||planTouches.size)return
  $('mass').replaceChildren();$('coast').replaceChildren();$('world').replaceChildren()
  $(world?'worldRegion':'localRegion').checked=true
  for(const entry of catalog){
@@ -3301,7 +3360,7 @@ $('restart').onclick=()=>{
 }
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.9');location.replace(home.href)
+ home.searchParams.set('v','9.9.1');location.replace(home.href)
 }
 // The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0
@@ -3318,7 +3377,22 @@ function size(){
 }
 function queueSize(){if(!resizeFrame)resizeFrame=requestAnimationFrame(size)}
 window.addEventListener('resize',queueSize)
-window.addEventListener('pageshow',queueSize)
+// A restored WebGL context has an empty drawing buffer. Aim has no
+// continuous animation, so it needs a new frame even at the same size.
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ interruptContact()
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ if(!document.hidden&&range)draw()
+})
+window.addEventListener('pageshow',e=>{
+ queueSize()
+ if(e.persisted&&planning&&!busy){
+  interruptContact()
+  address()
+ }
+})
 window.visualViewport?.addEventListener('resize',queueSize)
 if(window.ResizeObserver)new window.ResizeObserver(queueSize).observe(document.body)
 size()
@@ -3341,7 +3415,7 @@ function dress(){
  ball.material.color.set(ballFor(golfer))
 }
 function openClub({showRecords=false}={}){
- if(timing||busy||drag||planPointer!==null)return
+ if(timing||busy||drag||planTouches.size)return
  $('courses').close()
  const activeLook=golfer.look,woods=fitted(golfer,'woods')
  $('clubhouse').onclose=()=>{
