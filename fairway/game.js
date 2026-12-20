@@ -1,11 +1,12 @@
 import {createGolfer} from './golfer.js?v=9'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.3'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=9'
 import {playRival} from './rival.js?v=9'
-import {createWoods} from './woods.js?v=9.3'
+import {createWoods} from './woods.js?v=9.4'
 import {createHorizon} from './horizon.js?v=8'
-import {createGolfAudio} from './audio.js?v=7'
+import {createGolfAudio} from './audio.js?v=9.4'
+import {createGallery,galleryCue} from './gallery.js?v=9.4'
 import * as T from './three.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
 const {sin,cos,hypot,atan2,min,max,abs,PI}=Math, clamp=(n,a,b)=>max(a,min(b,n))
@@ -16,7 +17,7 @@ const coast=[
 ]
 import {available,forecast,solve} from './flight.js?v=7'
 const params=new URLSearchParams(location.search)
-import {catalog} from './courses.js?v=9.3'
+import {catalog} from './courses.js?v=9.4'
 const selected=catalog.find(entry=>entry.id===params.get('course'))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const inland=slug!=='ocean'
@@ -154,7 +155,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.3')
+ u.searchParams.set('v','9.4')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -189,12 +190,26 @@ function matchCard(a,b){
  return '<div class="names"><span>Hole</span><span>Par</span><b>'+escapeName(first)+'</b><b>'+escapeName(other)+'</b></div>'+
   course.map((v,i)=>'<div><span>'+v.title+'</span><span>'+v.par+'</span><b>'+(a[i]||'—')+'</b><b>'+(b[i]||'—')+'</b></div>').join('')
 }
+let gallery,cheering,crowdFrame
+let galleryOn=true
+try{galleryOn=localStorage.getItem('links.gallery.v1')!=='off'}catch{}
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// Once the score is final, frame the gallery from the green. Leave the
+// gameplay camera, putting angle and score timing alone during the shot.
+function frameGallery(){
+ if(!galleryOn||!gallery)return
+ const side=!inland&&hole===1?1:-1
+ cam.position.set(2.1*side,meshFloor(2.1*side,pin-8)+2.06,-pin+8)
+ cam.lookAt(0,meshFloor(0,pin)+.92,-pin)
+ flag.visible=pennantShadow.visible=true
+ flag.scale.setScalar(1)
+}
 function finishHole(){
  if(!isPractice)storeRound({complete:true})
  showResult()
 }
 function showResult(){
- won=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;draw()
+ won=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;frameGallery();draw()
  $('matchStrip').hidden=true
  const score=paired?balls[0].shots:shots,diff=score-par
  const card=isPractice?[score]:scores.concat(score)
@@ -301,6 +316,7 @@ function texture(width,rows,draw){
 }
 // Equirectangular skies and ground detail from Poly Haven (CC0).
 const loader=new T.TextureLoader()
+const galleryArt=loader.loadAsync('./art/gallery.webp?v=9.4').catch(()=>null)
 const [sky,turfDetail,sandDetail,atlas,stoneSkin]=await Promise.all(
  [sunset?'sunset.webp':'clouds.webp','turf.jpg','sand.jpg','canopy.webp','rock.jpg'].map(f=>loader.loadAsync('./art/'+f))
 )
@@ -1207,6 +1223,7 @@ function parkLandmarks(){
 }
 
 if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
+const faces=await galleryArt
 // A parallax cutaway under the green. For each point in the opening,
 // intersect the viewing ray with a cylinder to locate the exposed wall.
 // The terrain and collision radius are unchanged.
@@ -1850,6 +1867,12 @@ function draw(idle=false){
  skyDome.material.uniforms.breeze.value=clock*.000085*windMph
  sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
  woods(clock,cam,chart);horizon(clock,cam,chart)
+ // Lay out the ropes once, after the opening direction of a dogleg is known.
+ if(!gallery&&faces){
+  const teeAngle=x===0&&z===0?angle+aim:inland&&pin>270?atan2(axis(250),250):0
+  gallery=createGallery({T,scene,atlas:faces,pin,hole,season,inland,sunset,axis,widthAt,meshFloor,surface,coastAt,lastHole,teeAngle})
+ }
+ gallery?.update(cam,ball,galleryOn&&!chart,cheering,clock)
  tufts(!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
  if(flag.visible)waveFlag(clock)
  positionStance(clock);putterView()
@@ -1869,14 +1892,14 @@ function measureFrame(ms){
  if(verySlow>=2||ms>370)tier=2
 }
 function scheduleAmbient(){
- if(tier===2||won)return
+ if(tier===2)return
  const rest=performance.now()-lastPlay
- const wait=rest>60000?480:rest>21000||tier?175:76
+ const wait=won?1100:rest>60000?480:rest>21000||tier?175:76
  setTimeout(()=>requestAnimationFrame(ambient),wait)
 }
 function ambient(){
  if(tier===2)return
- if(document.hidden||!ready()||planning||document.querySelector('dialog[open]')){
+ if(document.hidden||!ready()||planning||cheering||document.querySelector('dialog[open]')){
   scheduleAmbient();return
  }
  const before=performance.now()
@@ -1912,6 +1935,49 @@ function update(){
  else address()
 }
 const audio=createGolfAudio({coast:!inland,windMph})
+// The crowd and recorded applause respond to the same event on each
+// player's turn. During a swing the normal renderer owns the frame.
+function hushGallery(){
+ cheering=null
+ cancelAnimationFrame(crowdFrame)
+ audio.hush()
+}
+function reaction(result){
+ if(!galleryOn)return
+ const cue=galleryCue(result)
+ if(!cue)return
+ hushGallery()
+ audio.applaud(cue)
+ if(reducedMotion)return
+ const now=performance.now()*.001
+ cheering={...cue,start:now+cue.delay}
+ let previous=now
+ function clap(ms){
+  const t=ms*.001
+  if(!cheering || document.hidden)return
+  const done=t>=cheering.start+cue.duration
+  if(done)cheering=null
+  if((done||t-previous>(tier===2?.14:.068))&&(won||ready())&&!planning){
+   draw(true);previous=t
+  }
+  if(!done)crowdFrame=requestAnimationFrame(clap)
+ }
+ crowdFrame=requestAnimationFrame(clap)
+}
+function gallerySetting(){
+ document.body.classList.toggle('tournament',galleryOn)
+ $('gallerySwitch').setAttribute('aria-checked',String(galleryOn))
+ $('galleryValue').textContent=galleryOn?'On':'Off'
+ audio.setGallery(galleryOn)
+}
+$('gallerySwitch').onclick=()=>{
+ galleryOn=!galleryOn
+ try{localStorage.setItem('links.gallery.v1',galleryOn?'on':'off')}catch{}
+ hushGallery();gallerySetting()
+ if(won)frameGallery()
+ draw()
+}
+gallerySetting()
 function soundOn(){audio.unlock()}
 function showSound(){
  const enabled=audio.enabled
@@ -1938,8 +2004,11 @@ function feedback(title,detail,ms=1550){
 // Time away from the game shouldn't fast-forward either player's shot.
 let hiddenAt=document.hidden?performance.now():null,pausedMs=0
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)hiddenAt=performance.now()
- else if(hiddenAt!==null){pausedMs+=performance.now()-hiddenAt;hiddenAt=null}
+ if(document.hidden){hiddenAt=performance.now();hushGallery()}
+ else if(hiddenAt!==null){
+  pausedMs+=performance.now()-hiddenAt;hiddenAt=null
+  if(won||ready())draw()
+ }
 })
 function animate(ms,step,end){
  const start=(hiddenAt??performance.now())-pausedMs
@@ -2065,6 +2134,7 @@ function watchRival(){
    const back=sat((elapsed-addressMs)/backMs)
    const down=sat((elapsed-addressMs-backMs)/downMs)
    if(down>0&&!downswing){
+    hushGallery()
     audio.swing({...action,delay:(impact-elapsed)/1000})
     downswing=true
    }
@@ -2100,6 +2170,7 @@ function watchRival(){
    ball.visible=shadow.visible=!action.holed&&!action.penalty
    if(action.penalty==='Water')audio.water()
    if(action.holed)audio.cup({under:par-rival.score,putt})
+   reaction({...action,under:par-rival.score,yards:action.path.total})
    $('phase').textContent=other.name+' · '+(action.holed?'In the cup':action.landing)
    $('travel').textContent=action.holed?'In for '+rival.score:action.penalty?'Penalty · +1':distanceLabel(action.remaining)+' to pin'
   }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
@@ -2118,6 +2189,7 @@ function endRival(){
 }
 
 function hit(){
+ hushGallery()
  shot=model(power,alignment);busy=true;shots++;distanceTravelled=0
  document.body.classList.add('busy','striking')
  const dir=angle+aim+alignment,len=shot.total,begin=cam.position.clone(),q=cam.quaternion.clone()
@@ -2143,6 +2215,7 @@ function hit(){
   const drop=()=>{
    caught=true;ball.visible=shadow.visible=false
    audio.cup({under:par-shots,putt})
+   reaction({holed:true,under:par-shots,stroke:shots,putt,yards:len})
    $('phase').textContent='In the cup'
   }
   animate(shot.ms,t=>{
@@ -2194,6 +2267,7 @@ function hit(){
    feedback()
    const holed=!penalty&&(caught||hypot(X,Z-pin)<.064)
    if(holed&&!caught)drop()
+   if(!holed&&!penalty)reaction({stroke:shots,putt,yards:len,remaining:hypot(X,Z-pin),landing:surface(X,Z)})
    if(paired){
     if(penalty==='Water'&&!splashed)audio.water()
     finishTurn(X,Z,holed,penalty)
@@ -2310,6 +2384,7 @@ function closeReplay(){
 }
 $('replay').onclick=()=>{
  if(!lastSwing||!ready()||planning)return
+ hushGallery()
  const take=replaying={...lastSwing,address:1}
  const data=take.swing,S=take.scale,c=cos(take.dir),s=sin(take.dir)
  const base=meshFloor(take.x,take.z)
@@ -2344,7 +2419,7 @@ $('replay').onclick=()=>{
  },closeReplay)
 }
 $('view').onclick=()=>{
- if(rivalTurn){endRival();return}
+ if(rivalTurn){hushGallery();endRival();return}
  if(replaying){closeReplay();return}
  if(timing||won||drag||planPointer)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
@@ -2467,6 +2542,7 @@ function interruptContact(){
 window.addEventListener('blur',interruptContact)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interruptContact()})
 function reset(){
+ hushGallery()
  lastSwing=null;$('replay').hidden=true
  cancelAnimationFrame(frame);won=busy=review=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true
  $('view').textContent='Flyover';$('result').hidden=true
@@ -2601,7 +2677,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.3');location.replace(home.href)
+ home.searchParams.set('v','9.4');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)

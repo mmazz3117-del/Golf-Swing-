@@ -1,5 +1,5 @@
-// Local, sample-free golf audio. Render short bursts into one-shot PCM buffers,
-// keeping the Web Audio graph small even during a celebration or a flight.
+// Render the golf sounds locally. Real audience recordings are separate
+// from the impact and cup, so switching the gallery off preserves both.
 const rate = 24000, tau = Math.PI * 2, random = Math.random
 const noise = () => 2 * random() - 1
 const limit = x => Math.min(1, Math.max(0, x))
@@ -35,11 +35,65 @@ function rustle(out, start, duration, low, high, level, attack = .012) {
 
 export function createGolfAudio({coast = false, windMph = 4} = {}) {
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
-  let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze, claps
+  let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
   try { enabled = localStorage.getItem(key) !== 'off' } catch {}
   const voices = new Set()
 
-  function play(buffer, volume, loop = false, pan = 0, delay = 0) {
+  // A single local MP3 contains four isolated recordings separated by
+  // silence. Fetch without delaying the course. Decode after a user gesture.
+  let recording, pending, decoding = false, audienceOn = false
+  const crowdVoices = new Map()
+  function setGallery(on) {
+    audienceOn = on
+    if (on) loadAudience()
+    else hush()
+  }
+  function loadAudience() {
+    if (!audienceOn || recording || decoding || !enabled) return
+    if (!pending) pending = fetch('./art/gallery.mp3?v=9.4')
+      .then(response => response.ok ? response.arrayBuffer() : null)
+      .catch(() => null)
+    if (!ac) return
+    decoding = true
+    pending.then(data => data && ac.decodeAudioData(data))
+      .then(decoded => { recording = decoded })
+      .catch(() => {}) // Sound and gameplay still work on a missing/corrupt clip.
+      .finally(() => { pending = null; decoding = false })
+  }
+  function hush() {
+    for (const [source, {gain, when}] of crowdVoices) {
+      const now = ac.currentTime
+      if (now <= when) { source.stop(now); continue }
+      // Fade a continuing cheer when the next player addresses the ball.
+      const volume = gain.gain.value
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(volume,now)
+      gain.gain.setTargetAtTime(0,now,.028)
+      source.stop(now+.135)
+    }
+    crowdVoices.clear()
+  }
+  // Each reaction uses a different passage. Let the ball hit the liner
+  // before the crowd swells, and let distinct individual claps trail off.
+  function applaud({level, duration, delay}) {
+    if (!audienceOn || !enabled || !active || document.hidden || !ac || !recording) return
+    hush()
+    const excerpt = (at, length, gain, span, wait, attack) => {
+      const speed = .975+.05*random()
+      const offset = at+.06+random()*Math.max(0,length-span*speed-.18)
+      play(recording,gain,false,noise()*.16,wait,{offset,span,speed,attack})
+    }
+    const polite = level <= 2
+    const gain = [0,.21,.35,.53,.67,.76][level]
+    if (polite) excerpt(0,4.35,gain,duration,delay,.119)
+    else excerpt(4.5,6.25,gain,duration,delay,.165)
+    if (level >= 4) {
+      const loud = level===5
+      excerpt(loud ? 11 : 14.25,loud ? 2.96 : 3.65,loud ? .41 : .225,
+        loud ? 2.51 : 1.94,delay+.085,.22)
+    }
+  }
+  function play(buffer, volume, loop = false, pan = 0, delay = 0, cue = null) {
     const source = ac.createBufferSource(), gain = ac.createGain()
     source.buffer = buffer
     source.loop = loop
@@ -53,13 +107,26 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
     } else gain.connect(ac.destination)
     source.onended = () => {
       voices.delete(source)
+      crowdVoices.delete(source)
       if (rollSource === source) rollSource = null
       source.disconnect()
       gain.disconnect()
       stereo?.disconnect()
     }
     voices.add(source)
-    source.start(ac.currentTime + delay)
+    const when = ac.currentTime + delay
+    if (cue) {
+      const {offset,span,speed,attack} = cue
+      source.playbackRate.value = speed
+      const level = gain.gain.value
+      gain.gain.setValueAtTime(0,when)
+      gain.gain.linearRampToValueAtTime(level,when+attack)
+      gain.gain.linearRampToValueAtTime(level*.86,when+span*.53)
+      gain.gain.linearRampToValueAtTime(level*.22,when+span*.86)
+      gain.gain.exponentialRampToValueAtTime(.0001,when+span)
+      crowdVoices.set(source,{gain,when})
+      source.start(when,offset,span*speed)
+    } else source.start(when)
     return source
   }
 
@@ -127,6 +194,7 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
       if (ac.state !== 'running') ac.resume().catch(() => {})
       if (active) return
       active = true
+      loadAudience()
       // Prime inside the initiating gesture for mobile Safari.
       play(ac.createBuffer(1, 1, ac.sampleRate), 0)
       breezeTimer = setTimeout(air, 430)
@@ -139,6 +207,7 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
     clearTimeout(birds)
     for (const source of voices) source.stop()
     voices.clear()
+    crowdVoices.clear()
     rollSource = null
     if (ac?.state === 'running') ac.suspend().catch(() => {})
   }
@@ -165,125 +234,155 @@ export function createGolfAudio({coast = false, windMph = 4} = {}) {
   }
 
   function swing({club, putt, power = 1, delay = .22} = {}) {
-    const peak = Math.max(.025, Math.min(delay, .28)) * .88
-    const duration = peak + .14
-    const volume = putt ? .055 : club === 'Driver' ? .47 : .39
-    render(duration, volume * (.3+.7*power), out => {
-      // Sweep the bandwidth up at the listener, then narrow it rapidly.
-      let mid = 0, low = 0, edge = 0
-      for (let i = 0; i < out.length; ++i) {
-        const t = i/rate, s = noise()
-        const e = t < peak ? (t/peak) ** 2 : ((duration-t)/.14) ** 3
-        mid += (.09+.46*e) * (s-mid)
-        low += .043*(s-low)
-        edge += (.03+.19*e)*(mid-edge)
-        out[i] = e*(mid-low + .65*(edge-low))
+    const p = limit(power), driver = club === 'Driver'
+    const speed = (driver ? 1 : /wood|hybrid/i.test(club) ? .88 : .73) * (.35+.65*p)
+    const contact = Math.max(.014, Math.min(delay, .29))
+    const peak = contact*.93, tail = putt ? .07 : .153
+    render(peak+tail, putt ? .042 : .51*speed, out => {
+      // The head accelerates through the arc, then the wake falls in pitch
+      // just after contact. Keep the low flutter of the shaft underneath.
+      let mid = 0, low = 0, air = 0, wake = 0, gust = 0
+      for (let i=0; i<out.length; ++i) {
+        const t = i/rate, s = noise(), phase = t-peak
+        const x = phase < 0 ? t/peak : 1-phase/tail
+        const envelope = x*x*(phase < 0 ? x : 1)
+        const edge = speed * envelope * (phase < 0 ? 1 : 1-.4*phase/tail)
+        low += .027*(s-low)
+        mid += (.067+.21*edge)*(s-mid)
+        air += (.11+.62*edge)*(s-air)
+        wake += (.036+.08*edge)*(mid-wake)
+        gust += .009*(noise()-gust)
+        out[i] = envelope*(1+.9*gust)*(mid-low + .52*(air-mid) + 1.5*(wake-low))
       }
-    }, -.18, Math.max(0,delay-.28))
+    }, -.13, Math.max(0,delay-contact))
   }
 
   function impact({club = '', putt = false, power = 1, lie, quality = 1} = {}) {
     const driver = club === 'Driver', wood = /wood|hybrid/i.test(club)
-    const sand = lie === 'Sand', clean = limit(quality), p = Math.sqrt(limit(power))
-    const pitch = (.94 + .06*p + .017*noise()) * (.95 + .05*clean)
-    render(putt ? .13 : .42, (putt ? .52 : .92) * (.39+.61*p), out => {
+    const sand = lie === 'Sand', rough = lie === 'Rough'
+    const short = /chip|pitch|wedge/i.test(club)
+    const p = Math.sqrt(limit(power)), clean = limit(quality)
+    const pitch = (.94+.06*p+.021*noise())*(.947+.053*clean)
+    const volume = putt ? .49 : driver ? .95 : short ? .71 : .89
+    render(putt ? .15 : .38, volume*(.3+.7*p), out => {
       if (putt) {
-        rustle(out,0,.018,570,6300,.56)
-        ring(out,0,505*pitch,.061,.73,135)
-        ring(out,0,1470*pitch,.088,.28)
-        ring(out,0,2910*pitch,.032,.15)
+        // A soft, heavy insert and a brief click at the leading edge.
+        rustle(out,0,.014,430,7900,1.04)
+        rustle(out,.001,.045,170,1840,.7)
+        ring(out,0,362*pitch,.05,.71,88)
+        ring(out,.0004,816*pitch,.039,.42,59)
+        ring(out,.0003,1640*pitch,.056,.21)
+        ring(out,.0006,3110*pitch,.024,.14)
         return
       }
-      const edge = (sand ? .46 : 1) * (.62+.38*clean)
-      rustle(out,0,.034,410,8600,1.92*edge)
-      rustle(out,.005,.097,160,2450,.77)
-      ring(out,0,146,.108,.91,216)
-      ring(out,.001,530*pitch,.066,.62,160)
-      const body = driver ? 942 : wood ? 685 : 1240
-      ring(out,.001,body*pitch,.084,.48*edge,65)
-      const ping = driver ? 3260 : wood ? 2490 : 4020
-      const tail = driver ? .295 : wood ? .16 : .097
-      ring(out,.002,ping*pitch,tail,.31*edge)
-      ring(out,.001,ping*1.061*pitch,tail*.7,.21*edge)
-      ring(out,.002,ping*1.43*pitch,tail*.36,.16*edge)
-      if (sand) rustle(out,.001,.38,450,6250,.77,.12)
-      else if (!driver) rustle(out,.008,lie==='Rough' ? .23 : .14,155,1900,.8,.07)
-      // Short, diffuse outdoor reflections. No repeated artificial chime.
-      for (const [lag,gain] of [[.047,.135],[.073,.092],[.123,.048]]) {
+      const bite = (sand ? .26 : rough ? .79 : 1)*(.55+.45*clean)
+      // Ball compression, face snap, then vibration of the hollow shell.
+      rustle(out,0,.013,560,9200,2.35*bite)
+      rustle(out,.002,.056,160,3750,1.14*bite)
+      ring(out,0,164*pitch,.089,.95,182)
+      ring(out,.0006,413*pitch,.052,.73,127)
+      ring(out,.0008,(driver ? 829 : wood ? 945 : 1190)*pitch,.056,.56*bite,37)
+      const face = (driver ? 3380 : wood ? 2650 : 3930)*pitch
+      const tail = driver ? .218 : wood ? .131 : .071
+      for (const [ratio,decay,level] of [[.53,.43,.17],[.88,.67,.19],[1,1,.22],[1.037,.85,.17],[1.41,.44,.15],[1.72,.21,.1]]) {
+        ring(out,.0003+.001*random(),face*ratio*(1+.007*noise()),tail*decay,bite*level)
+      }
+      if (sand) {
+        rustle(out,0,.184,115,1760,1.43,.047)
+        rustle(out,.016,.35,770,6200,.72,.135)
+        for(let j=0;j<54;j++) {
+          const t = random()
+          rustle(out,.04+t*.28,.005,1100,8200,(1-t)*.28)
+        }
+      } else if (!driver) {
+        rustle(out,.007,rough ? .23 : .134,119,2230,.94,.06)
+        rustle(out,.015,rough ? .154 : .063,730,6500,rough ? .59 : .32)
+      }
+      // Short outdoor reflections have a tighter decay over open water.
+      for (const [lag,gain] of [[.014,.135],[.033,.089],[.047,.079],[.081,.064],[.137,.036]]) {
         let blur = 0
-        const shift = index(lag)
-        for (let i = shift; i < out.length; i++) {
-          blur += .53*(out[i-shift]-blur)
-          out[i] += gain*blur
+        const shift = index(lag*(1+.12*noise())), strength = gain*(coast ? .68 : 1)
+        for (let i=shift; i<out.length; i++) {
+          blur += .51*(out[i-shift]-blur)
+          out[i] += strength*blur
         }
       }
     })
   }
 
   function bounce({lie, power = 1, second} = {}) {
-    const soft = lie === 'Sand' || lie === 'Rough'
-    render(.19,(second ? .29 : .56)*(.42+.58*power),out=>{
-      rustle(out,0,soft ? .18 : .085,120,soft ? 3200 : 2200,.96)
-      ring(out,0,soft ? 132 : 205,.118,soft ? .39 : .62,154)
-      if (!soft) ring(out,.001,538,.052,.33)
+    const sand = lie === 'Sand', rough = lie === 'Rough'
+    const soft = sand || rough, pitch = (soft ? 146 : lie === 'Green' ? 224 : 185)*(1+.067*noise())
+    render(.22,(second ? .27 : .58)*(.4+.6*limit(power)),out=>{
+      rustle(out,0,.074,96,soft ? 1390 : 2600,1.36)
+      ring(out,0,pitch,.082,soft ? .43 : .69,106)
+      ring(out,.0007,pitch*1.94,.047,soft ? .15 : .38,37)
+      if (soft) rustle(out,.003,sand ? .209 : .143,450,sand ? 6200 : 4170,sand ? .6 : .33,.12)
+      else rustle(out,.002,.021,740,4900,.57)
     },.08)
   }
   function stopRoll() { rollSource?.stop(); rollSource = null }
   function roll({lie, ms = 800, power = 1, putt} = {}) {
     stopRoll()
     if (ms < 45 || lie === 'Water') return
-    const dur = Math.min(ms/1000,5)
-    rollSource = render(dur,(putt ? .15 : .115)*(.52+.48*power),out=>{
-      rustle(out,0,dur,125,lie==='Green' ? 2050 : 3260,.95,.07)
-      for (let t=.008; t<dur; t+=(.008+.014*random())*(1+4*t/dur)) {
-        ring(out,t,300+random()*310,.016,(1-t/dur)*(.1+.17*random()),100)
+    const dur = Math.min(ms/1000,5), green = lie === 'Green'
+    rollSource = render(dur,(putt ? .15 : .103)*(.49+.51*limit(power)),out=>{
+      // Let friction soften and decelerate continuously. Irregular blades
+      // catch the rolling cover, especially on the longer fairway cut.
+      let lo = 0, hi = 0, grain = 0
+      for (let i=0;i<out.length;i++) {
+        const v = 1-i/out.length, s = noise()
+        lo += .046*(s-lo)
+        hi += (.135+(green ? .31 : .52)*v)*(s-hi)
+        grain += .006*(noise()-grain)
+        out[i] = (hi-lo)*v*(.68+grain*2.6)*Math.min(1,i/240)
+      }
+      for (let t=.008;t<dur;t+=(.004+.024*random())*(1+3*t/dur)) {
+        rustle(out,t,.006+random()*.012,140,2560,(1-t/dur)*(green ? .32 : .6))
       }
     })
   }
   function water() {
     stopRoll()
-    render(.84,.69,out=>{
-      rustle(out,0,.27,110,4800,.93,.052)
-      rustle(out,.047,.73,340,6900,.42,.22)
-      ring(out,0,113,.23,.58,360)
-      for (let i=0;i<31;i++) {
-        const t=.035+random()*.61, f=410+random()*1390
-        ring(out,t,f,.064,.19*(1-t),-.53*f)
+    render(.86,.66,out=>{
+      // Entry slap, the water closing over the ball, then scattered drops.
+      rustle(out,0,.088,350,6900,1.26,.028)
+      rustle(out,.004,.264,105,2160,1.06,.14)
+      rustle(out,.059,.77,440,6200,.47,.18)
+      ring(out,0,136,.14,.66,201)
+      ring(out,.043,317,.104,.38,-106)
+      for (let i=0;i<64;i++) {
+        const u = random(), t = .055+u*.62, hz = 560+random()*2460
+        const gain = (1-u)*(.11+random()*.2)
+        rustle(out,t,.022,490,7880,gain)
+        ring(out,t,hz,.023+random()*.017,gain*.5,-.19*hz)
       }
     })
   }
-  function cup({under = 0, putt} = {}) {
+  function cup() {
     stopRoll()
-    render(.5,.79,out=>{
-      // Rim, liner, base, two diminishing rattles.
-      for (const [t,a] of [[0,.57],[.066,.92],[.133,.77],[.227,.4],[.289,.25]]) {
-        const v = 1+.047*noise()
-        rustle(out,t,.036,270,5300,.93*a)
-        ring(out,t,355*v,.13,.59*a,118)
-        ring(out,t,876*v,.126,.44*a)
-        ring(out,t,1385*v,.082,.33*a)
-        ring(out,t,3070*v,.068,.21*a)
+    render(.45,.76,out=>{
+      // A light lip, a hollow strike lower in the liner, then shorter,
+      // more closely spaced rebounds as the ball comes to rest.
+      const drop = .094+noise()*.017, pitch = 1+.023*noise()
+      rustle(out,0,.044,250,4920,.74)
+      ring(out,.002,713*pitch,.052,.36,84)
+      ring(out,0,1767*pitch,.043,.21)
+      rustle(out,.008,.135,177,1770,.38,.36)
+      let t = drop, gap = .069+.008*noise()
+      for (const strength of [1,.57,.35,.18,.086]) {
+        const wall = random()
+        rustle(out,t,.023,394,6980,1.49*strength)
+        rustle(out,t+.002,.062,126,1710,.89*strength)
+        ring(out,t,289*pitch,.104,strength*(.94-.34*wall),84)
+        ring(out,t+.001,541*pitch,.083,.48*strength,39)
+        ring(out,t+.0006,968*pitch,.067,strength*(.24+.24*wall),16)
+        ring(out,t+.001,2050*pitch,.048,.18*strength)
+        ring(out,t+.0017,3123*pitch,.037,.12*strength)
+        t += gap
+        gap *= .64+noise()*.12
       }
     })
-    if (!active || (under < 0 && putt)) return
-    const cheer = under > 0 || !putt, duration = cheer ? 1.95 : 1.12
-    // Mix a handful of distinct palm sounds. Never spawn a node per clap.
-    if (!claps) claps = Array.from({length: 7}, () => {
-      const data = new Float32Array(index(.08))
-      rustle(data,0,.059,570,5200,.76,.038)
-      rustle(data,.004,.071,180,1050,1.15)
-      ring(data,0,660+random()*540,.032,.36,100)
-      return data
-    })
-    // Independent claps on each side with a natural swell after the drop.
-    for (const side of [-.67,.67]) render(duration, cheer ? .38 : .21,out=>{
-      if (cheer) rustle(out,.02,duration-.04,330,1480,.36,.29)
-      for (let i=0;i<(cheer ? 79 : 28);i++) {
-        const r=random(), t=index(r*(duration-.09)), a=(.24+random()*.52)*Math.sin(Math.PI*r)
-        const sample = claps[i % claps.length]
-        for (let k=0;k<sample.length;k++) out[t+k] += a * sample[k]
-      }
-    },side,.225)
   }
-  return {unlock, get enabled(){return enabled}, toggle, swing, impact, bounce, roll, cup, water, tap, stop}
+  return {unlock, get enabled(){return enabled}, toggle, swing, impact, bounce, roll, cup, water, tap, stop, setGallery, applaud, hush}
 }
