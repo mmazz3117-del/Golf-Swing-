@@ -1,9 +1,9 @@
 import {createGolfer} from './golfer.js?v=9'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.2'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=9.3'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {equipLook,showLookFrame} from './looks.js?v=9'
 import {playRival} from './rival.js?v=9'
-import {createWoods} from './woods.js?v=8'
+import {createWoods} from './woods.js?v=9.3'
 import {createHorizon} from './horizon.js?v=8'
 import {createGolfAudio} from './audio.js?v=7'
 import * as T from './three.js'
@@ -16,7 +16,7 @@ const coast=[
 ]
 import {available,forecast,solve} from './flight.js?v=7'
 const params=new URLSearchParams(location.search)
-import {catalog} from './courses.js?v=9.2'
+import {catalog} from './courses.js?v=9.3'
 const selected=catalog.find(entry=>entry.id===params.get('course'))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const inland=slug!=='ocean'
@@ -154,7 +154,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.2')
+ u.searchParams.set('v','9.3')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -237,12 +237,13 @@ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 let fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(innerWidth*innerHeight)))
 let renderScale=fullScale
 renderer.setPixelRatio(renderScale)
-scene.fog=new T.FogExp2(0xc6e2ed,.00172)
+document.body.classList.toggle('dusk',sunset)
+scene.fog=new T.FogExp2(sunset?0xffd5b1:0xb2d6e6,.00155)
 // Low blue skylight, a warm moving key and a cool rim on the shaded side.
-scene.add(new T.HemisphereLight(sunset?0xffecd9:0xe6f5ff,0xc3b8a0,sunset?1.54:1.59))
+scene.add(new T.HemisphereLight(sunset?0xe4d9df:0xd2e9ff,0xb6b69c,sunset?1.43:1.48))
 const rimLight=new T.DirectionalLight(sunset?0xffba71:0xbfdef7,.57)
 rimLight.position.set(-22,12,-43);scene.add(rimLight)
-const sun=new T.DirectionalLight(sunset?0xffcd9b:0xfff5d9,2.46)
+const sun=new T.DirectionalLight(sunset?0xffc182:0xfff1d3,2.46)
 sun.position.set(96,sunset?68:92,40);scene.add(sun)
 let seed=831+hole*379+season*811
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -312,13 +313,25 @@ const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
  fragmentShader:`varying vec3 ray;uniform sampler2D panorama; uniform float rotationX,breeze;
  void main(){
  vec3 dir=normalize(ray);
- vec2 uv=vec2(rotationX+breeze+atan(dir.x,-dir.z)*.159155, .509+asin(clamp(dir.y,-1.,1.))*.535);
+ // Keep the photographic cloud edges and grade the horizon separately.
+ float rise=asin(clamp(dir.y,-1.,1.));
+ vec2 uv=vec2(rotationX+breeze+atan(dir.x,-dir.z)*.159155,.517+rise*.635);
  vec3 s=texture2D(panorama,uv).rgb;
- vec3 skyBlue=mix(vec3(.43,.71,.94),vec3(.016,.255,.72),smoothstep(-.005,.28,dir.y));
- s=mix(s*vec3(1.14,1.48,1.64),skyBlue,${sunset?'.115':'.68'}*(1.-smoothstep(.38,.81,s.r)));
- s+=vec3(.14,.13,.12)*smoothstep(.36,.79,s.r);
- s=mix(vec3(.85,.94,.96),s,smoothstep(-.058,.044,dir.y));
- s+=vec3(.32,.23,.098)*pow(max(0.,dot(dir,normalize(vec3(.41,.16,-1.)))),15.);
+ float altitude=smoothstep(-.024,.305,dir.y);
+ float haze=1.-smoothstep(-.06,.078,dir.y);
+ ${sunset?`
+ vec3 dusk=mix(vec3(.99,.48,.195),vec3(.085,.18,.40),altitude);
+ s=s*mix(vec3(1.5,.87,.53),vec3(1.14,.94,.98),altitude)*.83+dusk*.24;
+ s+=vec3(.72,.31,.09)*pow(max(0.,dot(dir,normalize(vec3(.21,.061,-1.)))),39.);
+ s=mix(s,vec3(1.,.66,.4),haze*.46);
+ `:`
+ vec3 blue=mix(vec3(.31,.625,.895),vec3(.008,.184,.60),altitude);
+ float cumulus=smoothstep(.129,.455,s.r);
+ s=mix(s*vec3(.88,1.06,1.16),blue,.54-.52*cumulus);
+ s+=vec3(.195,.153,.085)*cumulus;
+ s=mix(s,vec3(.89,.94,.95),haze*.61);
+ s+=vec3(.19,.145,.06)*pow(max(0.,dot(dir,normalize(vec3(.58,.23,-1.)))),13.);
+ `}
  gl_FragColor=vec4(s,1.);
  #include <colorspace_fragment>
  }`
@@ -328,18 +341,18 @@ skyDome.frustumCulled=false;skyDome.renderOrder=-100
 const ridges=new T.Group();scene.add(ridges)
 for(let layer=0;layer<3;layer++){
  const pts=[],indices=[],colors=[]
- const tint=new T.Color([0x426952,0x638985,0x83a5b4][layer])
- const mist=new T.Color(0xc0d5d9)
- const radius=370+layer*86
+ const tint=new T.Color((sunset?[0x3c4841,0x69706b,0x997e73]:[0x2b5842,0x4f7674,0x7198ad])[layer])
+ const mist=new T.Color(sunset?0xe7b691:0xb2cfd9)
+ const radius=462+layer*92
  for(let i=0;i<=3072;i++){
   const a=i*PI/1536,r=radius+13*sin(5*a)+7*cos(11*a+layer)
   const t=a+season*.79+layer*3
-  const summit=10+layer*11+5*sin(9*t)+7*cos(5*t)+4*cos(t*24)+sin(60*t)+1.65*sin(373*a+cos(261*t)*2)
-  const treetops=.8*cos(1199*a+3*sin(447*t))+.54*sin(183*t+12*cos(521*a))
+  const summit=13+layer*12+6*sin(9*t)+8*cos(5*t)+2.5*cos(t*24)+.86*sin(47*t)+.45*cos(91*t)
+  const treetops=.43*cos(691*a+2*sin(223*t))+.34*sin(161*t+6*cos(201*a))
   const top=(inland?summit:mix(summit*.68,-17,ease(sat((sin(a)+.22)*3.5))))+treetops
   // Cool blue haze in the valleys, with sunlit faces along the skyline.
-  const face=.98+.12*sin(t*27+sin(81*a))+.06*cos(79*a)+treetops*.023
-  const base=tint.clone().lerp(mist,.67),crown=tint.clone().multiplyScalar(face)
+  const face=.92+.17*sin(t*15+sin(32*a))+.07*cos(43*a)
+  const base=tint.clone().lerp(mist,.37),crown=tint.clone().multiplyScalar(face)
   colors.push(base.r,base.g,base.b,crown.r,crown.g,crown.b)
   const u=r*sin(a),v=pin*.5+r*cos(a)
   pts.push(u,-23,-v,u,top,-v)
@@ -348,7 +361,21 @@ for(let layer=0;layer<3;layer++){
  const geo=new T.BufferGeometry()
  geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}),ridges)
+ // Texture the slopes in world space so the haze and folds remain
+ // continuous across the entire skyline, including behind the golfer.
+ const ridge=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+ ridge.onBeforeCompile=shader=>{
+  shader.uniforms.cover={value:blades}
+  shader.vertexShader='varying vec3 hillside;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   hillside=position;`)
+  shader.fragmentShader='varying vec3 hillside; uniform sampler2D cover;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 hillsideUV=hillside.xz*.021+vec2(.002,.036)*hillside.y;
+   float canopy=texture2D(cover,hillsideUV).b-.5;
+   float gullies=texture2D(cover,hillsideUV*.17).b-.5;
+   diffuseColor.rgb*=1.+canopy*.71+gullies*.85;
+  `)
+ }
+ mesh(geo,ridge,ridges)
 }
 for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
@@ -365,7 +392,7 @@ if(inland){
 }
 const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),(g,W,H)=>{
  const im=g.createImageData(W,H)
- const strip=(n)=>clamp(Math.sin(n*PI)*4.6,-1,1)
+ const strip=(n)=>clamp(Math.sin(n*PI)*2.95,-1,1)
  let i=0
  for(let j=0;j<H;j++){
   const v=(j+.5)/H*depth-26,mid=axis(v),width=widthAt(v),sides=coastAt(v)
@@ -388,19 +415,18 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     const lip=inland?atMap(u+.5,v+.6)!==2:((u-sand[0])/sand[2])**2+((v-sand[1])/sand[3])**2>.84
     r=244;gc=221;b=175;noise+=lip?-42:2
    }else if(green){
-    r=151;gc=194;b=81;noise=noise*.55+2.8*strip((u+v*.26)/2.25)+1.2*strip((v-u*.26)/2.25)
+    r=118;gc=171;b=83;noise=noise*.51+3.5*strip((u+v*.26)/1.96)+1.65*strip((v-u*.26)/2.12)
    }else if(tee){
-    r=116;gc=162;b=65;noise+=strip((u-.25*v)/1.35)*3.2
-    if(v>3.04||abs(u)>4.09)noise-=13
+    r=102;gc=151;b=60;noise+=strip((u-.32*v)/1.18)*4+strip((v+.26*u)/2.18)*1.9
    }else if(fair||runup||!inland&&distGreen<1.13){
     // Warm and cool grain alternate on successive passes of the mower.
-    const across=u-.11*mid+lengthwise*.055
+    const across=u-.39*mid+lengthwise*.44+.18*sin(u*.4+v*.13)
     const stripe=(season+hole)%3
     const cut=stripe===1?strip((across+.045*v)/3.36):stripe===2?strip((v*.48+across)/5.1):
      strip((across+.14*v)/4.65)*.83+strip((across-v*.83)/6.3)*.17
     const light=runup?.87:1
     const blade=light*cut
-    r=(runup?97:111)+blade*10;gc=(runup?151:164)+blade*10;b=(runup?54:62)+blade*5
+    r=(runup?96:107)+blade*8;gc=(runup?146:159)+blade*8;b=(runup?53:63)+blade*4
     if(runup){
      const rim=ease(sat((side-throat+1.45)/1.45))
      const edge=ease(sat((v-firstCut+4+3.5*sin(u*.42))/17))
@@ -410,7 +436,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    }else{
     // The outer rough is a deeper green. Keep the central sightline sunlit.
     let bank=ease(sat((side-12)/18))
-    r=78-15*bank;gc=126-17*bank;b=44-3*bank
+    r=80-15*bank;gc=123-17*bank;b=49-3*bank
     noise+=4.1*sin(u*.48+sin(v*.31)*2)+2.75*sin(v*.89+u*.12)
     if(!inland&&side<width+1.8&&v<pin||inland&&v>0&&side<throat+1.4&&v<firstCut+6)noise-=6
    }
@@ -418,7 +444,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    // mowing pass. The visible edge follows the hill rather than a hard seam.
    if(zone!==2&&zone!==3&&v>0&&v<9){
     const teeMix=(1-ease(sat((v-2.7)/6.3)))*(1-ease(sat((abs(u)-3.9)/2.2)))
-    r=mix(r,116,teeMix);gc=mix(gc,162,teeMix);b=mix(b,65,teeMix)
+    r=mix(r,102,teeMix);gc=mix(gc,151,teeMix);b=mix(b,60,teeMix)
    }
    if(banks&&zone===0&&v>5){
     const bank=banks(u,v)
@@ -515,21 +541,33 @@ turf.onBeforeCompile=s=>{
  float grains=smoothstep(.036,.20,diffuseColor.r-diffuseColor.g);
  float outsideGreen=smoothstep(13.,19.,length(localYard-vec2(0.,${pin}.)));
  float rough=(1.-smoothstep(.21,.36,diffuseColor.g))*outsideGreen;
- float detail=texture2D(lawn,yard*.168).g-.377;
- float growth=texture2D(lawn,vec2(yard.x*.041-yard.y*.026,yard.x*.026+yard.y*.041)).r-.431;
- vec3 cut=texture2D(blades,yard*vec2(.217,.274)).rgb-.5;
+ // Three physical scales of growth. The blade field has soft roots
+ // and occasional bright sun-facing tips. Mip filtering limits shimmer.
  vec3 grassPatch=texture2D(blades,yard*.013).rgb-.5;
- float gold=clamp((grassPatch.b*1.8+growth*3.)*(.35+.65*rough),-.5,.5);
- float grain=cut.r*1.05+cut.g*.22+detail*1.59+growth*.91;
- float turfLight=clamp(.913+grain*(.33+outsideGreen*.54+rough*.24),.38,1.55);
- vec3 turfColor=diffuseColor.rgb*vec3(1.055+gold*.50,1.-gold*.045,1.-gold*.25)*turfLight;
+ vec2 nap=vec2(yard.x-yard.y*.24,yard.x*.24+yard.y);
+ float growth=texture2D(lawn,nap*.037).r-.431;
+ float detail=texture2D(lawn,yard*.124).g-.377;
+ vec3 cut=texture2D(blades,nap*vec2(.143,.191)).rgb-.5;
+ vec3 fine=texture2D(blades,vec2(-yard.y,yard.x)*.37).rgb-.5;
+ float grain=(cut.r*1.19+cut.g*.47+detail*2.22)*(.49+.51*outsideGreen)+fine.r*.95+fine.g*.51;
+ float wet=grassPatch.b*.36+growth*1.41+cut.b*.26;
+ float tip=max(0.,cut.r+.21*cut.g-.165);
+ float turfLight=clamp(.993+grain*(.63+outsideGreen*.25+rough*.11)+wet*(.53+rough*.3),.34,1.72);
+ float gold=clamp((grassPatch.b*1.09+growth*3.9+cut.b*.64)*(.29+.26*outsideGreen+.61*rough),-.53,.57);
+ vec3 turfColor=diffuseColor.rgb*vec3(1.045+gold*.59,1.-gold*.11,1.03-gold*.4)*turfLight;
+ turfColor+=vec3(.126,.136,.045)*tip;
+ // Soft canopy light on the outskirts of the teeing area. Preserve the
+ // clear strip around the ball and the full color of sand and water.
+ float edgeShade=smoothstep(1.46,4.65,abs(localYard.x)+grassPatch.b*2.+growth*4.);
+ edgeShade*=1.-smoothstep(1.,10.,abs(localYard.y+1.));
+ turfColor*=mix(vec3(1.),vec3(.48,.62,.86),edgeShade*smoothstep(-.21,.19,cut.b+grassPatch.b+growth));
  // Fine sand ridges catch the light along the rake direction. Fade as soon
  // as their spacing is too small for the screen, avoiding distant shimmer.
  float rake=yard.y*58.+yard.x*19.+1.2*sin(yard.x*2.+grassPatch.b*5.);
  float ridge=cos(rake)*(1.-smoothstep(.9,3.1,fwidth(rake)));
  float sand=texture2D(beach,yard*.53).r;
  float slope=dFdx(sand)-.45*dFdy(sand);
- float sandLight=clamp(.965+(sand-.51)*1.08+ridge*.069+slope*.58,.6,1.4);
+ float sandLight=clamp(.955+(sand-.51)*1.52+ridge*.078+slope*.81+grassPatch.b*.23,.47,1.4);
  diffuseColor.rgb=mix(turfColor,diffuseColor.rgb*vec3(1.,.988,.947)*sandLight,grains);
  vec2 edgeDist=min(yard,extent-yard);
  float margin=min(${inland?'edgeDist.x':'yard.x'},edgeDist.y);
@@ -542,8 +580,9 @@ turf.onBeforeCompile=s=>{
  // World-space light follows the same wind as the flag and shot model.
  vec2 drift=localYard-breeze*lakeClock;
  float cloud=texture2D(blades,drift*vec2(.0039,.0052)+.21).b;
- vec3 sunlight=mix(vec3(.88,.929,1.03),vec3(1.12,1.057,.968),smoothstep(.275,.714,cloud));
- diffuseColor.rgb*=mix(sunlight,vec3(1.),max(blend,aerial));
+ // Vary the light across a hole, with warm clearings and blue shade.
+ vec3 sunlight=mix(vec3(.65,.767,.94),vec3(1.2,1.116,.976),smoothstep(.22,.674,cloud));
+ diffuseColor.rgb*=mix(sunlight,vec3(1.),max(blend,aerial*.78));
  ${inland&&banks?`
  // A view-dependent reflection of sky and the opposite bank, distorted by
  // two wave scales. The existing lie texture doubles as the shoreline mask.
@@ -552,22 +591,79 @@ turf.onBeforeCompile=s=>{
   vec3 sight=normalize(vec3(toEye,cameraPosition.y+.84));
   float fresnel=pow(clamp(1.-sight.z,0.,1.),3.);
   vec2 waveUV=localYard-breeze*(lakeClock*.056);
-  float swell=texture2D(blades,waveUV*vec2(.074,.34)).b-.5;
-  float ripple=texture2D(beach,localYard*vec2(.036,.22)+lakeClock*vec2(.002,.013)).r-.51;
-  float wave=ripple*1.48+swell*.58;
-  vec2 front=vMapUv-sight.xy*(1.72+wave*4.)/extent;
-  vec3 bank=texture2D(map,front).rgb;
-  float bankShade=smoothstep(.01,.11,bank.g-bank.b);
-  vec3 reflected=mix(vec3(.18,.40,.56),vec3(.49,.70,.82),fresnel);
-  reflected=mix(reflected,bank*vec3(.55,.78,.73),bankShade*.86);
-  vec3 pool=mix(vec3(.014,.16,.202),reflected,clamp(.2+.56*fresnel+wave*.87,.02,.88));
-  pool+=vec3(.52,.51,.45)*smoothstep(.231,.424,wave)*(.28+fresnel);
-  pool*=mix(.77,1.05,cloud);
+  vec2 windRipples=vec2(waveUV.x*.035+waveUV.y*.013,waveUV.y*.091-waveUV.x*.016);
+  float broad=texture2D(blades,waveUV*.008).b-.5;
+  float swell=texture2D(blades,windRipples+vec2(broad*.22,broad*.3)).b-.5;
+  float ripple=texture2D(beach,localYard*vec2(.012,.051)+swell*.022+lakeClock*vec2(.002,.007)).r-.51;
+  float wave=ripple*1.41+swell*.46+broad*.2;
+  // A low eye sees more of the far shore. Look up its silhouette in
+  // the course map twice, through the same ripples that bend the sky.
+  vec2 ray=sight.xy/extent;
+  vec2 radial=vec2(localYard.x*.022,localYard.y*.016);
+  vec2 shiver=vec2(wave*.016,abs(wave)*.083);
+  float reflection=texture2D(blades,radial+shiver).b;
+  float trees=smoothstep(.35,.6,reflection+swell*.32);
+  float edgeFade=smoothstep(.06,.42,sight.z);
+  vec3 edge=texture2D(map,vMapUv-ray*(2.1+wave*3.)).rgb;
+  vec3 bank=texture2D(map,vMapUv-ray*((6.+fresnel*27.)*(1.+wave*1.3))).rgb;
+  float bankShade=smoothstep(.01,.094,bank.g-bank.b);
+  float rim=smoothstep(.014,.088,edge.g-edge.b);
+  vec3 reflected=mix(vec3(.084,.252,.355),vec3(.4,.618,.79),fresnel);
+  reflected=mix(reflected,vec3(.038,.121,.078),trees*(1.-edgeFade)*.78);
+  reflected=mix(reflected,vec3(.019,.083,.054)+bank*vec3(.34,.45,.18),bankShade*.88);
+  float flecks=smoothstep(.196,.385,wave);
+  vec3 pool=mix(vec3(.012,.094,.123),reflected,clamp(.28+.65*fresnel+wave*1.42,.04,.96));
+  pool+=vec3(.52,.55,.56)*flecks*(.12+.82*fresnel);
+  pool*=mix(.58,1.25,cloud)*(1.-rim*.55)*(.81+.41*reflection);
   diffuseColor.rgb=mix(diffuseColor.rgb,pool,pond);
  }` : ''}
  `)
 }
 mesh(land,turf)
+// Ground the ball in a thin layer of cut grass. Reuse the terrain's exact
+// triangles and update this one small buffer only when the lie changes.
+const tufts=(()=>{
+ const count=2200,capacity=count*3*3
+ const geometry=new T.BufferGeometry()
+ const points=new T.BufferAttribute(new Float32Array(capacity*3),3)
+ const hues=new T.BufferAttribute(new Uint8Array(capacity*3),3,true)
+ geometry.setAttribute('position',points);geometry.setAttribute('color',hues)
+ const cover=mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+ cover.frustumCulled=false
+ let lastX,lastZ
+ return function scatterBlades(show){
+  cover.visible=show
+  if(!show||x===lastX&&z===lastZ)return
+  lastX=x;lastZ=z
+  let state=(1293+hole*971+season*653)>>>0,n=0
+  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+  for(let j=0;j<count;j++){
+   const a=random()*6.283,r=.06+4.65*random()
+   const u=x+r*cos(a),v=z+r*sin(a)
+   const i=Math.floor(u),k=Math.floor(v)
+   if(i< -offset||i>=right||k< -26||k>=depth-26)continue
+   const where=surface(u,v)
+   if(where!=='Rough'&&where!=='Fairway')continue
+   const rough=where==='Rough'
+   const b=(depth-27-k)*(span+1)+i+offset,fx=u-i,fz=v-k
+   const base=(1-max(fx,fz))*pos.getY(b+span+1)+min(fx,fz)*pos.getY(b+1)
+             +(fx>fz?(fx-fz)*pos.getY(b+span+2):(fz-fx)*pos.getY(b))
+   const scale=(rough?.059:.012)*(.68+.79*random())
+   for(let leaf=0;leaf<3;leaf++){
+    const t=random(),dx=(leaf-1.1)*scale*.4,dz=(random()-.5)*scale*.51
+    const reach=scale*(.59+.51*random()),w=rough?.004:.0023
+    const lit=(.56+random()*.93)*(rough?.6:1)*(sunset?.76:1)
+    points.setXYZ(n,u+dx*.31-w,base-.002,-v+dz*.31)
+    points.setXYZ(n+1,u+dx*.31+w,base-.002,-v+dz*.31+w)
+    points.setXYZ(n+2,u+dx+t*w,base+reach,-v+dz)
+    hues.setXYZ(n,.047,.137,.018);hues.setXYZ(n+1,.119,.22,.03)
+    hues.setXYZ(n+2,(.22+t*.085)*lit,.436*lit,.084*lit)
+    n+=3
+   }
+  }
+  geometry.setDrawRange(0,n);points.needsUpdate=hues.needsUpdate=true
+ }
+})()
 // Coastal water. Yards from the same coastline as the land mesh determine
 // shallow color and where the moving foam breaks up around projecting rocks.
 const waterMat=new T.ShaderMaterial({
@@ -588,7 +684,7 @@ const waterMat=new T.ShaderMaterial({
  float crest=sin(p.y*2.21+sin(p.x*.68)+chop*6.+t*1.35);
  float wave=crest*.056+chop*1.16+flow*.46;
  vec3 deep=mix(vec3(.007,.106,.186),vec3(.035,.257,.268),1.-smoothstep(4.,47.,shore+swell*13.));
- vec3 blue=mix(deep,vec3(.173,.353,.494),fresnel);
+ vec3 blue=mix(deep,vec3(.08,.258,.381),fresnel);
  blue+=vec3(.021,.107,.15)*(wave+swell);
  float lightPath=exp(-12.*abs(v.x+.29+flow*.38));
  float glint=smoothstep(.172,.295,wave+.07*lightPath)*(1.-smoothstep(47.,225.,l));
@@ -599,7 +695,7 @@ const waterMat=new T.ShaderMaterial({
   foam+=.49*(1.-smoothstep(2.7,6.2,shore+swell*4.));
   blue=mix(blue,vec3(.74,.88,.85),min(.88,foam));
  }
- blue=mix(blue,vec3(.37,.55,.66),smoothstep(105.,575.,l)*(1.-smoothstep(.37,.82,v.y)));
+ blue=mix(blue,vec3(.25,.455,.581),smoothstep(165.,640.,l)*(1.-smoothstep(.37,.82,v.y)));
  blue+=golden*vec3(.74,.28,.065)*lightPath*(wave+.31);
  gl_FragColor=vec4(blue,1.);
  #include <colorspace_fragment>
@@ -891,7 +987,24 @@ function beacon(u,v,scale){
   for(const [attribute,array] of [['position',xyz],['normal',ns],['color',cols]])
     geometry.setAttribute(attribute,new T.Float32BufferAttribute(array,3))
   geometry.setIndex(index)
-  const building=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true}))
+  const masonry=new T.MeshLambertMaterial({vertexColors:true})
+  // Salt-weathered paint and fine courses of brick on the lighthouse.
+  // Filter out the joints at tee distance to avoid a striped silhouette.
+  masonry.onBeforeCompile=shader=>{
+   shader.uniforms.mortar={value:sandDetail}
+   shader.vertexShader='varying vec3 facade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    facade=position;`)
+   shader.fragmentShader='varying vec3 facade; uniform sampler2D mortar;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 wall=vec2(facade.x+facade.z*.72,facade.y);
+    float paint=texture2D(mortar,wall*.28).g-.45;
+    float stain=texture2D(mortar,wall*.075).r-.52;
+    float row=wall.y*7.5;
+    float seam=smoothstep(.37,.49,abs(fract(row)-.5))*(1.-smoothstep(.18,.57,fwidth(row)));
+    float footing=1.-smoothstep(.32,2.7,facade.y);
+    diffuseColor.rgb*=clamp(1.+paint*1.1+stain*.91-.16*seam-.36*footing,.43,1.25);
+   `)
+  }
+  const building=new T.Mesh(geometry,masonry)
   building.castShadow=true;building.receiveShadow=true;g.add(building)
   cube.dispose();stone.dispose();round.dispose()
   // Project soft grounding onto the actual slope without a real-time shadow pass.
@@ -1094,34 +1207,104 @@ function parkLandmarks(){
 }
 
 if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
-// The rim sits flush with the putting surface. Shade the far wall inside
-// the lip, and turn that crescent toward the camera when reading a putt.
-const lining=texture(128,128,g=>{
- g.fillStyle='#f4eed4';g.fillRect(0,0,128,128)
- const wall=g.createLinearGradient(0,0,0,47)
- wall.addColorStop(0,'#24231c');wall.addColorStop(.14,'#493420')
- wall.addColorStop(.19,'#d7e0d6');wall.addColorStop(.81,'#536365');wall.addColorStop(1,'#13231f')
- g.fillStyle=wall;g.beginPath();g.arc(64,64,60,0,2*PI);g.fill();g.clip()
- g.fillStyle='#091413';g.beginPath();g.arc(64,88,63,0,2*PI);g.fill()
-})
-const cup=mesh(new T.CircleGeometry(.066,56).rotateX(-PI/2),new T.MeshBasicMaterial({
- map:lining,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
-}))
-cup.position.copy(point(0,pin,.002))
-const flag=new T.Group();scene.add(flag);flag.position.copy(point(0,pin))
-tube(flag,0xfffefd,new V(),new V(0,2.6,0),.018)
-const pennantShadow=mesh(new T.PlaneGeometry(.038,2.95),new T.MeshBasicMaterial({color:0x17311b,transparent:true,opacity:.52,depthWrite:false}))
-pennantShadow.geometry.rotateX(-PI/2);pennantShadow.geometry.rotateY(1.18)
-pennantShadow.position.copy(point(-1.36,pin+.56,.016))
-const silk=new T.PlaneGeometry(1.04,.57,18,4)
-const fp=silk.attributes.position
-for(let i=0;i<fp.count;i++){
- const a=fp.getX(i)+.52
- fp.setXYZ(i,a,fp.getY(i)+2.32-a*.15+.064*sin(a*5),.095*sin(a*8)+.025*cos(a*14+fp.getY(i)*4))
+// A parallax cutaway under the green. For each point in the opening,
+// intersect the viewing ray with a cylinder to locate the exposed wall.
+// The terrain and collision radius are unchanged.
+const lip=new T.CircleGeometry(.068,56).rotateX(-PI/2)
+const lipVerts=lip.attributes.position,pinY=meshFloor(0,pin)
+for(let i=0;i<lipVerts.count;i++){
+ lipVerts.setY(i,meshFloor(lipVerts.getX(i),pin-lipVerts.getZ(i))-pinY)
 }
-silk.computeVertexNormals()
-mesh(silk,new T.MeshLambertMaterial({color:0xff3516,emissive:0x580b00,side:T.DoubleSide}),flag)
-part(flag,sphere,0xfef4cc,0,2.66,0,.048,.048,.048)
+const cup=mesh(lip,new T.ShaderMaterial({
+ polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+ vertexShader:`varying vec3 eyeRay; varying vec2 atLip;
+ void main(){
+  vec4 world=modelMatrix*vec4(position,1.);
+  eyeRay=world.xyz-cameraPosition;atLip=position.xz;
+  gl_Position=projectionMatrix*viewMatrix*world;
+ }`,
+ fragmentShader:`varying vec3 eyeRay; varying vec2 atLip;
+ void main(){
+  float radial=length(atLip),reach=max(.0001,length(eyeRay.xz));
+  vec2 axis=eyeRay.xz/reach;
+  float b=dot(atLip,axis);
+  float t=max(0.,sqrt(max(0.,b*b+.064*.064-radial*radial))-b);
+  float depth=max(0.,-eyeRay.y*t/reach);
+  vec2 wall=(atLip+t*axis)*15.625;
+  float light=.5+.5*dot(wall,vec2(-.923,-.385));
+  vec3 soil=vec3(.082,.045,.019)*(.69+.31*light);
+  vec3 liner=vec3(.68,.74,.71)*(.41+.57*light);
+  vec3 inside=mix(soil,liner,smoothstep(.003,.005,depth));
+  inside=mix(inside,vec3(.002,.005,.004),smoothstep(.006,.017,depth));
+  vec3 edge=mix(vec3(.85,.83,.65),vec3(.058,.091,.018),smoothstep(.065,.068,radial));
+  gl_FragColor=vec4(mix(inside,edge,smoothstep(.0635,.0645,radial)),1.);
+  #include <colorspace_fragment>
+ }`
+}))
+cup.position.set(0,pinY+.0016,-pin)
+const flag=new T.Group();scene.add(flag);flag.position.copy(point(0,pin))
+const enamel=texture(8,256,(g,W,H)=>{
+ g.fillStyle='#fffdf3';g.fillRect(0,0,W,H)
+ g.fillStyle='#1e2c33'
+ for(const y of [78,150,222])g.fillRect(0,y,W,34)
+ g.fillStyle='#dbab4e';g.fillRect(0,62,W,3)
+})
+tube(flag,new T.MeshPhongMaterial({map:enamel,shininess:42}),new V(),new V(0,2.6,0),.019,.014)
+part(flag,sphere,0xf6d795,0,2.65,0,.043,.05,.043)
+// Rope sleeve, narrow folded hem, and a lighthouse stitched onto the flag.
+const bunting=texture(320,176,(g,W,H)=>{
+ g.fillStyle='#ed2819';g.fillRect(0,0,W,H)
+ g.lineWidth=2;g.strokeStyle='#ff875e';g.strokeRect(5,5,W-10,H-10)
+ g.fillStyle='#fff8dd';g.fillRect(0,0,11,H);g.fillRect(146,42,32,6)
+ g.beginPath();g.moveTo(145,39);g.lineTo(162,26);g.lineTo(179,39);g.fill()
+ g.beginPath();g.moveTo(151,54);g.lineTo(173,54);g.lineTo(183,119);g.lineTo(141,119);g.fill()
+ g.fillStyle='#ed2819';g.fillRect(155,62,14,13)
+ g.strokeStyle=g.fillStyle='#fff5d8';g.lineWidth=6
+ for(const y of [128,141]){
+  g.beginPath();g.moveTo(107,y)
+  for(let i=0;i<3;i++)g.bezierCurveTo(119+i*36,y-12,131+i*36,y+12,143+i*36,y)
+  g.stroke()
+ }
+ g.fillStyle='#4000000c'
+ for(let i=1;i<H;i+=3)g.fillRect(0,i,W,1)
+})
+const silk=new T.PlaneGeometry(1.04,.57,20,4)
+const fp=silk.attributes.position
+fp.setUsage(T.DynamicDrawUsage)
+mesh(silk,new T.MeshLambertMaterial({map:bunting,emissive:0x820b03,side:T.DoubleSide}),flag)
+// Project the moving edge of the pennant and its pole onto the green.
+const cast=new T.BufferGeometry(),castIndex=[0,1,2,1,2,3]
+for(let j=4;j<24;j+=2)castIndex.push(j,j+1,j+2,j+1,j+2,j+3)
+const vp=new T.BufferAttribute(new Float32Array(26*3),3)
+vp.setUsage(T.DynamicDrawUsage)
+cast.setIndex(castIndex);cast.setAttribute('position',vp)
+const pennantShadow=mesh(cast,new T.MeshBasicMaterial({color:0x122c26,side:T.DoubleSide,transparent:true,opacity:.4,depthWrite:false}))
+pennantShadow.frustumCulled=false
+pennantShadow.position.copy(flag.position)
+function waveFlag(clock){
+ const gust=clock*(3.65+windMph*.26),yaw=PI/2-windDir+.11*sin(clock*1.66)
+ const c=cos(yaw),s=sin(yaw),tension=clamp(windMph*.12,.32,.96)
+ const light=sun.position,L=light.y-grade[0]*light.x+grade[1]*light.z
+ const scale=flag.scale.x
+ function shade(i,X,Y,Z){
+  const t=(Y-grade[0]*X+grade[1]*Z)/L,u=(X-light.x*t)*scale,z=(Z-light.z*t)*scale
+  vp.setXYZ(i,u,.006+grade[0]*u-grade[1]*z,z)
+ }
+ for(let j=0;j<4;j++)shade(j,0,j<2?0:2.62,j%2?.041:-.041)
+ for(let j=0;j<=20;j++){
+  const a=j/20,len=1.04*a*(.84+.12*tension)
+  for(let k=0;k<5;k++){
+   const h=.5-.25*k,ripple=sin(8*a-gust+h*.72)
+   const z=a*(.205*ripple+.049*sin(17*a-1.54*gust-h))
+   const y=2.298+.57*h-a*(.37-.32*tension)+.058*sin(4.3*a)+a*.035*sin(gust*.73-6*a)
+   const x=c*len+s*z,v=c*z-s*len
+   fp.setXYZ(k*21+j,x,y,v)
+   if(j%2===0&&(k===0||k===4))shade(4+j+k/4,x,y,v)
+  }
+ }
+ fp.needsUpdate=vp.needsUpdate=true
+ silk.computeVertexNormals()
+}
 const ball=mesh(sphere,new T.MeshBasicMaterial({color:0xffffff})),shadow=mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x152518,transparent:true,opacity:.55}));shadow.rotation.x=-PI/2
 // The original swing photographs are taken from the playing camera.
 // Keep the separate articulated model for the orbiting replay camera only.
@@ -1175,48 +1358,78 @@ function positionStance(clock){
  }
 }
 let distanceTravelled=0
-// The cup and ball have small, feathered contact shadows.
+// A soft green bounce underneath the urethane cover, with a small
+// directional contact shadow at the bottom of the ball.
 const contact=texture(128,128,(g,W)=>{
- let p=g.createRadialGradient(64,64,0,64,64,64)
- p.addColorStop(0,'#061910ec');p.addColorStop(.34,'#061910ba');p.addColorStop(.69,'#08140840');p.addColorStop(1,'#08140800')
+ const p=g.createRadialGradient(64,64,0,64,64,64)
+ p.addColorStop(0,'#061910f4');p.addColorStop(.33,'#0b1c12cc')
+ p.addColorStop(.61,'#0d21176d');p.addColorStop(1,'#0a1e1300')
  g.fillStyle=p;g.fillRect(0,0,W,W)
 })
 shadow.material=new T.MeshBasicMaterial({map:contact,transparent:true,depthWrite:false})
-ball.material=new T.MeshStandardMaterial({color:0xfffefa,metalness:.025,roughness:.46})
-// Dimpled white finish on the close-ups; mipmaps soften it in flight.
-const dimples=texture(384,192,(g,W,H)=>{
- g.fillStyle='#eee';g.fillRect(0,0,W,H)
- for(let row=0;row<15;row++){
-  const v=(row+.5)/15,cols=Math.round(29*sin(PI*v))
-  for(let j=0;j<cols;j++){
-   g.save();g.translate((j+.28+.45*(row%2))*W/cols,H*v)
-   g.scale(29/cols,1)
-   const d=g.createRadialGradient(0,-1,.4,0,0,5.8)
-   d.addColorStop(0,'#4a4a4a');d.addColorStop(.8,'#bebebe');d.addColorStop(1,'#eeeeee')
-   g.fillStyle=d;g.fillRect(-6,-6,12,12);g.restore()
+// Normal-map the dimples in tangent space so their depth stays stable
+// across device pixel ratios. Fit fewer dimples toward the poles.
+const dimples=texture(512,256,(g,W,H)=>{
+ const img=g.createImageData(W,H),p=img.data
+ for(let y=0;y<H;y++){
+  const row=Math.floor((y+.5)/H*17)
+  const count=Math.round(31*sin(PI*(row+.5)/17))
+  const b=((y+.5)/H*17-row-.5)*2.15
+  for(let x=0;x<W;x++){
+   const a=(((x+.5)/W*count+.5*(row%2))%1-.5)*2.18
+   const k=.43*max(0,1-a*a-b*b),j=(y*W+x)*4
+   p[j]=127.5*(1-a*k);p[j+1]=127.5*(1+b*k)
+   p[j+2]=127.5*(1+Math.sqrt(1-k*k*(a*a+b*b)));p[j+3]=255
   }
  }
+ g.putImageData(img,0,0)
 })
 dimples.colorSpace=T.NoColorSpace
-ball.material.bumpMap=dimples;ball.material.bumpScale=.0018
+dimples.wrapS=T.RepeatWrapping
+ball.material=new T.MeshStandardMaterial({color:0xfffefa,normalMap:dimples,roughness:.34})
+ball.material.onBeforeCompile=s=>{
+ s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+  float baseShade=smoothstep(.05,.98,-(vec4(normal,0.)*viewMatrix).y);
+  outgoingLight*=mix(vec3(1.),vec3(.53,.65,.47),baseShade);
+  #include <opaque_fragment>
+ `)
+}
 ball.geometry=new T.SphereGeometry(1,32,24)
+const lacquer=texture(64,128,(g,W,H)=>{
+ g.fillStyle='#0d3047';g.fillRect(0,0,W,H)
+ g.fillStyle='#ecc271';g.fillRect(0,58,W,2);g.fillRect(0,64,W,5)
+ g.fillStyle='#f3f3d7';g.fillRect(0,0,W,27)
+ g.fillStyle='#c78e3c';g.fillRect(0,26,W,3)
+})
+const teeFinish=new T.MeshPhongMaterial({map:lacquer,shininess:34,specular:0x788e98})
 const boxMarkers=new T.Group();scene.add(boxMarkers)
 for(const s of [-1,1]){
  const m=new T.Group();m.position.copy(point(s>0?1.77:-2.75,1.2));boxMarkers.add(m)
- part(m,sphere,0x123047,0,.079,0,.107,.092,.107)
- tube(m,0xf1d482,new V(0,.071,0),new V(0,.09,0),.109)
- part(m,sphere,0xeff5ed,0,.15,0,.063,.022,.063)
+ part(m,sphere,teeFinish,0,.079,0,.107,.092,.107)
  part(m,new T.PlaneGeometry(.65,.4),shadow.material,-.083,.018,-.031,1,1,1).rotation.x=-PI/2
 }
 
 // Close green camera. A weighted mallet pivots about the grip. Keep the
 // milled face below the ball in projection while reading the putting line.
 const mallet=new T.Group();scene.add(mallet)
-const steel=new T.MeshPhongMaterial({color:0xd6e0e5,shininess:77,specular:0xddefff})
-part(mallet,box,steel,0,.021,-.02,.158,.037,.022)
-part(mallet,box,0x132534,0,.021,.009,.143,.032,.04)
-for(const s of [-1,1])part(mallet,box,0xc6a268,.059*s,.018,.034,.026,.032,.054)
-part(mallet,box,0xfffceb,0,.038,.008,.006,.002,.039)
+// A bevel catches the sun along the milled leading edge. The open
+// back flanks a narrow sight mark, with brass weights in each wing.
+const steel=new T.MeshPhongMaterial({color:0xcbd5dc,shininess:76,specular:0xe1efff})
+const graphite=new T.MeshPhongMaterial({color:0x142333,shininess:42,specular:0x71899c})
+const brass=new T.MeshPhongMaterial({color:0xcf9b51,shininess:59,specular:0xffdb96})
+function milled(profile,material,thickness){
+ const outline=new T.Shape(profile.map(([x,z])=>new T.Vector2(x,-z)))
+ const geo=new T.ExtrudeGeometry(outline,{depth:thickness,bevelSegments:2,bevelThickness:.003,bevelSize:.0024})
+ geo.rotateX(-PI/2)
+ mesh(geo,material,mallet).position.y=.006
+}
+milled([[-.077,-.029],[.077,-.029],[.077,-.016],[.071,-.009],[-.071,-.009],[-.077,-.016]],steel,.03)
+milled([[-.073,-.009],[.073,-.009],[.071,.042],[.063,.055],[.042,.056],[.037,.029],[.021,.018],[-.021,.018],[-.037,.029],[-.042,.056],[-.063,.055],[-.071,.042]],graphite,.025)
+for(const s of [-1,1]){
+ tube(mallet,brass,new V(.054*s,.032,.035),new V(.054*s,.035,.035),.013)
+ tube(mallet,graphite,new V(.054*s,.035,.035),new V(.054*s,.0356,.035),.004)
+}
+part(mallet,box,0xfffce7,0,.035,.005,.005,.002,.027)
 tube(mallet,steel,new V(-.057,.03,0),new V(-.065,.071,-.014),.009)
 // Soften the far end of the shaft on longer putts and in landscape.
 const shaftFinish=steel.clone()
@@ -1411,8 +1624,12 @@ function place(u,v,Y=0){
  const radius=max(size,cam.position.distanceTo(ball.position)*.0062)
  ball.scale.setScalar(radius)
  if(ball.rotation)ball.rotation.x=-hypot(u-x,v-z)/size
- shadow.position.set(u-radius*.39,floor+.016,-v)
- shadow.scale.setScalar(radius*(Y>.09?1.45:2.17))
+ const altitude=(size*.77+Y)/sun.position.y
+ const sx=u-sun.position.x*altitude,sz=v+sun.position.z*altitude
+ shadow.position.set(sx,meshFloor(sx,sz)+.0025,-sz)
+ shadow.scale.set(radius*2.25,radius*1.61,1)
+ shadow.rotation.z=-.395
+ shadow.material.opacity=.89/(1+Y*.22)
 }
 function project(u,v,lift=.052){
  const p=point(u,v,lift).project(cam)
@@ -1626,21 +1843,15 @@ function draw(idle=false){
  // Use a deeper near plane for the overview to preserve the depth buffer.
  const chart=planning&&!review,near=chart?max(.08,cam.position.y*.12):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
- scene.fog.density=chart?.00017:.00172
+ scene.fog.density=chart?.00017:.00155
  ridges.visible=!chart&&cam.position.y<64
  const clock=performance.now()*.001
  waterMat.uniforms.t.value=lakeClock.value=clock
  skyDome.material.uniforms.breeze.value=clock*.000085*windMph
  sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
  woods(clock,cam,chart);horizon(clock,cam,chart)
- cup.rotation.y=atan2(cam.position.x,cam.position.z+pin)
- if(flag.visible){
-  for(let i=0;i<fp.count;i++){
-   const a=fp.getX(i)
-   fp.setZ(i,a*(.118*sin(7*a-clock*(4+windMph*.31))+.025*cos(14*a+fp.getY(i)*4-clock*7)))
-  }
-  fp.needsUpdate=true
- }
+ tufts(!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
+ if(flag.visible)waveFlag(clock)
  positionStance(clock);putterView()
  boxMarkers.visible=replaying?replaying.tee:rivalTurn?shots===1:!shots||busy&&!review&&shots===1
  renderer.render(scene,cam)
@@ -2390,7 +2601,7 @@ $('restart').onclick=()=>{
 // the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.2');location.replace(home.href)
+ home.searchParams.set('v','9.3');location.replace(home.href)
 }
 const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
 const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)

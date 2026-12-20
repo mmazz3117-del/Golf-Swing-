@@ -1,10 +1,10 @@
-import {catalog} from './courses.js?v=9.2'
+import {catalog} from './courses.js?v=9.3'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=9.2').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=9.3').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
- const {clubhouse}=await import('./clubhouse.js?v=9.2')
+ const {clubhouse}=await import('./clubhouse.js?v=9.3')
  const club=clubhouse()
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
@@ -19,7 +19,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','9.2')
+  dest.searchParams.set('v','9.3')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)

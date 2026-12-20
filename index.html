@@ -32,14 +32,17 @@ canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
 #stance,#swing,#shade{position:absolute;pointer-events:none}
 #stance{aspect-ratio:2/3;background:
- radial-gradient(ellipse 11% 1.65% at 20% 90%,#1620069e,transparent),
- radial-gradient(ellipse 13% 1.6% at 36% 91.7%,#122005aa,transparent)}
+ radial-gradient(ellipse 14% 1.8% at 18% 91.1%,#101c0bd4,transparent),
+ radial-gradient(ellipse 13% 1.6% at 33% 92.7%,#17210ac9,transparent)}
 #swing,#shade{inset:0;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%}
-#swing{filter:drop-shadow(0 1px 1px #0a172738)}
+#swing{filter:saturate(.93) contrast(.96) drop-shadow(0 1px .6px #16281942)}
+.dusk #swing{filter:sepia(.22) saturate(1.16) brightness(.96) drop-shadow(0 1px 1px #381e0f50)}
 #stance.iron #swing{clip-path:polygon(0 0,100% 0,100% 61.25%,50% 61.25%,50% 100%,0 100%)}
 #iron{position:absolute;inset:0;width:100%;height:100%;display:none;stroke:none;overflow:visible}
 #stance.iron #iron{display:block}
-#shade{transform-origin:29% 91%;transform:matrix(1,0,.49,.205,0,0);filter:brightness(.07) blur(2.6px);opacity:.34}
+#shade{transform-origin:27% 91.6%;transform:matrix(1,0,.42,.17,0,0);filter:brightness(.1) blur(3px);opacity:.31}
+#stance.southpaw #shade{transform:matrix(1,0,-.42,.17,0,0)}
+#stance.iron #shade{clip-path:polygon(0 0,100% 0,100% 62%,50% 62%,50% 100%,0 100%)}
 main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--header-top) clamp(16px,4.9vw,42px) max(22px,calc(var(--safe-bottom) + 5px))}
 header,footer{width:min(100%,740px)}
 section,.row,button{display:flex;align-items:center;gap:9px}
@@ -171,7 +174,7 @@ summary{cursor:pointer;padding:10px 0;color:#ffe5b0}
 #mycourse summary{font-size:15px}
 #mycourse .actions{padding-top:10px}
 @media(max-width:380px){.venue svg{width:42px;height:46px}.venue b{font-size:18px}.venue span{font-size:11px}.venue{gap:8px}.venue em{font-size:12px}#courses{padding:14px 12px}#pages button{font-size:13px}}
-main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25%,transparent 72%,#062b2461 81%,#021f22f2)}
+main{background:linear-gradient(to bottom,#042238aa,#07273849 14%,transparent 24%,transparent 72%,#062b2461 81%,#021f22f2)}
 #tools{align-items:flex-start}#sound{height:39px;width:39px;padding:0;background:#052938b5;border-color:#ffffff55;margin-left:auto}
 #sound svg{width:20px;height:20px}
 #sound[aria-pressed="true"] #muted,#sound[aria-pressed="false"] #waves{display:none}
@@ -202,19 +205,28 @@ main{background:linear-gradient(to bottom,#042238b8,#0727385c 14%,transparent 25
 @media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
 /* Keep the tee box and heavy renderer out of the default launch. */
 html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([data-playing]) main,html:not([data-playing]) #load,html[data-playing] #welcome{display:none}
-#welcome{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
- padding:max(22px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
- display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#204e59,transparent 65%),linear-gradient(165deg,#10343c,#061f24 80%)}
+#welcome{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:max(24px,calc(var(--safe-top) + 12px)) max(22px,env(safe-area-inset-right)) max(22px,calc(var(--safe-bottom) + 8px)) max(22px,env(safe-area-inset-left));
+ display:flex;flex-direction:column;background:#082e38}
+html:not([data-playing]) #welcome{background:
+ linear-gradient(180deg,#031c2cdd,#0829379c 14%,#0627370d 29%,transparent 48%,#041d2280 68%,#061f26fa 98%),
+ #082e38 url('./art/beacon-coast.webp') 55% center / cover no-repeat}
 #welcome *,#welcome button{touch-action:pan-y}
-.welcome-inner{width:min(100%,480px);margin:auto;display:grid;gap:16px}
-.welcome-brand{text-align:center;padding:14px 0 6px}
-.welcome-brand img{width:clamp(68px,15vmin,100px);height:auto;border-radius:23%;box-shadow:0 12px 28px #00141b77}
-.welcome-brand h1{font:italic bold clamp(33px,8.5vw,55px)/1.02 Georgia,serif;margin:12px 0 7px;color:#fff9e7}
-.welcome-brand p,.welcome-version{margin:0;color:#ffdf93;font:650 11px system-ui;letter-spacing:.15em;text-transform:uppercase}
-.welcome-actions{display:grid;gap:9px}
-.welcome-actions button,#welcomeBack{height:auto;min-height:47px;border-radius:13px;background:#113b3e;border-color:#ffffff35;font-size:15px;padding:9px 14px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.welcome-inner{width:min(100%,424px);margin:0 auto;flex:1;display:flex;flex-direction:column;gap:clamp(14px,2.5vh,28px)}
+.welcome-brand{text-align:center;margin-bottom:auto;text-shadow:0 2px 10px #072333a6;padding-top:clamp(0px,3vh - var(--safe-top),30px)}
+.welcome-brand svg{width:auto;height:clamp(30px,5.3vh,58px);color:#ffdf93;stroke-width:1.48;filter:drop-shadow(0 1px 3px #102d3780)}
+.welcome-brand h1{font:italic bold clamp(29px,9.8vw,51px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:5px 0 9px;color:#fff9e7}
+.welcome-brand p,.welcome-version{margin:0;color:#ffe4ab;font:700 11px system-ui;letter-spacing:.23em;text-transform:uppercase}
+.welcome-brand p{display:flex;align-items:center;justify-content:center;gap:12px}
+.welcome-brand p:before,.welcome-brand p:after{content:"";width:36px;height:1px;background:currentColor;opacity:.78}
+.welcome-actions{display:grid;gap:11px}
+#welcomeActions{grid-template-columns:1fr 1fr}
+#continueRound,#chooseCourse{grid-column:1 / -1}
+#welcomeSelect{background:#03232ae8;padding:14px;border:1px solid #d4e6dc3d;border-radius:22px}
+.welcome-actions button,#welcomeBack{height:auto;min-height:51px;border-radius:16px;background:#093337ed;border-color:#e7f2e256;font-size:15px;padding:10px 12px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 3px 12px #00141226}
 .welcome-actions button:focus-visible,#welcomeBack:focus-visible{outline:2px solid #ffe5b0;outline-offset:3px}
-.welcome-actions .primary{background:#ffdf93;color:#173a32;border-color:#ffdf93;min-height:54px;flex-direction:column;gap:2px;font-weight:780}
+.welcome-actions .primary{background:linear-gradient(165deg,#ffebbc,#ffcf75);color:#113734;border-color:#fff3ce;min-height:58px;flex-direction:column;gap:2px;font-size:17px;font-weight:750}
+.welcome-actions button:active{filter:brightness(1.15);transform:scale(.985)}
 .welcome-actions .primary span{font-weight:600;font-size:11px}
 .welcome-version{text-align:center;color:#cee0d7;font-size:10px}
 #homeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -225,7 +237,16 @@ html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([
 #homeHoles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #homeHoles button{padding:7px;white-space:nowrap}
 #welcomeMenu{margin:0 0 8px;width:100%;border-radius:12px}
-@media(max-height:530px){.welcome-inner{gap:9px}.welcome-brand{padding:0}.welcome-brand img{width:54px}.welcome-brand h1{font-size:34px}.welcome-actions button{min-height:40px}}
+@media(max-width:360px){#welcomeSelect{padding:10px}#homeChoices button,#homeHoles button{font-size:13px;padding:7px 4px}}
+@media(min-aspect-ratio:6/5){
+ html:not([data-playing]) #welcome{background-image:linear-gradient(90deg,#031e28ef,#021d2894 34%,transparent 66%),url('./art/beacon-coast.webp')}
+ .welcome-inner{width:min(42vw,416px);margin:0 auto 0 5%;justify-content:center;gap:clamp(12px,4vh,44px)}
+ .welcome-brand{margin:0;padding:0}.welcome-brand h1{font-size:clamp(28px,4.5vw,52px)}.welcome-brand svg{width:auto;height:clamp(36px,8vh,77px)}
+ .welcome-inner:has(#welcomeSelect:not([hidden])){width:min(52vw,456px)}
+}
+@media(max-height:670px){.welcome-inner{gap:12px}.welcome-brand{padding:0}.welcome-brand svg{display:none}.welcome-actions button,#welcomeBack{min-height:42px}
+ #welcome:has(#welcomeSelect:not([hidden])) .welcome-brand{display:none}}
+@media(max-height:420px){#welcome{padding-block:12px}.welcome-inner{gap:9px}.welcome-brand h1{margin:0 0 6px}.welcome-actions{gap:7px}.welcome-version{display:none}}
 </style>
 <link rel="stylesheet" href="./clubhouse.css?v=9.1"></head>
 <body>
@@ -312,7 +333,7 @@ html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V9.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V9.3</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -359,7 +380,7 @@ html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([
 <div id="welcome">
  <div class="welcome-inner">
   <div class="welcome-brand">
-   <img src="../icons/ocean-links-180.png" width="100" height="100" alt="">
+   <svg aria-hidden="true" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
    <h1>Ocean State Links</h1><p>New England golf</p>
   </div>
   <div class="welcome-actions" id="welcomeActions">
@@ -373,8 +394,8 @@ html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([
    <h2 id="homeHeading" tabindex="-1"></h2>
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
   </div>
-  <div class="welcome-version">V9.2</div>
+  <div class="welcome-version">V9.3</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=9.2"></script></body></html>
+<script type="module" src="./launch.js?v=9.3"></script></body></html>
