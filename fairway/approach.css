@@ -1,0 +1,73 @@
+/* Augusta 9 practice card and pre-shot lie read. */
+#welcomeSelect #lieDemo{
+ width:100%;height:auto;min-height:60px;justify-content:flex-start;text-align:left;
+ padding:9px 12px;margin:10px auto 12px;gap:11px;border-radius:15px;
+ background:linear-gradient(116deg,#175448,#0e3c3d);border:1px solid #a1e7bf67
+}
+#lieDemo svg{color:#fedc92;width:29px;height:29px;flex:none;stroke-width:1.3}
+#lieDemo b{display:block;font-size:14px;color:#fff7dc}
+#lieDemo span span{display:block;font-size:12px;font-weight:500;color:#c9e7df;margin-top:2px}
+#lieDemo i,#liePreview i{font:500 21px/1 system-ui;color:#b7ffdf;margin-left:auto}
+#liePreview,#cupReplay{
+ margin:0 auto 4px;max-width:100%;min-height:37px;height:auto;padding:2px 12px 2px 8px;
+ border-color:#bde8cc68;background:#062c30ed;box-shadow:0 3px 12px #031b1836;
+ font-size:clamp(11px,3.05vw,13px);line-height:1.15;gap:8px;text-wrap:balance
+}
+#liePreview svg{width:35px;height:31px;flex:none}
+#liePreview span{color:#adf4d7;font-weight:600}
+#liePreview span+span{color:#ffe4ac;border-left:1px solid #eafff644;padding-left:8px}
+#liePreview i{font-size:18px}
+#liePreview:active,#lieDemo:active,#cupReplay:active,#highlights button:active{background:#185449}
+:is(.planning,.busy,.timing) :is(#liePreview,#cupReplay){display:none}
+#lieBook{background:radial-gradient(ellipse at top left,#1b5648,transparent 60%),#072a31;border-color:#c8fff04a}
+#lieBook form small{margin:0 0 5px}
+#lieBook form button{width:40px;height:40px}
+#lieBook p{margin:8px 0 15px;color:#d5e8e5}
+.lieMetrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}
+.lieMetrics span{padding:11px 2px;text-align:center;background:#001b2463;font-size:12px;color:#c5e0da}
+.lieMetrics span:first-child{border-radius:13px 0 0 13px}
+.lieMetrics span:last-child{border-radius:0 13px 13px 0}
+.lieMetrics b{display:block;margin-top:4px;color:#ffedbc;font-size:clamp(13px,3.7vw,16px)}
+.lieForecast{color:#a0f4d7;font-weight:700;font-size:15px;margin-top:15px;font-variant-numeric:tabular-nums}
+#lieChoices{border-top:1px solid #c0eee02b}
+#lieChoices div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#lieChoices button{height:56px;flex-direction:column;gap:3px;padding:0;border-radius:13px;border-color:#fff3;background:#123e45;font-size:14px}
+#lieChoices button span{font-weight:550;font-size:12px;opacity:.82}
+#lieChoices [aria-pressed=true]{background:#98f2d5;color:#052d32;border-color:#d0ffdf}
+#lieChoices p{font-size:12px;color:#bfdbd8}
+#closeLie{height:45px;width:100%;color:#092b30;background:linear-gradient(#fff0bd,#ffda8d);font-weight:750;font-size:15px}
+#highlights{display:grid;gap:6px;margin:-2px auto 13px}
+#highlights button,#cupReplay{
+ min-height:40px;height:auto;padding:8px 15px;gap:10px;overflow-wrap:anywhere;
+ background:#0b3739ed;color:#ffe4a6;border:1px solid #ffda927e;font-weight:700
+}
+#highlights button:before,#cupReplay:before{
+ content:"";display:block;flex:none;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent
+}
+.broadcasting #matchStrip{display:none}
+.broadcasting #flightReadout{
+ overflow:hidden;max-width:94%;width:max-content;border-radius:14px;border:1px solid #f2e6c661;
+ background:linear-gradient(125deg,#07353de8,#051f25dc);padding:10px 23px 13px
+}
+.broadcasting #flightReadout:after{content:"";position:absolute;left:0;bottom:0;width:var(--progress,0%);height:3px;background:#ffe29a}
+.broadcasting #travel{font-size:clamp(19px,5.7vw,26px);white-space:normal;overflow-wrap:anywhere}
+@media(max-width:360px){
+ #liePreview{gap:5px;padding-inline:5px 8px}
+ #liePreview svg{width:27px}
+ #liePreview span+span{padding-left:5px}
+ .lieMetrics span{font-size:11px}
+}
+@media(max-height:560px){
+ #liePreview,#cupReplay{position:absolute;top:63px;left:15px;font-size:11px;min-height:32px;margin:0}
+ #liePreview svg{height:24px}
+ .broadcasting #flightReadout{padding:5px 14px 7px}
+}
+
+#tools #lieAim{display:none}
+@media(min-height:590px){
+ .planning:not(.touring) #tools #lieAim:not([hidden]){
+  display:flex;align-self:center;height:36px;line-height:1.1;font-size:clamp(11px,2.9vw,13px);
+  padding:3px 9px;background:#062c30ed;color:#c1ffe7;border-color:#98f2d57d
+ }
+ .planning #tools:has(#lieAim:not([hidden])) #aimHint{display:none}
+}

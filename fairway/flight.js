@@ -12,12 +12,35 @@ const ease=t=>t*t*(3-2*t)
 const lofts={'Chip':.14,'Pitch':.235,'Sand wedge':.292,'Wedge':.244,
  '9 iron':.197,'7 iron':.162,'5 iron':.144,'Hybrid':.137,'3 wood':.124,'Driver':.116}
 
+// Augusta 9 trial. The first cut borders a mown surface. Farther into the
+// long grass the club face gets less contact with the ball. Use a fixed
+// footprint so rotating the aim never changes how deeply the ball sits.
+function readLie(x,z,dir,surface,height){
+ const lie=hypot(x,z)<.05?'Tee':surface(x,z)
+ let deep=lie==='Rough'
+ if(deep)for(let i=0;i<8;i++){
+  const a=i*Math.PI/4
+  const near=surface(x+4*sin(a),z+4*cos(a))
+  if(near==='Fairway'||near==='Green'){deep=false;break}
+ }
+ const spin=deep?.35:lie==='Rough'?.7:1
+ // Sample one yard each side of the golfer along the chosen line. A
+ // downhill stance takes loft off the club even when the target is uphill.
+ const u=sin(dir),v=cos(dir)
+ const slope=lie==='Tee'?0:50*(height(x+u,z+v)-height(x-u,z-v))
+ const downhill=slope<=-1.5
+ const launch=downhill?1-min(.32,(-slope-1.5)*.1):1
+ return {lie,deep,spin,slope,downhill,launch}
+}
+
 // dir already includes the player's signed miss. Forgiveness corrects only
 // that miss, never the player's chosen line, break, or the wind.
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
- driver,ballType,error=0,surface},greenOverride){
+ driver,ballType,error=0,surface,lieLab},greenOverride){
  const drive=!putt&&clubName==='Driver'
  if(drive&&driver==='forgiving'){error*=.5;dir-=error}
+ const ground=lieLab&&!putt&&surface?readLie(x,z,dir,surface,height):null
+ if(ground)spin*=ground.spin
  // Extra speed adds carry on clean strikes. The original club's rollout
  // is retained, then the ball material modifies it independently.
  const boost=drive&&driver==='tour'?12*min(1,length/265)*max(0,1-abs(error)/.045):0
@@ -27,13 +50,21 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))
  const driftX=putt?-grade[0]*length*1.5:wind[0]*force
  const driftZ=putt?-grade[1]*length*1.5:wind[1]*force
- const stockAir=putt?0:.91-spin*.062
+ const stockAir=putt?0:.91-spin*.062-(ground?(1-ground.launch)*.04:0)
  const air=boost?(stockAir*length*factor+boost)/lengthYd:stockAir
  const start=height(x,z),cx=x+dx*air+driftX,cz=z+dz*air+driftZ
- const soft=!putt&&ballType==='soft'&&(greenOverride??(surface?.(cx,cz)==='Green'))
- const roll=soft?.45:!putt&&ballType==='distance'?1.4:1
+ const green=!putt&&(ground||ballType==='soft')&&(greenOverride??(surface?.(cx,cz)==='Green'))
+ const soft=ballType==='soft'&&green
+ let roll=soft?.45:!putt&&ballType==='distance'?1.4:1
+ if(ground){
+  // Preserve the ball material's relative effect. The club's rough
+  // distance penalty is already included by available().
+  ground.firm=green
+  roll*=(1+(1-ground.spin)*.75)*(green?1.35:1)
+  ground.bounce=(green?1.16:1)*(1+(1-ground.spin)*.10)
+ }
  const loft=lofts[clubName]||.135
- const land=height(cx,cz),apex=length*(loft-spin*.029)
+ const land=height(cx,cz),apex=length*(loft-spin*.029)*(ground?.launch??1)
  const bounce=length*(1-air)*(clubName==='Chip'?.046:.073)*roll
  function at(t){
   const flight=!putt&&t<.75
@@ -49,7 +80,8 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
   return [u,v,lift]
  }
  const end=at(1),total=hypot(end[0]-x,end[1]-z),carry=hypot(cx-x,cz-z)
- return {at,end,total,carry,cx,cz,error,ms:putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690}
+ const ms=putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690
+ return {at,end,total,carry,cx,cz,error,ground,ms:ground?ms*Math.sqrt(ground.launch):ms}
 }
 
 // Distance along a straight roll to the next quarter-yard course cell,
@@ -137,7 +169,7 @@ export function hazard(path,onRisk){
 // inverse would make it impossible to drag the target through a bunker.
 function aim(opts,u,v,green=false){
  let a=u-opts.x,b=v-opts.z,dir=atan2(a,b),length=hypot(a,b)
- const adjusted=green||opts.ballType==='distance'||opts.driver==='tour'&&opts.clubName==='Driver'
+ const adjusted=opts.lieLab||green||opts.ballType==='distance'||opts.driver==='tour'&&opts.clubName==='Driver'
  const iterations=!opts.putt&&adjusted?10:5
  for(let i=0;i<iterations;i++){
   const {end}=launch({...opts,dir,length},green)
@@ -148,7 +180,7 @@ function aim(opts,u,v,green=false){
 }
 
 function fitBall(opts,u,v){
- if(opts.putt||opts.ballType!=='soft'||!opts.surface)return aim(opts,u,v)
+ if(opts.putt||(!opts.lieLab&&opts.ballType!=='soft')||!opts.surface)return aim(opts,u,v)
  // The green edge is a discontinuity. Solve each side separately rather
  // than oscillating across the fringe. Prefer a direct carry onto the
  // green unless only a shorter shot rolling on can reach this spot.
@@ -159,6 +191,23 @@ function fitBall(opts,u,v){
  const normal=aim(opts,u,v)
  const far=launch({...opts,...normal})
  if(normal.length<=limit+.01&&opts.surface(far.cx,far.cz)!=='Green')return normal
+ // On a firm green the two solutions can straddle the collar: one
+ // carries too short for its predicted kick, the other too far. Find
+ // the closest attainable finish either side of that step in rollout.
+ if(opts.lieLab&&!close.ground.firm&&far.ground.firm&&green.length<=limit+.01){
+  let lo=green,hi=normal
+  const gap=shot=>{
+   const {end}=launch({...opts,...shot})
+   return hypot(end[0]-u,end[1]-v)
+  }
+  for(let i=0;i<10;i++){
+   const dir=atan2(sin(lo.dir)+sin(hi.dir),cos(lo.dir)+cos(hi.dir))
+   const mid={dir,length:(lo.length+hi.length)/2}
+   if(launch({...opts,...mid}).ground.firm)hi=mid
+   else lo=mid
+  }
+  return hi.length>limit||gap(lo)<gap(hi)?lo:hi
+ }
  return hypot(close.end[0]-u,close.end[1]-v)<hypot(far.end[0]-u,far.end[1]-v)?green:normal
 }
 

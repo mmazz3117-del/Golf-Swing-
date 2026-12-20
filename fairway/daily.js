@@ -1,6 +1,7 @@
 // Daily Three is a solo card. Only the date travels with the shared link.
 // The three independent rotations are par 3, 4 and 5, in playing order.
 // Each entry is [course, one-based hole number, scorecard yards].
+import {newRun,matches,recordShot,drawShots} from './trace.js?v=10.1'
 import {catalog} from './courses.js?v=9.8'
 import {relative,vsPar} from './scoreboard.js?v=9.7'
 import {bindShare} from './share.js?v=9.9'
@@ -67,14 +68,16 @@ function persist(key,value){
  for(const type of ['localStorage','sessionStorage']){
   try{window[type].setItem(key,raw);return type==='localStorage'?'':'Saved for this tab only'}catch{}
  }
- try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(raw))}catch{}
+ // Never put a golfer's shot history in a URL, even in private browsing.
+ const {trace,...scoreOnly}=value
+ try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(JSON.stringify(scoreOnly)))}catch{}
  return 'Storage unavailable · Keep this tab open'
 }
 export function dailyRound(request,profile){
  const now=today(),day=validDay(request)&&request<=now?request:now
  const holes=routing(day),key='links.daily.v1.'+profile+'.'+day
  const url=new URL(location.href)
- url.hash='';url.search=new URLSearchParams({v:'10.0',daily:day})
+ url.hash='';url.search=new URLSearchParams({v:'10.1',daily:day})
  const state=read(key),validProgress=scoresOK(state.scores)&&state.scores.length<3&&
   Number.isInteger(state.shots)&&state.shots>=0&&state.shots<10000&&
   Number.isFinite(state.x)&&Math.abs(state.x)<600&&Number.isFinite(state.z)&&Math.abs(state.z)<950&&
@@ -84,14 +87,39 @@ export function dailyRound(request,profile){
  const finished=index===2&&saved.complete
  const current=holes[index]
  const card=saved.complete?saved.scores.concat(saved.shots):saved.scores
+ // The route, course season (wind seed), date and physics edition define
+ // a fair comparison. Advance the edition if Daily conditions change.
+ const conditions='v1|'+key+'|'+holes.map(h=>[h.id,h.number,h.yards,h.par,catalog.find(c=>c.id===h.id).season].join(':')).join('|')
+ const readTrace=entry=>entry.trace?.conditions===conditions?entry.trace:{}
+ const lines=readTrace(state)
+ let run=matches(lines.run,saved.scores,saved.shots,saved.complete)?lines.run:
+  !index&&!saved.shots?newRun():null
  let best=full(state.best)?state.best:null,notice=''
+ let personal=best&&matches(lines.best,best)?lines.best:null
+ const trace=traceControls(profile,()=>best,()=>personal,current,index)
+ function record(...args){recordShot(run?.[index],...args)}
  function save(progress){
   // A second tab finishing a worse round cannot replace a better card.
   const latest=read(key),prior=latest.best
-  if(full(prior)&&(!best||sum(prior)<sum(best)))best=prior
+  if(full(prior)&&(!best||sum(prior)<=sum(best))){
+   const candidate=readTrace(latest).best
+   const recorded=matches(candidate,prior)?candidate:null
+   if(!best||sum(prior)<sum(best)||recorded){
+    best=prior
+    personal=recorded
+   }
+  }
+  if(!progress.scores.length&&!progress.shots)run=newRun()
+  if(!matches(run,progress.scores,progress.shots,progress.complete))run=null
   const final=progress.complete&&progress.scores.length===2?progress.scores.concat(progress.shots):null
-  if(full(final)&&(!best||sum(final)<sum(best)))best=final
-  notice=persist(key,{...progress,best,rev:(latest.rev||0)+1})
+  // Keep the line and scorecard together. A tie can supply a missing
+  // recording from an earlier version, never displace an existing line.
+  if(full(final)&&(!best||sum(final)<sum(best)||sum(final)===sum(best)&&run&&!personal)){
+   best=final
+   personal=run
+  }
+  const trace={conditions,run:final?null:run,best:personal}
+  notice=persist(key,{...progress,best,trace,rev:(latest.rev||0)+1})
  }
  function advance(scores){
   save({scores,x:0,z:0,shots:0,complete:false})
@@ -103,9 +131,68 @@ export function dailyRound(request,profile){
   bindShare(button,status,{day,holes,scores:arr,best:sum(best||arr),url:url.href})
  }
  const bestLabel=()=>best?'Best '+relative(vsPar(holes,best))+' · '+sum(best)+' strokes':''
- return {key,day,holes,current,index,saved,card,finished,bestLabel,share,save,advance,
+ return {key,day,holes,current,index,saved,card,finished,bestLabel,share,save,advance,record,...trace,
   get best(){return best},get notice(){return notice},url:url.href,
   date:shortDay(day),started:!!(index||saved.shots)}
+}
+
+const traceIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="4" cy="18" r="2.4"/><circle cx="20" cy="6" r="2.4"/><path stroke-dasharray="2.5 3" d="M6 16Q11 6 17 6"/></svg>'
+function traceControls(profile,card,recording,hole,index){
+ const pref='links.trace.v1.'+profile
+ const controls=new Map()
+ let enabled=false,aimButton
+ for(const type of ['localStorage','sessionStorage']){
+  try{
+   const value=window[type].getItem(pref)
+   if(value!=null){enabled=value==='on';break}
+  }catch{}
+ }
+ function sync(){
+  aimButton?.setAttribute('aria-pressed',String(enabled))
+  for(const control of controls.values())control.setAttribute('aria-checked',String(enabled))
+ }
+ function toggle(redraw){
+  enabled=!enabled
+  for(const type of ['localStorage','sessionStorage']){
+   try{window[type].setItem(pref,enabled?'on':'off');break}catch{}
+  }
+  sync()
+  redraw?.()
+ }
+ function traceControl(host,redraw){
+  controls.delete(host)
+  if(!recording()){
+   const note=document.createElement('div')
+   note.className='traceNote'
+   note.textContent=card()?'Match or beat your best in a new round to save a shot trace.':'Finish all three holes to see your best shots in Aim next time you play this card.'
+   host.append(note)
+   return
+  }
+  const control=document.createElement('button')
+  control.className='traceControl'
+  control.type='button'
+  control.setAttribute('role','switch')
+  control.setAttribute('aria-label','Trace my best round in Aim')
+  control.innerHTML=traceIcon+'<span>Trace my best round<span>See your shots as a dashed line in Aim.</span></span><em></em><i aria-hidden="true"></i>'
+  control.onclick=()=>toggle(redraw)
+  controls.set(host,control)
+  host.append(control)
+  sync()
+ }
+ function bindAim(button,redraw){
+  aimButton=button
+  button.hidden=!recording()
+  if(button.hidden)return
+  const diff=card()[index]-hole.par,label=diff?relative(diff):'Par'
+  button.innerHTML=traceIcon+'<span>Best<span class="traceWord"> trace</span> · '+label+'</span>'
+  button.setAttribute('aria-label','Show best round trace. This hole, '+label)
+  button.onclick=()=>toggle(redraw)
+  sync()
+ }
+ function drawTrace(ink,project){
+  if(enabled&&recording())drawShots(ink,project,recording()[index])
+ }
+ return {bindAim,traceControl,drawTrace}
 }
 
 // Shared by the route preview, in-game ledger and each completed hole.
@@ -128,6 +215,7 @@ export function dailyResult(daily,scores,label){
  const total=sum(scores)
  by('total').textContent=relative(delta)+' · '+total+(total===1?' stroke':' strokes')+' · Par '+sum(daily.holes.slice(0,scores.length).map(h=>h.par))
  by('card').innerHTML=routeRows(daily,scores)
+ if(done)daily.traceControl(by('card'))
  by('earned').textContent=[isBest?'Personal best':daily.bestLabel(),daily.notice].filter(Boolean).join(' · ')
  by('again').textContent=done?'Play again':'Next · '+daily.holes[scores.length].name
  by('again').onclick=()=>daily.advance(done?[]:scores)
@@ -148,6 +236,7 @@ export function welcomeDaily(player){
   by('dailyDate').textContent=d.date+' · Par 12'
   by('dailyPlayer').textContent=player.name+' · Solo · Standard gear'
   by('dailyPreview').innerHTML=routeRows(d,d.card,d.saved.shots)
+  d.traceControl(by('dailyPreview'))
   by('dailyRecord').textContent=d.bestLabel()
   by('dailyBestShare').hidden=!d.best
   by('dailyBestStatus').replaceChildren()

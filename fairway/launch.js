@@ -1,9 +1,9 @@
-import {clubhouse} from './clubhouse.js?v=10.0'
-import {welcomeDaily} from './daily.js?v=10.0'
+import {clubhouse} from './clubhouse.js?v=10.1'
+import {welcomeDaily} from './daily.js?v=10.1'
 import {catalog} from './courses.js?v=9.8'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=10.0').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=10.1').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -19,13 +19,14 @@ if(document.documentElement.hasAttribute('data-playing')){
  try{last=catalog.find(entry=>entry.id===localStorage.getItem('links.last-course.v1'))}catch{}
  const resumable=last&&progressed(slot(last))?last:catalog.find(entry=>progressed(slot(entry)))
  const preferred=resumable||last||catalog.at(-1)
- const open=(entry,practice=0,aim=false)=>{
+ const open=(entry,practice=0,aim=false,lie)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','10.0')
+  dest.searchParams.set('v','10.1')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
+  if(lie)dest.searchParams.set('lie',lie)
   if(aim)dest.searchParams.set('aim','1')
   location.assign(dest.href)
  }
@@ -85,6 +86,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   if(!choosing){by(previous==='practice'?'choosePractice':'chooseCourse').focus();return}
   by('homeHeading').textContent=entry?'Choose a hole':mode==='practice'?'Practice':'Choose a course'
   by('homeRegions').hidden=by('homeChoices').hidden=Boolean(entry)
+  by('lieDemo').hidden=mode!=='practice'||Boolean(entry&&entry.id!=='augusta')
   by('homeCourse').hidden=by('homeHoles').hidden=!entry
   if(entry){
    by('homeCourse').textContent=entry.name
@@ -101,6 +103,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('chooseCourse').onclick=()=>show('play')
  by('choosePractice').onclick=()=>show('practice')
+ by('lieDemo').onclick=()=>open(catalog.find(c=>c.id==='augusta'),9,false,'fairway')
  by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,true)
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  by('openWelcomeClub').onclick=()=>club.open({

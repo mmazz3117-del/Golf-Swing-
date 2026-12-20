@@ -1,4 +1,4 @@
-import {available,forecast,solve} from './flight.js?v=10.0'
+import {available,forecast,solve} from './flight.js?v=10.1'
 
 // All three opponents play the same ball and bag. Skill changes how much of
 // a full swing they trust, their accuracy, and how well they judge a putt.
@@ -81,7 +81,7 @@ export function playRival(opts){
  // a penalty behind it. Continue from the recorded lie and score.
  return round(opts,ball)
 }
-function round({level,seed,pin,par=4,wind,grade,height,surface,axis},from){
+function round({level,seed,pin,par=4,wind,grade,height,surface,axis,lieLab},from){
  const skill=profiles[typeof level==='number'?level:['easy','regular','expert'].indexOf(level)]||profiles[1]
  const draw=sequence(seed),shots=[]
  let x=from?.x??0,z=from?.z??0,score=from?.shots??0,retry=false
@@ -90,7 +90,7 @@ function round({level,seed,pin,par=4,wind,grade,height,surface,axis},from){
   const bag=available(lie,score,d)
   const limit=bag.at(-1)[0]*(putt?1:skill.reach)
   const spin=putt?0:d>limit&&d<=limit*1.06?1:d<100?-1:0
-  const opts={x,z,putt,spin,wind,grade,height,surface}
+  const opts={x,z,putt,spin,wind,grade,height,surface,lieLab}
   const target=plan(opts,limit,pin,axis,surface)
   const [range,club]=bag.find(([yards])=>yards>=target.length)||bag.at(-1)
   // Inside a foot the computer uses the same tap-in as a human. After a

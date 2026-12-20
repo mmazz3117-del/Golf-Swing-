@@ -56,3 +56,38 @@
  .welcome-inner:has(#welcomeActions:not([hidden])) .welcome-brand svg{display:none}
  .welcome-inner:has(#welcomeActions:not([hidden])){gap:8px}
 }
+
+/* The pale broken line matches the comparison in Aim. */
+.traceNote{font:500 12px/1.4 system-ui;color:#c6d9d8;margin:10px 1px}
+.traceControl{
+ width:100%;min-height:54px;height:auto;padding:10px 12px;gap:9px;margin-top:12px;
+ text-align:left;justify-content:flex-start;border-radius:14px;
+ background:#072834ab;border:1px solid #e6d6ff50;font-size:14px
+}
+.traceControl svg,#tools #traceAim svg{width:22px;height:22px;color:#e1d4ff;flex:none;stroke-width:2}
+.traceControl>span span{display:block;color:#c9dfda;font:500 12px/1.3 system-ui;margin-top:2px}
+#card .traceControl{min-height:44px;padding:7px 12px}
+#card .traceControl>span span{display:none}
+.traceControl em{font:600 12px system-ui;margin-left:auto;color:#dbe8df}
+.traceControl em:before{content:'Off'}
+.traceControl[aria-checked=true] em:before{content:'On'}
+.traceControl i{width:33px;height:19px;border-radius:12px;background:#678085;padding:3px;flex:none}
+.traceControl i:after{content:'';display:block;width:13px;height:13px;background:#fff;border-radius:50%}
+.traceControl[aria-checked=true] i{background:#daccff}
+.traceControl[aria-checked=true] i:after{transform:translateX(14px);background:#243047}
+#tools #traceAim{display:none}
+.planning:not(.touring) #tools #traceAim:not([hidden]){
+ display:flex;gap:6px;background:#092733da;border:1px solid #ebdeff93;
+ color:#fbf6ff;white-space:nowrap;padding:0 11px;align-self:center;min-width:92px
+}
+.planning:not(.touring) #tools #traceAim[aria-pressed=true]:not([hidden]){
+ color:#302544;background:#e5d9ff;border-color:#fff;box-shadow:0 2px 7px #24153233
+}
+.planning #tools #traceAim[aria-pressed=true] svg{color:inherit}
+.planning #tools:has(#traceAim:not([hidden])) #aimHint{display:none}
+.planning #tools:has(#wind[hidden]) #traceAim{margin-left:auto}
+.planning #tools:has(#traceAim:not([hidden])) #sound{margin-left:0}
+@media(max-height:530px),(max-width:359px){#traceAim .traceWord{display:none}}
+@media(max-height:530px){
+ .planning:not(.touring) #tools #traceAim:not([hidden]){position:absolute;right:0;top:38px;height:32px}
+}
