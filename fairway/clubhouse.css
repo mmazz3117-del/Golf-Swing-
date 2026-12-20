@@ -21,7 +21,7 @@
  background:linear-gradient(148deg,#114441f5,#04232af7);
  border:1px solid #beffef52;border-radius:18px;box-shadow:0 8px 32px #001e204d;text-align:center
 }
-.rivalTurn #flightReadout{display:block;width:max-content;min-width:min(224px,92%);max-width:92%;bottom:max(5%,calc(var(--safe-bottom) + 10px),calc(var(--installed-inset,0px) + 21px))}
+.rivalTurn #flightReadout{display:block;width:max-content;min-width:min(224px,92%);max-width:92%;bottom:max(5%,calc(var(--safe-bottom) + 10px),calc(var(--bottom-clip) + 22px))}
 .rivalTurn #travel{font:italic bold clamp(21px,6vw,26px)/1.2 Georgia,serif;margin-top:3px}
 .rivalTurn #phase{display:block;font-size:11px;letter-spacing:1.2px;color:#ffdf93}
 
@@ -30,7 +30,7 @@
 #passTurn{
  position:absolute;inset:0;z-index:6;pointer-events:auto;touch-action:none;
  display:grid;place-items:end center;
- padding:0 max(14px,env(safe-area-inset-right)) max(24px,calc(var(--safe-bottom) + 8px),calc(var(--installed-inset,0px) + 21px)) max(14px,env(safe-area-inset-left))
+ padding:0 max(14px,env(safe-area-inset-right)) max(24px,calc(var(--safe-bottom) + 8px),calc(var(--bottom-clip) + 22px)) max(14px,env(safe-area-inset-left))
 }
 .turnCard{display:grid;gap:12px;width:min(100%,365px);padding:14px 18px;line-height:1.4;overflow-wrap:anywhere}
 #passFrom{font-size:12px;color:#a7ead9}
@@ -146,10 +146,6 @@
 .hand{display:flex;align-items:center;gap:10px;margin:0 0 20px;font-size:15px;cursor:pointer}
 .hand input{width:20px;height:20px;accent-color:#9ef0d7}
 @media(max-width:350px){#tools #locker span{display:none}#tools #locker{padding:3px}}
-@media(min-height:531px){
- main{padding-bottom:max(22px,calc(var(--safe-bottom) + 5px),calc(var(--installed-inset,0px) + 10px))}
- #credit{bottom:max(4px,calc(var(--safe-bottom) - 22px),var(--installed-inset,0px))}
-}
 /* The entire course ticket opens the native course picker. */
 .ticket{position:relative;border:1px solid #b9e8d344;padding-inline:30px}
 .ticket select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}

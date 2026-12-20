@@ -173,7 +173,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','9.8')
+ u.searchParams.set('v','9.8.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -1871,7 +1871,8 @@ function overlay(){
  const depth=-ball.position.clone().applyMatrix4(cam.matrixWorldInverse).z
  if(depth<=cam.near){if(planning)guideInk(0,0,0);return}
  const radius=ball.scale.x*h/(2*depth*Math.tan(cam.fov*PI/360))
- const gap=radius+(planning?3:busy?2:8)
+ // Keep the trail's glow clear even when a short landscape view shrinks the ball.
+ const gap=planning?radius+3:busy?max(5,radius+2):radius+8
  ink.save()
  ink.beginPath()
  ink.rect(0,0,w,h)
@@ -2980,26 +2981,14 @@ $('restart').onclick=()=>{
  try{localStorage.removeItem(key)}catch{}
  nav(slug)
 }
-// Measure the same fixed surface the HUD, WebGL and touch layer share.
-// A Home Screen launch can report a viewport one status bar shorter than
-// the display. Only use the full phone screen when its width also matches.
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','9.8');location.replace(home.href)
+ home.searchParams.set('v','9.8.1');location.replace(home.href)
 }
-const homeScreen=window.navigator?.standalone||window.matchMedia('(display-mode: standalone)').matches
-const installedPhone=homeScreen&&/iPhone|iPod/.test(window.navigator?.userAgent)
+// The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0
 function size(){
  resizeFrame=0
- if(installedPhone){
-  const wide=innerWidth>innerHeight
-  const {width:a,height:b}=window.screen
-  const sw=wide?max(a,b):min(a,b),sh=wide?min(a,b):max(a,b)
-  const fits=abs(sw-innerWidth)<=2&&sh>=innerHeight&&sh-innerHeight<=108
-  document.body.style.setProperty('--installed-height',fits?sh+'px':'0px')
-  document.body.style.setProperty('--installed-inset',fits&&!wide?min(64,sh-innerHeight)+'px':'0px')
- }
  const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight
  if(!width||!height||(width===w&&height===h&&lastRatio===devicePixelRatio))return
  w=width;h=height;lastRatio=devicePixelRatio
