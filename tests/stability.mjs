@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.4/)
+ assert.match(html,/V11\.12\.5/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -423,4 +423,14 @@ check('Fern Canyon uses its own mapped practice layout and no altered flight phy
  assert.match(game,/const practice=specialty\?1/)
  assert.match(game,/world:lunar\?lunarFlight:undefined/)
  assert.match(game,/function storeRound\(extra=\{\}\)\{\s*if\(isPractice\)return/)
+})
+
+check('Home resume names the saved course and the lower opponent overlay retains a tap target',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ assert.match(launch,/continueTitle'\)\.textContent='Resume '\+resumable\.name/)
+ assert.match(launch,/Saved round · Hole /)
+ assert.match(launch,/continueRound'\)\.onclick=\(\)=>open\(resumable\)/)
+ assert.match(html,/bottom:max\(34px,calc\(var\(--safe-bottom\) \+ 24px\)\)/)
+ assert.match(html,/#miniSkip\{[^}]*min-height:44px/)
 })
