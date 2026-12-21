@@ -1,9 +1,9 @@
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.6.1'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.6.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.6.1'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.6.2'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.6'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
@@ -14,7 +14,7 @@ import {equipLook,showLookFrame} from './looks.js?v=11.5.2'
 import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.6.1'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.6.2'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -42,7 +42,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.6.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.6.2'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -238,9 +238,14 @@ if(hasTerrain||signature){
  $('holeAdvice').textContent=advice
  $('caddie').hidden=false
 }
-document.querySelector('header small').textContent=venue
-document.querySelector('header strong').textContent=title
-document.querySelector('#stats span').textContent=(career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':number+' / '+pad(course.length))+' · Par '+par
+document.querySelector('header small').textContent=daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':venue
+document.querySelector('header strong').textContent='Hole '+number
+$('hudPar').textContent='Par '+par
+$('playTitle').textContent=venue
+const roundLabel=career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+document.querySelector('#stats span').textContent=roundLabel+' · '+title+' · Par '+par
+// Only pass-and-play and computer matches need a persistent turn indicator.
+if(paired)$('playHud').append($('matchStrip'))
 $('credit').hidden=!inland
 document.title=venue+' · '+title
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
@@ -261,7 +266,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.6.1')
+ u.searchParams.set('v','11.6.2')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -2088,7 +2093,7 @@ function setup(){
  bag=fitBag(available(lie,shots,d),lie,fit)
  spin=power=aim=alignment=0;drag=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
- $('dist').textContent=measure(d)+' to pin';$('shot').textContent=drill&&shots===par-2?'For birdie':'Shot '+(shots+1)
+ $('dist').textContent=measure(d);$('shot').textContent=drill&&shots===par-2?'For birdie':'Shot '+(shots+1)
  $('lie').textContent=shots?lie:'Tee box'
  matchLine()
  offerClip($('cupReplay'),highlights[active])
@@ -2144,10 +2149,11 @@ function magnify(level){
 }
 function setCamera(){
  if(!planning){
-  // A slightly higher portrait view shows more of the first landing
-  // area. Leave the ball's screen anchor and putting camera in place.
-  const driveRise=.314+.034*sat((1-cam.aspect)*2)
-  const b=putt?clamp(d*.52,1.08,5.2):clamp(4.6/cam.aspect,7.35,10.1),rise=b*(putt?.55:shots?.364:driveRise)
+  // Leave sky above the approach in portrait. Adjust height and pitch
+  // together to keep the ball in place. Retain the tee and green views.
+  const portrait=sat((1-cam.aspect)*2)
+  const riseRatio=shots?.364-.034*portrait:.314+.034*portrait
+  const b=putt?clamp(d*.52,1.08,5.2):clamp(4.6/cam.aspect,7.35,10.1),rise=b*(putt?.55:riseRatio)
   const dir=angle+aim
   const backX=x-b*sin(dir),backV=z-b*cos(dir)
   // Lift the lens above the bank even when the ball finishes in a hollow.
@@ -2852,6 +2858,7 @@ function showSound(){
  const enabled=audio.enabled
  $('sound').setAttribute('aria-label',enabled?'Mute sound':'Enable sound')
  $('sound').setAttribute('aria-pressed',String(enabled))
+ $('soundValue').textContent=enabled?'On':'Off'
 }
 $('sound').onclick=()=>{audio.toggle();showSound()}
 showSound()
@@ -3231,7 +3238,7 @@ function watchRival(){
  $('phase').textContent=other.name+' · Shot '+shots
  $('travel').textContent=action.club+(shots===1?' · On the tee':last===1&&!balls[0].done?' · Still away':'')
  $('shot').textContent='Shot '+shots
- $('dist').textContent=measure(d)+' to pin'
+ $('dist').textContent=measure(d)
  ball.visible=shadow.visible=true;player.visible=flag.visible=pennantShadow.visible=!putt
  distanceTravelled=0
  setCamera();place(x,z);swing(0);draw()
@@ -3757,7 +3764,8 @@ $('view').onclick=()=>{
  if(replaying){closeReplay();return}
  if(timing||won||drag||planTouches.size)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
- function finish(){document.body.classList.remove('touring');busy=review=false;$('view').textContent='Flyover';update()}
+ function finish(){document.body.classList.remove('touring','flyingOver');busy=review=false;$('view').textContent='Flyover';update()}
+ document.body.classList.add('flyingOver')
  if(hasTerrain||signature)document.body.classList.add('touring')
  busy=review=true;$('view').textContent='Skip';player.visible=false;flag.visible=pennantShadow.visible=true;flag.scale.setScalar(1)
  $('guide').textContent=hasTerrain||signature?($('holeNote').textContent+'\n'+advice):title+' · '+(layout.yards||pin)+' yards'
@@ -4091,12 +4099,12 @@ $('menu').onclick=()=>{
   $('mapBox').querySelector('p').firstChild.textContent=course.length===9?'Nine holes · Tees in gold':'Front nine in gold · Back nine in mint'
  }
  menuOptions.refresh()
- bookPage(daily||career?'myround':'browse')
+ bookPage('browse')
  $('courses').showModal()
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.6.1')
+ home.searchParams.set('v','11.6.2')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4203,6 +4211,27 @@ daily?.bindAim($('traceAim'),()=>{if(planning)overlay()})
 $('clubAfter').onclick=()=>openClub({showRecords:true})
 $('locker').onclick=$('visitClub').onclick=openClub
 $('roundMark').onclick=$('matchStrip').onclick=()=>{$('menu').onclick();bookPage('myround')}
+// Keep the same round, replay and audio handlers in every game mode.
+const playMenu=$('playMenu')
+$('hudMenu').onclick=()=>{
+ if(timing||busy||drag||planTouches.size||review||playMenu.open)return
+ $('playFly').hidden=won
+ $('playLeader').hidden=!career||won
+ $('playCard').hidden=!!career&&!won
+ $('playCardLabel').textContent=isPractice?'Saved round':career?'Leaderboard':'Scorecard'
+ playMenu.showModal()
+}
+$('playFly').onclick=()=>$('view').onclick()
+$('playCard').onclick=()=>$('roundMark').onclick()
+// Close before the button opens another modal or starts playback.
+playMenu.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(button){if(button.id!=='sound')playMenu.close();return}
+ if(e.target!==playMenu)return
+ const r=playMenu.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playMenu.close()
+},true)
+
 if(paired){
  storeRound()
  startTurn()

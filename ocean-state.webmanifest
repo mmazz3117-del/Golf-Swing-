@@ -4,7 +4,7 @@
   "short_name": "On Par Links",
   "description": "Play 37 golf courses or compete for the season title in 35 full 18-hole tournaments.",
   "lang": "en",
-  "start_url": "./?play=links&v=11.6.1",
+  "start_url": "./?play=links&v=11.6.2",
   "scope": "./",
   "display": "standalone",
   "background_color": "#082e38",
