@@ -247,3 +247,9 @@
  #careerHub .tourLevel summary{font-size:12px}
  #careerHub .spendable{font-size:12px;gap:5px}
 }
+.tourScorecard{margin-top:10px;text-align:left}
+.tourScorecard h3{font:750 14px/1.25 system-ui;margin:0 0 8px;color:#ffde9b}
+.tourScorecard .standings{display:none}
+.tourScorecard .keyRow{margin-top:6px}
+
+.tourScorecard{display:block}

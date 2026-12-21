@@ -40,6 +40,11 @@ export function tourLedger(c,holes,scores,p,shots,won){
  $('ledger').innerHTML=scorecard(board,{ledger:true})+
    '<p class="tourPace">Golfers tee off at different times. Thru is holes completed; F is finished.</p>'+table(field,done?'final':'live')
 }
+export function careerResultCard(board,field,done){
+ return '<section class="tourScorecard" aria-label="My scorecard"><h3>My '+board.course.length+
+  '-hole scorecard · '+board.players[0].strokes+' strokes</h3>'+scorecard(board,{full:true})+'</section>'+
+  '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)
+}
 export function tourResult(c,holes,scores,player,holeResult,award,credit,openShop){
  const done=scores.length===holes.length
  if(done)c.post(parList(holes))
@@ -60,8 +65,7 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
  $('total').textContent=done?(last&&ranked.rank===1?'Season champion':'Season rank '+placeLabel(ranked))+' · '+ranked.points+' tour pts':
   'Hole '+holes[c.step].tourHole+' · Par '+holes[c.step].par+' · '+scores.at(-1)+' strokes'
  $('card').innerHTML=(done?bonusCard(c.season,c.index,player):'')+(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
-  '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)+
-  '<details class="tourField"><summary>My '+holes.length+'-hole scorecard · '+total(scores)+' strokes</summary>'+scorecard(board,{full:true})+'</details>'
+  careerResultCard(board,field,done)
  const store=$('card').querySelector?.('[data-pro-shop]')
  if(store)store.onclick=openShop
  const paid=player.receipt?.[c.key+'.'+c.index]

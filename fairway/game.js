@@ -1,4 +1,4 @@
-import {extendBag,woodSwing} from './club-models.js?v=11.11'
+import {extendBag,woodSwing} from './club-models.js?v=11.11.1'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
 import {finishCamera} from './player-camera.js?v=11.10.4'
@@ -10,7 +10,7 @@ import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.10.3'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.1'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
@@ -19,8 +19,8 @@ import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
 import {createGolfer,prepareFabric} from './golfer.js?v=11.11'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.1'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11.1'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -45,7 +45,7 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=10.4'
-import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.1'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.2'
@@ -2410,6 +2410,20 @@ function puttLine(f){
   circle(a,b,4.5,'#ffda66')
   circle(a,b,1.9,'#fffbed')
  }
+ // Mark the real cup, not the line's endpoint. Leave the real opening
+ // unobscured and keep the marker out of the close putting view.
+ if(visible&&!timing&&!power&&d>=4&&cx>12&&cx<w-12&&cy>12&&cy<h-12){
+  const edge=floorPoint(cupRadius*cos(angle+aim),pin-cupRadius*sin(angle+aim))
+  const lip=hypot(edge[0]-cx,edge[1]-cy)
+  if(lip<8){
+   const r=max(6.5,lip+2.4)
+   ink.save()
+   ink.beginPath();ink.ellipse(cx,cy,r,Math.max(3.5,r*.55),0,0,PI*2)
+   ink.lineWidth=4;ink.strokeStyle='#102c36';ink.stroke()
+   ink.lineWidth=2;ink.strokeStyle='#fff2b0';ink.stroke()
+   ink.restore()
+  }
+ }
 }
 
 // Square cells on the actual putting surface. Work along the camera axes
@@ -3679,7 +3693,7 @@ $('bag').onclick=()=>{
  select('Auto',ballName[ballType()],!manual,()=>{manual=false;recommend()})
  bag.forEach(([yd,name],i)=>{
   const fitted=name==='Driver'?driver():'stock'
-  const label=({forgiving:'Forgiving driver',tour:'Tour driver'})[fitted]||name
+  const label=({forgiving:'Forgiving driver',tour:'Tour driver',highlaunch:'High Launch driver',stinger:'Low Flight driver'})[fitted]||name
   const [a,b]=yardage({...opts(),dir:angle+aim,spin:0,length:yd,clubName:name}).end
   select(label,Math.round(hypot(a-x,b-z))+' yd',i===club,()=>{manual=true;clubAt(i);goal=1})
  })

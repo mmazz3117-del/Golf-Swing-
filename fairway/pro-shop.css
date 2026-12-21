@@ -222,3 +222,11 @@
 #clubPanel[data-section=gear] .shopAccessory .productArt{height:54px;width:100%;filter:none}
 #clubPanel[data-section=gear] .shopAccessory .shopCost{justify-content:center;white-space:normal}
 #clubhouse[data-section=gear] button:focus-visible{outline:2px solid var(--shopBlue);outline-offset:-2px}
+/* Muted coastal blue in the shop, without changing other clubhouse tabs. */
+#clubhouse[data-section=gear]{background:#e2e9ee;--shopLine:#b4c9d3}
+#clubhouse[data-section=gear] nav{background:#d3e0e7}
+#clubhouse[data-section=gear] .studioTabs{background:#c9dbe4;border-color:#b6cad5}
+#clubPanel[data-section=gear] .shopHero{background:linear-gradient(113deg,#9bbdce,#7ca4ba 66%,#6c99b2);border-bottom-color:#aac17c}
+#clubPanel[data-section=gear] .shopHero :is(small,p){color:#173a4b}
+#clubPanel[data-section=gear] .shopPlate,#clubPanel[data-section=gear] .shopTiles button[aria-pressed=true] .shopPlate{background:radial-gradient(ellipse at 44% 40%,#f7fafc,#dce9ef 67%,#c5d9e3)}
+#clubPanel[data-section=gear] .shopCount{color:#315565;font-size:13px;margin:0 0 9px;text-align:left}

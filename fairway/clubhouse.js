@@ -1,19 +1,19 @@
-import {clubModel,restoreClubChoices} from './club-models.js?v=11.11'
+import {clubModel,restoreClubChoices} from './club-models.js?v=11.11.1'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
 import {careerBook,validPlayer} from './career.js?v=11.9.2'
 import {editGolfer} from './my-golfer.js?v=11.9.2'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.9.2'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,escapeText as esc} from './studio.js?v=11.11'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,escapeText as esc} from './studio.js?v=11.11.1'
 import {venueArt} from './catalog-art.js?v=11.7'
-import {openRange} from './range.js?v=11.11'
+import {openRange} from './range.js?v=11.11.1'
 import {catalog} from './courses.js?v=11.6'
 import {recordsPanel} from './records.js?v=11.6'
-import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.11'
+import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.11.1'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields} from './cast.js?v=11.9.2'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.11'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.11.1'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -255,8 +255,8 @@ export function clubhouse(){
   function extras(p){
    if(bag==='accessories')return accessoryStore(p)
    if(bag==='balls')return colorStore(p,balls,shopOrder.balls)
-   if(['woods','hybrid','wedges'].includes(bag))return clubModelStore(p,bag,preview)
-   return upgradeStore(p,bag==='irons'||bag==='putter'?bag:selectedKit,shopOrder.clubs)
+   if(['woods','hybrid','irons','wedges'].includes(bag))return clubModelStore(p,bag,preview)
+   return upgradeStore(p,bag==='putter'?bag:selectedKit,shopOrder.clubs)
   }
   function render(reset=false){
    const top=reset?0:panel.scrollTop
@@ -513,7 +513,7 @@ export function clubhouse(){
     return
    }
    else if('upgradesBack'in a){
-    if(bag==='irons'||bag==='putter'){bag='fits';selectedKit='';render(true);return}
+    if(bag==='putter'){bag='fits';selectedKit='';render(true);return}
     const id=selectedKit
     selectedKit='';render(true)
     panel.scrollTop=rackScroll
@@ -533,7 +533,7 @@ export function clubhouse(){
    }
    else if(a.collection){collection=a.collection;view=preview=''}
    else if(a.bag){bag=a.bag==='clubs'?'driver':a.bag;preview=selectedKit='';render(true);return}
-   else if(a.standardClub&&['woods','hybrid','wedges'].includes(bag)&&a.standardClub===bag){
+   else if(a.standardClub&&['woods','hybrid','irons','wedges'].includes(bag)&&a.standardClub===bag){
     const choices={...current().clubChoices};delete choices[bag]
     return setOption('clubChoices',choices,'Extra club removed; your stock club stays in the bag')
    }

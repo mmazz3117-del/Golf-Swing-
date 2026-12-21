@@ -1,12 +1,12 @@
-import {clubModel} from './club-models.js?v=11.11'
-import {clubs,forecast} from './flight.js?v=11.11'
-import {performanceFor} from './fittings.js?v=11.11'
+import {clubModel} from './club-models.js?v=11.11.1'
+import {clubs,forecast} from './flight.js?v=11.11.1'
+import {performanceFor} from './fittings.js?v=11.11.1'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
 export function compare({driver,ballType,fit,test,miss,variant}){
  if(variant){
-  const bonus=variant.family==='woods'?fit.woods:variant.family==='hybrid'?fit.hybrid:0
+  const bonus=variant.family==='woods'?fit.woods:variant.family==='hybrid'?fit.hybrid:variant.family==='irons'?fit.irons:0
   const length=variant.yards+bonus
   const shot={x:0,z:0,dir:miss,error:miss,length,wind:[8,0],grade:[0,0],height:()=>0,surface:()=>'Fairway'}
   const trial=forecast({...shot,clubName:variant.name,ballType})
@@ -230,7 +230,7 @@ function render(c,sky,{trial,stock,length,wedge},t){
 
 const rows=[
  ['test','Shot',{clean:'Clean',miss:'Mishit',wedge:'Wedge'}],
- ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour'}],
+ ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight'}],
  ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance'}]
 ]
 

@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11/)
+ assert.match(html,/V11\.11\.1/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -197,8 +197,8 @@ check('A fitted club survives reload only if owned and in the correct category',
  assert.ok(!extendBag(available('Rough',1,200),'Rough',saved).some(([,n])=>n==='7 wood'))
  for(const lie of ['Green','Sand'])assert.deepEqual(extendBag(available(lie,1,6),lie,saved),available(lie,1,6))
 })
-check('All eight range trials use real trajectories and unique club IDs',()=>{
- assert.equal(new Set(clubModels.map(m=>m.id)).size,8)
+check('All 17 fitted-club range trials use real trajectories and unique club IDs',()=>{
+ assert.equal(new Set(clubModels.map(m=>m.id)).size,17)
  for(const variant of clubModels){
   const shot=compare({variant,fit:performanceFor(null),test:'clean',miss:0})
   assert.notEqual(shot.trial.total,shot.stock.total)
@@ -218,4 +218,23 @@ check('Shop previews, equipment buttons and the accessory selector expose the ri
  assert.doesNotMatch(html,/data-item="hybrid4"/)
  assert.match(clubModelStore(p,'woods','standard'),/Remove extra club/)
  assert.match(accessoryStore(p),/data-shop-style="flamingo"/)
+})
+
+import {careerResultCard} from '../fairway/career-board.js'
+import {products,restoreKit} from '../fairway/studio.js'
+check('After a Career hole both nines are visible without expanding details',()=>{
+ const holes=Array.from({length:18},()=>({par:4}))
+ const board=standings(holes,[{name:'Matty',scores:Array(9).fill(3)}])
+ const html=careerResultCard(board,[{id:'you',name:'Matty',rank:1,relative:-9,scores:Array(9).fill(3),through:9}],false)
+ assert.ok(html.indexOf('Back nine')<html.indexOf('<details'))
+ assert.match(html,/<th>Thru<\/th>/)
+ assert.match(html,/data-hole="18" data-player="0" data-score=""/)
+})
+check('Two additional driver models restore from a save and play differently',()=>{
+ assert.equal(products.driver.length,5)
+ for(const driver of ['highlaunch','stinger']){
+  assert.equal(restoreKit({driver},[driver]).driver,driver)
+  const trial=compare({driver,test:'clean',miss:0,fit:performanceFor(null)})
+  assert.notEqual(trial.trial.total,trial.stock.total)
+ }
 })

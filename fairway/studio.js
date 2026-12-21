@@ -1,6 +1,6 @@
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.9.2'
-import {modelStore} from './shop-floor.js?v=11.11'
+import {modelStore} from './shop-floor.js?v=11.11.1'
 import {productArt} from './catalog-art.js?v=11.7'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
@@ -28,7 +28,9 @@ export const products={
  driver:[
   ['stock','Standard','Balanced carry with no correction to your swing.',0],
   ['forgiving','Forgiving','Cuts the angle of a push or pull in half. Keeps your chosen aim and wind in play.',100],
-  ['tour','Tour','Adds up to 12 yd of carry on a clean, full drive. Off-center swings lose the bonus.',100]
+  ['tour','Tour','Adds up to 12 yd of carry on a clean, full drive. Off-center swings lose the bonus.',100],
+  ['highlaunch','High Launch','Higher flight with a softer landing. A little more movement in crosswinds.',160],
+  ['stinger','Low Flight','A flatter drive with less wind drift and more rollout.',180]
  ],
  ballType:[
   ['stock','Standard','Regular bounce and roll on every surface.',0],
@@ -164,6 +166,6 @@ export function accessoryStore(p){
 export function shop(p,slot,preview,extras){
  const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'
  const head='<div class="shopHero"><small>EQUIPMENT &amp; APPAREL</small><h2>Pro Shop</h2><p>Build your bag. Make it yours.</p></div>'+tabs('bag',{clubs:'Clubs',ballType:'Balls',accessories:'Accessories'},department==='balls'?'ballType':department)+
- (department==='clubs'?'<div class="clubCategories" role="group" aria-label="Club categories">'+Object.entries({driver:'Drivers',woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',fits:'Fittings'}).map(([id,label])=>option('bag',id,label,slot===id)).join('')+'</div>':department==='balls'?tabs('bag',{ballType:'Ball models',balls:'Colors'},slot):'')
+ (department==='clubs'?'<div class="clubCategories" role="group" aria-label="Club categories">'+Object.entries({driver:'Drivers',woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',fits:'Fittings'}).map(([id,label])=>option('bag',id,label,slot===id)).join('')+'</div><p class="shopCount">Pick a category to see its clubs.</p>':department==='balls'?tabs('bag',{ballType:'Ball models',balls:'Colors'},slot):'')
  return head+(products[slot]?modelStore(p,slot,preview,products[slot]):extras())
 }

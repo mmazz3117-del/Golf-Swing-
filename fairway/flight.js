@@ -1,4 +1,4 @@
-import {byClub} from './club-models.js?v=11.11'
+import {byClub,driverFlights} from './club-models.js?v=11.11.1'
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
 // The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
@@ -103,8 +103,8 @@ export function puttCupTime(path,pin){
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  driver,ballType,error=0,surface,lieLab,green:contours,windResistance=0},greenOverride){
  if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
- const variant=!putt&&byClub(clubName)
  const drive=!putt&&clubName==='Driver'
+ const variant=drive?driverFlights[driver]:!putt&&byClub(clubName)
  if(drive&&driver==='forgiving'){error*=.5;dir-=error}
  const ground=lieLab&&!putt&&surface?readLie(x,z,dir,surface,height):null
  if(ground)spin*=ground.spin
@@ -264,7 +264,7 @@ export function hazard(path,onRisk){
 // inverse would make it impossible to drag the target through a bunker.
 function aim(opts,u,v,green=false){
  let a=u-opts.x,b=v-opts.z,dir=atan2(a,b),length=hypot(a,b)
- const adjusted=opts.lieLab||green||opts.ballType==='distance'||opts.driver==='tour'&&opts.clubName==='Driver'
+ const adjusted=opts.lieLab||green||opts.ballType==='distance'||(opts.driver==='tour'||driverFlights[opts.driver])&&opts.clubName==='Driver'||byClub(opts.clubName)
  const contour=opts.putt&&opts.green
  const iterations=contour?18:!opts.putt&&adjusted?10:5
  let lastX=0,lastZ=0,step=1
@@ -327,6 +327,6 @@ export function solve(opts,u,v){
  const i=bag.findIndex(([length])=>length>=desired.length-.01)
  const clubIndex=i<0?bag.length-1:i
  const selected=bag[clubIndex][1]
- if((selected==='Driver'&&opts.driver==='tour')||byClub(selected))desired=fitBall({...opts,clubName:selected},u,v)
+ if((selected==='Driver'&&(opts.driver==='tour'||driverFlights[opts.driver]))||byClub(selected))desired=fitBall({...opts,clubName:selected},u,v)
  return {...desired,clubIndex}
 }

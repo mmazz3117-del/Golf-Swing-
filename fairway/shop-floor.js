@@ -1,7 +1,7 @@
-import {clubModels} from './club-models.js?v=11.11'
+import {clubModels} from './club-models.js?v=11.11.1'
 import {cast} from './cast.js?v=11.9.2'
-import {gearArt} from './gear-art.js?v=11.9.2'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.11'
+import {gearArt} from './gear-art.js?v=11.11.1'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.11.1'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -105,7 +105,7 @@ export function upgradeStore(p,selected,sort='slot'){
   `<div class="shopTiles fitTiles" role="group" aria-label="Upgrade equipment">${ordered(rows,sort)}</div>
   <p class="tip fitNote">Each card shows what’s in your bag. Tap a category to compare all four models.</p>`
 }
-const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll'}
+const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll',highlaunch:'Higher · softer',stinger:'Lower · more roll'}
 export function modelStore(p,slot,preview,list){
  const kind=slot==='driver'?'driver':'ball',equipped=p[slot]
  const current=list.find(([k])=>k===preview)||list.find(([k])=>k===equipped)||list[0]
@@ -121,7 +121,7 @@ export function modelStore(p,slot,preview,list){
  const label=id===equipped?'Equipped':owned?'Equip '+kind:missing?'Need '+price(fee-p.points):'Buy · '+price(fee)
  const buy=`<button class="gold" data-buy="${id==='stock'?slot:id}" ${missing||id===equipped?'disabled':''}>${label}</button>`
  const stage=displayCase(gearArt(slot,id),id===equipped?'In your bag':'Preview',title+' '+kind,'<p>'+detail+'</p>',trial+buy)
- return stage+`<div class="shopTools"><b>Compare ${kind}s</b><span>Free range trials</span></div>
+ return stage+`<div class="shopTools"><b>Compare ${kind}s · ${list.length} models</b><span>Free range trials</span></div>
   <div class="shopTiles modelTiles" role="group" aria-label="Choose ${kind}">${grid}</div>
   <p class="tip">Tap a ${kind} to see its stats, then try a shot on the range. Your bag stays the same until you equip it.</p>`
 }
@@ -140,7 +140,7 @@ export function colorStore(p,balls,sort='slot'){
 }
 
 export function clubModelStore(p,family,preview){
- const variants=clubModels.filter(m=>m.family===family)
+ const variants=clubModels.filter(m=>m.family===family).sort((a,b)=>family==='wedges'?parseInt(a.name)-parseInt(b.name):b.yards-a.yards)
  const stock=variants[0].base
  const equipped=p.clubChoices?.[family]||'standard'
  const id=preview||equipped
@@ -148,7 +148,7 @@ export function clubModelStore(p,family,preview){
  const art=m=>gearArt(family,m?.art??0)
  const owned=m=>p.owned.includes(m.id)
  const selected=id===equipped
- const detail=model?model.detail+' Stock full-swing range: '+model.yards+' yd before fittings.':'Your standard '+stock+' stays in the bag. You can add one extra '+({woods:'wood',hybrid:'hybrid',wedges:'wedge'}[family])+' to play alongside it.'
+ const detail=model?model.detail+' Stock full-swing range: '+model.yards+' yd before fittings.':'Your standard '+stock+' stays in the bag. You can add one extra '+({woods:'wood',hybrid:'hybrid',irons:'iron',wedges:'wedge'}[family])+' to play alongside it.'
  const actions=model?'<button id="testGear" data-trial="'+model.id+'">Try on range</button>'+
   '<button class="gold" data-buy="'+model.id+'" '+(selected||(!owned(model)&&p.points<model.fee)?'disabled':'')+'>'+
   (selected?'In bag':owned(model)?'Equip':p.points<model.fee?'Need '+price(model.fee-p.points):'Buy · '+price(model.fee))+'</button>':
@@ -160,6 +160,6 @@ export function clubModelStore(p,family,preview){
    (key===equipped?'In bag':!m?'Free':owned(m)?'Owned':price(m.fee))+'</b></span></button>'
  }).join('')
  return displayCase(art(model),selected?'In your bag':'Preview',model?.name||stock,'<p>'+detail+'</p>',actions)+
-  '<div class="shopTools"><b>Compare '+headings[family].toLowerCase()+'</b><span>Free range trials</span></div>'+
+  '<div class="shopTools"><b>Compare '+headings[family].toLowerCase()+' · '+variants.length+' add-ons</b><span>Free range trials</span></div>'+
   '<div class="shopTiles modelTiles">'+grid+'</div><p class="tip">Stock clubs stay available. Use the club picker during a round to find your fitted clubs.</p>'
 }

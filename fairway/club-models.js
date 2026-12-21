@@ -1,5 +1,14 @@
 // Stable ownership IDs; labels remain stable for shot playback and fitting rules.
 export const clubModels=[
+ {id:'wood4',family:'woods',name:'4 wood',yards:239,loft:.133,roll:.91,wind:1.02,fee:135,art:0,base:'3 wood',detail:'Nearly the reach of the 3 wood with a slightly higher flight.'},
+ {id:'wood9',family:'woods',name:'9 wood',yards:200,loft:.202,roll:.53,wind:1.20,fee:205,art:3,base:'3 wood',detail:'A steep landing for long approaches that need to stop.'},
+ {id:'hybrid2',family:'hybrid',name:'2 hybrid',yards:231,loft:.124,roll:1.08,wind:.92,fee:185,art:0,base:'Hybrid',detail:'The longest hybrid, with a flatter flight and more rollout.'},
+ {id:'hybrid6',family:'hybrid',name:'6 hybrid',yards:183,loft:.195,roll:.57,wind:1.15,fee:155,art:3,base:'Hybrid',detail:'High launch for shorter approaches from fairway or rough.'},
+ {id:'iron4',family:'irons',name:'4 iron',yards:199,loft:.133,roll:1.05,wind:.96,fee:145,art:1,base:'5 iron',detail:'A lower-flight long iron with a little extra run.'},
+ {id:'iron6',family:'irons',name:'6 iron',yards:178,loft:.156,roll:.92,wind:1,fee:130,art:2,base:'5 iron',detail:'Fills the yardage gap between the 5 and 7 irons.'},
+ {id:'iron8',family:'irons',name:'8 iron',yards:153,loft:.182,roll:.82,wind:1.06,fee:115,art:3,base:'9 iron',detail:'A softer midrange approach between the 7 and 9 irons.'},
+ {id:'wedge48',family:'wedges',name:'48° pitching wedge',yards:124,loft:.214,roll:.96,wind:.97,fee:95,art:0,base:'Wedge',detail:'The longest wedge, for controlled approaches under a full 9 iron.'},
+ {id:'wedge58',family:'wedges',name:'58° high wedge',yards:81,loft:.315,roll:.42,wind:1.13,fee:130,art:2,base:'Wedge',detail:'A steep approach that releases less than the 56° wedge.'},
  {id:'wood5',family:'woods',name:'5 wood',yards:232,loft:.146,roll:.84,wind:1.06,fee:150,art:1,base:'3 wood',detail:'Higher launch and less rollout than the 3 wood.'},
  {id:'wood7',family:'woods',name:'7 wood',yards:217,loft:.174,roll:.64,wind:1.15,fee:190,art:2,base:'3 wood',detail:'High flight and a shorter roll. More exposed to crosswinds.'},
  {id:'hybrid3',family:'hybrid',name:'3 hybrid',yards:224,loft:.131,roll:1.03,wind:.96,fee:150,art:1,base:'Hybrid',detail:'A lower, longer hybrid for reaching from fairway or rough.'},
@@ -22,3 +31,5 @@ export function extendBag(base,lie,player){
  return [...base,...extras.map(m=>[lie==='Rough'?Math.round(m.yards*.86):m.yards,m.name])]
   .sort(([a],[b])=>a-b)
 }
+
+export const driverFlights={highlaunch:{loft:.151,wind:1.12,roll:.72},stinger:{loft:.094,wind:.79,roll:1.29}}
