@@ -58,11 +58,12 @@ check('Physics, sand stop and green capture still work',()=>{
 check('Post-shot fallback and first-tee sound control are wired',()=>{
  const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ assert.match(js,/portrait=finishCamera/);assert.match(js,/const photoFinish=showCut/);
  assert.match(js,/cut=ballCut\(u,v,holed\|\|penalty\)/)
- assert.doesNotMatch(js,/golferReaction|puttObserver|finishCamera/)
+ assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.9\.1/)
+ assert.match(html,/V11\.9\.2/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -72,4 +73,22 @@ check('All relative module dependencies exist',()=>{
    assert.ok(existsSync(new URL(path,base)),name+': '+path)
   }
  }
+})
+
+check('Named golfer appearance overrides stay with the selected golfer',()=>{
+ const v={name:'Matty',character:'vesper',hat:'bucket',hatChosen:true,characterEdits:{vesper:{height:73,hair:'bun'},mina:{height:50}}}
+ const chosen=asCharacter(v)
+ assert.equal(chosen.character,'vesper')
+ assert.equal(chosen.height,73)
+ assert.equal(chosen.hair,'bun')
+ assert.equal(chosen.hat,'bucket')
+ assert.equal(asCharacter({...v,character:'mina'}).height,50)
+ assert.equal(v.name,'Matty')
+})
+check('Returning from Locker waits for the on-course golfer refresh',()=>{
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ const club=readFileSync(new URL('../fairway/clubhouse.js',import.meta.url),'utf8')
+ assert.match(js,/onclose=async\(\)=>\{[\s\S]*?await dress\(\)/)
+ assert.match(club,/Hat equipped/)
+ assert.match(club,/creator\(editorProfile\(p\),section,edit,view,\{guest:\!\!p\.character\}\)/)
 })

@@ -1,4 +1,4 @@
-import {asCharacter,cast,playerKits} from './cast.js?v=11.9.1'
+import {asCharacter,cast,playerKits} from './cast.js?v=11.9.2'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},

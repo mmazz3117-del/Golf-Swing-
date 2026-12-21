@@ -1,18 +1,18 @@
-import {exportSave} from './save-backup.js?v=11.9.1'
+import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
-import {careerBook,validPlayer} from './career.js?v=11.9.1'
-import {editGolfer} from './my-golfer.js?v=11.9.1'
+import {careerBook,validPlayer} from './career.js?v=11.9.2'
+import {editGolfer} from './my-golfer.js?v=11.9.2'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
-import {outfits, previewLook} from './looks.js?v=11.9.1'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=11.9.1'
+import {outfits, previewLook} from './looks.js?v=11.9.2'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=11.9.2'
 import {venueArt} from './catalog-art.js?v=11.7'
-import {openRange} from './range.js?v=11.9.1'
+import {openRange} from './range.js?v=11.9.2'
 import {catalog} from './courses.js?v=11.6'
 import {recordsPanel} from './records.js?v=11.6'
-import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.9.1'
-import {settleRewards,restoreRewards} from './rewards.js?v=11.9.1'
-import {asCharacter,personalLook} from './cast.js?v=11.9.1'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,baseNotice,count} from './shop-floor.js?v=11.9.1'
+import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.9.2'
+import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
+import {asCharacter,personalLook,characterEditFields} from './cast.js?v=11.9.2'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,baseNotice,count} from './shop-floor.js?v=11.9.2'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -88,6 +88,11 @@ export function clubhouse(){
    shadesChosen:old.shadesChosen===true,outfitChosen:old.outfitChosen===true,
    equipped:Object.fromEntries(fittings.map(({id})=>[id,fittedLevel({...old,owned},id)])),
    owned,removed:fittings.map(f=>f.id).filter(key=>ownedLevel({owned},key)&&Array.isArray(old.removed)&&old.removed.includes(key)),
+   characterEdits:Object.fromEntries(Object.entries(old.characterEdits||{}).flatMap(([id,values])=>{
+    if(!actor(id)||!values||typeof values!=='object')return []
+    const validated=restoreKit({...actor(id),...values},[])
+    return [[id,Object.fromEntries(characterEditFields.filter(key=>Object.hasOwn(values,key)).map(key=>[key,validated[key]]))]]
+   })),
    ...restoreKit(old,owned),holes:Number(old.holes)||0,left:old.left===true,
    look:ownsLook(old.look,owned)?old.look:outfits[id].id,
    favorites:restoreFavorites(old.favorites,look=>ownsLook(look,owned)),
@@ -185,6 +190,28 @@ export function clubhouse(){
   const pic=(look,mode='portrait',flip=false)=>'<canvas class="'+(flip?'mirrored':'')+'" aria-hidden="true" data-look="'+look+'" data-crop="'+mode+'"></canvas>'
   const choice=(key,value,title,on,cls='')=>'<button class="'+cls+'" data-'+key+'="'+value+'" aria-pressed="'+on+'">'+title+'</button>'
   const current=()=>players[id]
+  function editorProfile(p){
+   const chosen=actor(p.character)
+   return chosen?{...asCharacter(p),name:chosen.name}:p
+  }
+  const editorPreview=p=>({...p,...outfitFor(p),fittingPreview:true})
+  function updateAppearance(p,key,value){
+   if(tab==='golfer'&&p.character&&characterEditFields.includes(key)){
+    const draft=editorProfile(p)
+    if(key==='height'||key==='build'){
+     if(!Number.isFinite(value))return false
+     draft[key]=Math.max(0,Math.min(100,Math.round(value)))
+    }else if(!changeStyle(draft,key,value))return false
+    p.characterEdits={...p.characterEdits,[p.character]:{...p.characterEdits[p.character],[key]:draft[key]}}
+    return true
+   }
+   if(key==='height'||key==='build'){
+    if(!Number.isFinite(value))return false
+    p[key]=Math.max(0,Math.min(100,Math.round(value)))
+    return true
+   }
+   return changeStyle(p,key,value)
+  }
   const tip=text=>'<p class="tip">'+text+'</p>'
   function coursePicker(){
    const groups=['World','New England'].map((group,i)=>{
@@ -242,7 +269,7 @@ export function clubhouse(){
    if(tab==='records')markup+=recordsPanel(p)+earlierSaves()+'<details class="otherItems"><summary>Save backup</summary><p>Download a copy of progress stored on this device. This does not change your game.</p><button type="button" id="exportGolfSave">Export Save</button><p id="exportGolfStatus" role="status"></p></details>'
    if(tab==='golfer'){
     markup+='<div class="switches studioTabs" style="--n:3">'+[['cast','Golfers'],['body','Body & swing'],['hair','Hair & face']].map(([s,label])=>choice('section',s,label,s===section)).join('')+'</div>'
-    markup+=section==='cast'?characterStage(p,guest,p===player,collectionTab,p.created?esc(p.name):'My look'):baseNotice(p)+creator(p,section,edit,view)
+    markup+=section==='cast'?characterStage(p,guest,p===player,collectionTab,p.created?esc(p.name):'My look'):creator(editorProfile(p),section,edit,view,{guest:!!p.character})
     if(p===player)markup+=sponsorStrip(p)
    }
    if(tab==='outfits')markup+=baseNotice(p)+locker(p,collection,preview,prices,view,showSaved)
@@ -273,7 +300,7 @@ export function clubhouse(){
    const studio=$('studioPlayer')
    if(studio){
     const fitting=tab==='outfits'?{...p,look:preview||p.look,outfitChosen:!!preview||p.outfitChosen}:null
-    previewLook(studio,fitting?{...fitting,...outfitFor(fitting),fittingPreview:true}:{...p,character:''},studio.dataset.crop)
+    previewLook(studio,fitting?editorPreview(fitting):editorPreview(p),studio.dataset.crop)
    }
    $('clubNotice').textContent=notice
    if(focus&&!reset){
@@ -386,12 +413,13 @@ export function clubhouse(){
     zoom.setAttribute('aria-label','Zoom in on face')
     zoom.querySelector('path').setAttribute('d','M15 15l6 6M7 10h6M10 7v6')
    }
-   p[key]=e.target.valueAsNumber
+   const before={...p}
+   if(!updateAppearance(p,key,e.target.valueAsNumber))return
+   if(!save()){Object.assign(p,before);$('clubNotice').textContent='Couldn’t save this change.';return}
    e.target.style.setProperty('--position',p[key]+'%')
    // Leave the range element in place so iOS keeps the same touch.
-   previewLook($('studioPlayer'),{...p,character:''},view||'full')
+   previewLook($('studioPlayer'),editorPreview(p),view||'full')
    previewLook(portraits.get(p),p,'portrait')
-   if(!save())$('clubNotice').textContent='Changes are temporary. Storage is unavailable.'
   }
   panel.onchange=e=>{
    if(e.target.dataset.size)changed()
@@ -511,7 +539,7 @@ export function clubhouse(){
     }else{
      preview=''
      view=field==='glove'?'glove':'full'
-     notice=field==='glove'?'Glove on your '+(p.left?'right':'left')+' hand':'Equipped for '+(actor(p.character)?.name||p.name)
+     notice=field==='hat'?(choice==='none'?'Hat removed':'Hat equipped')+' · '+(actor(p.character)?.name||p.name):field==='glove'?'Glove on your '+(p.left?'right':'left')+' hand':'Equipped for '+(actor(p.character)?.name||p.name)
     }
     refresh()
     if(view==='glove'&&window.innerHeight<520)panel.scrollTop=0
@@ -519,7 +547,12 @@ export function clubhouse(){
    }
    else if('style'in a){
     if(tab==='outfits'){view='full';preview=preview||current().look}
-    if(changeStyle(current(),a.field,a.style))commit('')
+    const p=current(),before={...p}
+    if(updateAppearance(p,a.field,a.style)){
+     if(!save()){Object.assign(p,before);notice='Couldn’t save this change.'}
+     else notice='Updated '+(actor(p.character)?.name||p.name)
+     refresh()
+    }
     return
    }
    else if(a.piece){

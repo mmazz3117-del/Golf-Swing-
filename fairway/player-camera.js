@@ -1,6 +1,6 @@
-import {finishSource} from './looks.js?v=11.9.1'
-import {driveMotion} from './drive-motion.js?v=11.9.1'
-import {greenReaction} from './green-reaction.js?v=11.9.1'
+import {finishSource} from './looks.js?v=11.9.2'
+import {driveMotion} from './drive-motion.js?v=11.9.2'
+import {greenReaction} from './green-reaction.js?v=11.9.2'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 
@@ -58,7 +58,9 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,sc
  const top=1017-(1017-(finish?175:92))*stature
  const nativeScale=2.0/(finish?842:925)
  return {
+  get ready(){return !!rig&&!!source},
   frame(t){
+   if(!source)return
    pose(t)
    const {w,h}=view()
    const f=t*(2-t)

@@ -1,6 +1,6 @@
-import {playerKits,cast,asCharacter} from './cast.js?v=11.9.1'
-import {outfits} from './looks.js?v=11.9.1'
-import {modelStore} from './shop-floor.js?v=11.9.1'
+import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
+import {outfits} from './looks.js?v=11.9.2'
+import {modelStore} from './shop-floor.js?v=11.9.2'
 import {productArt} from './catalog-art.js?v=11.7'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
@@ -78,14 +78,14 @@ const stage=(p,view,info)=>`<div class="studioStage ${view==='head'?'portraitSta
  <canvas id="studioPlayer" data-crop="${view}" class="${p.left?'mirrored':''}" role="img" aria-label="Live preview of ${escapeText(p.name)}"></canvas>
  <button class="studioZoom" data-closeup="${view==='head'?'full':'head'}" aria-label="${view==='head'?'Show full golfer':'Zoom in on face'}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6${view==='head'?'':'M10 7v6'}"/></svg></button>
  <div>${info}</div></div>`
-export function creator(p,section,edit,view){
+export function creator(p,section,edit,view,{guest=false}={}){
  const face=section==='hair'
  return stage(p,view||(face?'head':'full'),`<small>${p.left?'Left':'Right'}-handed</small><strong>${escapeText(p.name)}</strong>
- <button id="rename">${edit} Edit player</button>`)+
+ ${guest?'<button type="button" data-base-look>Choose another golfer</button>':'<button id="rename">'+edit+' Edit player</button>'}`)+
  `<div class="fitFields">`+(face?
  field(p,'hair',cuts,'Style')+palette(p,'hairColor',shades,['Espresso','Chestnut','Copper','Blond','Silver','White'],'Color')+
  field(p,'beard',facial,'Facial hair')+field(p,'hat',{none:'Off',match:'Cap',visor:'Visor',bucket:'Bucket',flamingo:'Pink'},'Hat'):
- field(p,'preset',{man:'Men’s',woman:'Women’s'},'Preset')+
+ (guest?'':field(p,'preset',{man:'Men’s',woman:'Women’s'},'Preset'))+
  slider(p,'height','Height','Short','Tall')+slider(p,'build','Build','Slim','Broad')+
  field(p,'left',{false:'Right',true:'Left'},'Swing'))+
  palette(p,'skin',tones,['Original tone','Light','Warm','Tan','Deep','Rich'],'Skin tone')+
@@ -135,7 +135,7 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const tabsRow=tabs('collection',{Links:'Links',Coast:'Coast',Classic:'Classic',Tour:'Tour',Wild:'Wild'},collection)
  const hero=view==='glove'?`<div class="studioStage gloveStage"><canvas aria-label="Glove on lead hand" class="${p.left?'mirrored':''}" id="studioPlayer" data-crop="glove"></canvas>
   <div><small>Equipped · ${p.left?'Right':'Left'} hand</small><strong>${pieces.glove[wearingGear.glove]||'White'} glove</strong><button data-closeup="full">Full view</button></div></div>`:
-  active?stage(p,view||'full',`<small>In play</small><strong>${guest.name}</strong><button data-closeup="glove">View glove</button>`):
+  active?stage(p,view||'full',`<small>In play</small><strong>${guest.name}</strong><span>Changes apply to this golfer</span>`):
   stage(p,view||'full',`<small>${wearing?'Wearing':'Preview'}</small><strong>${selected.name}</strong>`+
   (wearing?`<button class="saveLook" data-save-look aria-pressed="${saved}">${heart}${saved?'Saved':'Save look'}</button>`:
    action(selected.id,'outfit',!fee||p.owned.includes(selected.id),fee,false,p)))

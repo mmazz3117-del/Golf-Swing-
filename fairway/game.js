@@ -1,22 +1,23 @@
-import {greenDirector} from './live-green.js?v=11.9.1'
-import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.1'
-import {isClassic,asCharacter} from './cast.js?v=11.9.1'
+import {finishCamera} from './player-camera.js?v=11.9.2'
+import {greenDirector} from './live-green.js?v=11.9.2'
+import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.2'
+import {isClassic,asCharacter} from './cast.js?v=11.9.2'
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.1'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.9.1'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.9.2'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.9.1'
-import {createGolfer,prepareFabric} from './golfer.js?v=11.9.1'
+import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
+import {createGolfer,prepareFabric} from './golfer.js?v=11.9.2'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.9.1'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.9.1'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.9.2'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.9.2'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -27,7 +28,7 @@ import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=11.9.1'
+import {createGolfAudio} from './audio.js?v=11.9.2'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -44,7 +45,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.2'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -2788,7 +2789,7 @@ function update(overlayOnly=false){
  $('readout').textContent=power?'Power · '+Math.round(power*100)+'%':'Target · '+Math.round(goal*100)+'%'
  $('power').textContent=measure(f.total)
  const bearing=windDir-(planning?mapBearing():angle+aim)
- $('windArrow').style.transform='rotate('+bearing+'rad)'
+ $('windArrow').textContent=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8]
  const push=['forward','forward right','right','back right','back','back left','left','forward left'][(Math.round(bearing*4/PI)%8+8)%8]
  $('wind').setAttribute('aria-label','Wind '+windMph+' mph pushing '+push)
  $('windSpeed').textContent=windMph.toFixed(1)+' mph'
@@ -3046,6 +3047,10 @@ function endRollView(){
 function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
  const showCut=cutawaysOn()&&!reducedMotion
+ // Use the same photographic golfer and fitted gear as the swing.
+ // Classics have a different swing renderer; keep their ball camera.
+ const photoFinish=showCut&&!isClassic(golfer.character)&&!putt&&!holed&&!penalty&&
+  shots===1&&par>=4&&bag[club][0]>=150&&surface(u,v)==='Fairway'
  const hold=moment?0:tap?510:holed?940:690
  const ms=!showCut?2350:tap?2460:putt?3020:3300
  let cut
@@ -3077,7 +3082,22 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
   if(!cut){
    endRollView()
    document.body.classList.add('cutaway')
-   cut=ballCut(u,v,holed||penalty)
+   if(photoFinish){
+    const landing=ballCut(u,v)
+    let portrait
+    try{
+     portrait=finishCamera({cam,meshFloor,x,z,dir:angle+aim,golfer:asCharacter({...golfer,...outfitFor(golfer)}),
+      watch:true,putt:false,score:shots,par,view:()=>({w,h})})
+    }catch{}
+    cut={
+     frame(t){
+      if(!portrait?.ready)return landing.frame(t)
+      player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
+      portrait.frame(t)
+     },
+     dispose(){portrait?.dispose()}
+    }
+   }else cut=ballCut(u,v,holed||penalty)
   }
   cut.frame((elapsed-hold)/(ms-hold))
   fadeAtCut(ms-elapsed)
@@ -4250,16 +4270,19 @@ function dress(){
    releaseRig();draw()
   })
  }
- equipLook(playingCharacter()?null:golfer).then(ok=>{if(ok&&!busy&&!won&&ready())draw()})
  ball.material.color.set(ballFor(golfer))
+ return equipLook(playingCharacter()?null:golfer).then(ok=>{if(ok&&!busy&&!won&&ready())draw();return ok})
 }
 function openClub({showRecords=false,page}={}){
  if(timing||busy||drag||planTouches.size)return
  $('courses').close()
  const equipment=()=>[...Object.values(loadFittings()),driver(),ballType()].join('/')
  const before=equipment(),targetPoint=planning?sight().end:null
- $('clubhouse').onclose=()=>{
+ $('clubhouse').onclose=async()=>{
   if(won){showResult();return}
+  releaseRig()
+  await dress()
+  if(!ready())return
   if(before!==equipment()){
    setup()
    if(targetPoint){setPlanning(true);target(...targetPoint);update()}

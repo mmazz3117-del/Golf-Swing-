@@ -65,6 +65,7 @@ export const playerKits=everyday.map(({id,role,shirt,cap,pants,pattern,accent})=
  id:'kit-'+id,name:role,shirt,cap,pants,pattern,accent
 }))
 export const isClassic=id=>!!id&&classics.some(c=>c.id===id)
+export const characterEditFields=['height','build','skin','hair','hairColor','beard']
 export function asCharacter(p){
  const selected=cast.find(c=>c.id===p?.character)
  if(!selected)return p
@@ -76,6 +77,8 @@ export function asCharacter(p){
   uniform.look=p.look
   for(const part of ['shirt','cap','pants','pattern','accent','number'])uniform[part]=p[part]
  }
+ const edited=p.characterEdits?.[selected.id]
+ if(edited)for(const key of characterEditFields)if(Object.hasOwn(edited,key))uniform[key]=edited[key]
  return {...p,beard:'none',pattern:undefined,number:undefined,...uniform}
 }
 // Copy just the editable appearance. Never copy player identity or inventory.

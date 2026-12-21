@@ -1,6 +1,6 @@
-import {cast} from './cast.js?v=11.9.1'
-import {gearArt} from './gear-art.js?v=11.9.1'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.9.1'
+import {cast} from './cast.js?v=11.9.2'
+import {gearArt} from './gear-art.js?v=11.9.2'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.9.2'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}

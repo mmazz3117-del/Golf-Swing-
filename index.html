@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.9.1">
-<link rel="modulepreload" href="./clubhouse.js?v=11.9.1">
-<link rel="modulepreload" href="./studio.js?v=11.9.1">
+<link rel="modulepreload" href="./launch.js?v=11.9.2">
+<link rel="modulepreload" href="./clubhouse.js?v=11.9.2">
+<link rel="modulepreload" href="./studio.js?v=11.9.2">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.5">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.9.1">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.9.2">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -350,7 +350,7 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
 <link rel="stylesheet" href="./round-menu.css?v=11.0">
-<link rel="stylesheet" href="./career.css?v=11.9.1">
+<link rel="stylesheet" href="./career.css?v=11.9.2">
 <link rel="stylesheet" href="./my-golfer.css?v=11.3">
 <link rel="stylesheet" href="./sponsors.css?v=11.3">
 <link rel="stylesheet" href="./evolution.css?v=11.5">
@@ -391,9 +391,9 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 }
 @media(max-width:440px){.readingGreen.planning #tools:has(#traceAim:not([hidden])){flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./play-hud.css?v=11.9.1">
-<link rel="stylesheet" href="./pro-shop.css?v=11.9.1">
-<link rel="stylesheet" href="./roster.css?v=11.9.1">
+<link rel="stylesheet" href="./play-hud.css?v=11.9.2">
+<link rel="stylesheet" href="./pro-shop.css?v=11.9.2">
+<link rel="stylesheet" href="./roster.css?v=11.9.2">
 </head>
 <body>
 <canvas></canvas>
@@ -438,9 +438,9 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    </div>
   </div>
   <div class="scoreGroup">
-   <div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3M4.5 8.5 10 3l5.5 5.5"/></svg></span><span id="windSpeed"></span></div>
+   <div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow" aria-hidden="true">↑</span><span id="windSpeed"></span></div>
    <button id="roundMark" aria-label="Open round scorecard" hidden></button>
-   <button id="hudMenu" aria-haspopup="dialog" aria-controls="playMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button>
+   <button id="hudMenu" aria-haspopup="dialog" aria-controls="playMenu">Menu</button>
    <button id="view">Flyover</button>
   </div>
  </div>
@@ -601,7 +601,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.9.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.9.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -725,8 +725,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.9.1</div>
+  <div class="welcome-version">V11.9.2</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.9.1" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.9.2" onerror="errorLoading()"></script></body></html>
