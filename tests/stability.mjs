@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.3/)
+ assert.match(html,/V11\.12\.4/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -408,4 +408,19 @@ check('Lunar shots add airborne carry and hang time without changing a putt or r
  assert.deepEqual(forecast({...base,putt:true,length:5,world:lunarFlight}).end,forecast({...base,putt:true,length:5}).end)
  assert.ok(lunarTerrain(22,267)<lunarTerrain(22,225)-4)
  assert.equal(lunarCourse.holes[0].pin,510)
+})
+
+const {prehistoricEntry,prehistoricCourse,valleyAxis,valleyTerrain}=await import('../fairway/prehistoric.js')
+check('Fern Canyon uses its own mapped practice layout and no altered flight physics',()=>{
+ const h=prehistoricCourse.holes[0]
+ assert.equal(prehistoricCourse.holes.length,1);assert.equal(prehistoricEntry.id,'prehistoric')
+ assert.equal(h.pin,418);assert.equal(h.par,4)
+ assert.equal(valleyAxis(0),0);assert.equal(valleyAxis(h.pin),0);assert.equal(valleyAxis(176),-14)
+ for(let z=-26;z<=h.pin+48;z+=2)for(let x=-83;x<=71;x+=2)assert.ok(Number.isFinite(valleyTerrain(x,z)))
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ assert.match(launch,/specialty=prehistoric&practice=1&intro=1/)
+ assert.match(game,/const practice=specialty\?1/)
+ assert.match(game,/world:lunar\?lunarFlight:undefined/)
+ assert.match(game,/function storeRound\(extra=\{\}\)\{\s*if\(isPractice\)return/)
 })
