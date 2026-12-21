@@ -1,4 +1,4 @@
-import {asCharacter} from './cast.js?v=11.5'
+import {asCharacter,cast,playerKits} from './cast.js?v=11.7'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -16,7 +16,8 @@ export const outfits=[
  {id:'watchhill',name:'Watch Hill',shirt:'#fb975c',cap:'#193e52'},
  {id:'newport',name:'Newport',shirt:'#4788c0',cap:'#fff0cc'},
  {id:'wickford',name:'Wickford',shirt:'#8caf58',cap:'#263e2c'},
- {id:'bristol',name:'Bristol',shirt:'#d52353',cap:'#f8f7ed'}
+ {id:'bristol',name:'Bristol',shirt:'#d52353',cap:'#f8f7ed'},
+ ...playerKits
 ]
 const find=id=>outfits.find(item=>item.id===id)||outfits[0]
 const assets={}
@@ -25,7 +26,8 @@ function source(preset){
   const img=new Image()
   img.onload=()=>resolve(img)
   img.onerror=()=>{delete assets[preset];reject(new Error('Swing art unavailable'))}
-  const path=preset==='cast'?'./art/cast-v115.webp':preset==='woman'?'./art/woman.webp':'./art/golfer.webp'
+  const file={links:'players-v117',stars:'invitational-v117',cast:'cast-v117',woman:'woman'}[preset]||'golfer'
+  const path='./art/'+file+'.webp'
   img.src=new URL(path,import.meta.url).href
  })
 }
@@ -43,7 +45,11 @@ function style(player){
   hat:p.hat||'match',beard:p.beard||'none',shades:p.shades||'none',
   glove:p.glove||'white',shoes:p.shoes||'white'}
  // If a card cannot load its 3D portrait, the photo still wears its colors.
- if(p.character&&valid(p.shirt)&&valid(p.cap))Object.assign(look,{id:p.character,shirt:p.shirt,cap:p.cap})
+ if(p.character&&valid(p.shirt)&&valid(p.cap)){
+  const {shirt,cap,pants,pattern,accent,number}=p
+  Object.assign(look,{id:p.character,shirt,cap,pants,pattern,accent,number})
+ }
+ if(look.pattern==='jersey')look.reverse=!!p.left
  // Keep the reusable, detailed portrait independent of dimensions so
  // dragging either slider needs just three scaled draws per update.
  return {...look,key:JSON.stringify(look),height:limit((p.height??50)/100)*2-1,build:limit((p.build??50)/100)*2-1}
@@ -74,6 +80,46 @@ function ramp(hex){
  }
  return materialCache.get(hex)
 }
+// Waist height and slope, plus the sleeve opening and collar seam for
+// each photograph. The accents follow the fabric as the shoulders turn.
+const dressMan=[
+ [455,.22,260,382,-.10,31,179,206,.45],
+ [457,.29,265,382,.06,33,294,277,1.14],
+ [469,.49,313,370,1.29,37,282,313,1.04],
+ [486,.38,261,308,1.94,45,275,294,.83],
+ [489,.23,267,473,-.48,30,218,289,.69],
+ [503,.22,266,482,-.53,29,210,299,.74],
+ [492,.15,327,391,-1.15,31,219,289,.65],
+ [507,.012,116,361,1.22,31,227,299,.30]
+]
+const dressWoman=[
+ [450,.25,270,347,-.015,29,205,238,.3],
+ [451,.35,270,368,.17,31,290,285,.95],
+ [468,.59,322,373,1.63,36,297,330,.94],
+ [482,.49,272,321,1.80,39,281,302,.85],
+ [490,.18,262,437,.01,29,239,303,.76],
+ [499,.17,249,446,.01,30,236,321,.76],
+ [491,.10,303,393,-1.02,29,216,309,.58],
+ [507,.01,139,343,1.01,28,246,309,.28]
+]
+// Numbers follow each photo's back plane. A front-facing pose has
+// no back panel. Stencil sampling lets the folds shade the lettering.
+const jerseys=[
+ [161,294,.24,.87],null,null,null,[173,345,.33,.89],
+ [182,351,.31,.78],[173,337,.22,1.03],[224,373,.16,.99]
+]
+const numbers=new Map()
+function digits(text){
+ if(!numbers.has(text)){
+  const c=canvas2d(120,100,true)
+  c.fillStyle='#fff'
+  c.font='900 88px system-ui,sans-serif'
+  c.textAlign='center'
+  c.fillText(text,60,80,109)
+  numbers.set(text,c.getImageData(0,0,120,100).data)
+ }
+ return numbers.get(text)
+}
 function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
  const {data:p,width,height}=frame,shirt=ramp(kit.shirt),cap=ramp(kit.cap)
  const [hx,hy,angle]=pose,co=Math.cos(angle),si=Math.sin(angle)
@@ -84,10 +130,18 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
  const cuff=kit.preset==='woman'?546:532
  const rearHair=cell===7&&kit.preset==='man'&&kit.hairColor!=='#302018'
  const brim=(kit.preset==='woman'?[13,11,8,10,15,14,9,11]:[13,10,9,20,14,12,6,9])[cell]
+ const pants=valid(kit.pants)&&ramp(kit.pants)
+ const trim=kit.pattern&&valid(kit.accent)&&ramp(kit.accent)
+ const jersey=kit.pattern==='jersey',pinstripe=kit.pattern==='stripe'
+ const [waist,slope,ax,ay,a,half,cx,cy,c]=(kit.preset==='woman'?dressWoman:dressMan)[cell]
+ const ca=Math.cos(a),sa=Math.sin(a),cc=Math.cos(c),sc=Math.sin(c)
+ const [nx,ny,turn=0,stretch]=jerseys[cell]||[]
+ const ink=jersey&&stretch&&/^\d{1,2}$/.test(kit.number)&&digits(kit.number)
+ const cn=Math.cos(turn),sn=Math.sin(turn),flip=kit.reverse?-1:1
  const gold=ramp('#ffdb68'),red=ramp('#e84e54')
  for(let y=0;y<height;y++){
   const sy=y0+(y+.5)/scale
-  if(sy<55||sy>670&&sy<920||sy>=920&&!shoe&&!skin)continue
+  if(sy<55||!pants&&sy>670&&sy<920||sy>=920&&!shoe&&!skin&&!pants||sy>1018)continue
   for(let x=0,i=y*width*4;x<width;x++,i+=4){
    if(p[i+3]<6)continue
    const sx=x0+(x+.5)/scale,r=p[i],g=p[i+1],b=p[i+2]
@@ -96,6 +150,7 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
    const u=(sx-hx)*co+(sy-hy)*si,t=(sy-hy)*co-(sx-hx)*si
    const head=u>=-110&&u<70&&t>=-80&&t<54
    let mix=1,light,color
+   const belt=sy<580&&pants?waist+slope*(sx-116)+(cell===7?0:Math.max(0,sx-141)**2*.00125):waist
    const capEdge=t<9&&u<23&&(t<2||white>75&&neutral<49)
    const bill=u>=0&&(t<28&&white>70&&neutral<43||u>brim&&t<33||u>26&&t<41)
    if(head&&(capEdge||bill)){
@@ -123,20 +178,66 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
     mix=limit((white-85)/56)
     color=shoe;light=v/224
     if(sy>(cell>3?1009:1000))mix*=.2
+   }else if(pants&&sy>belt&&sy<970&&sx<355&&v<125&&r<g+14&&b>=g-6&&g<.78*b+17&&
+     !(cell===7&&sx>240&&sy>882&&r>80)&&!(sy>914&&b-g<3&&b-r<8)){
+    // The original navy has most of its detail below 60% gray. A
+    // lifted toe in the finish must keep its contrast and outsole.
+    if(sx>278&&sy<584)continue
+    mix=limit((sy-belt)/3)*limit((125-v)/23)
+    light=v<24?v*.022:.528+(v-24)*.0098
+    color=pants
    }else if(g>r+4&&b>r+4&&sy<570){
     mix=limit((Math.min(g,b)-r-4)/24)*limit((g-r-.88*(b-g)-2)/14)
     if(!mix||kit.id==='tide')continue
     light=(.07*r+.68*g+.25*b)/155
     color=shirt
+    if(trim){
+     const dx=sx-ax,dy=sy-ay,across=dx*ca+dy*sa
+     const depth=dx*sa-dy*ca-across*across*.003
+     const onSleeve=Math.abs(across)<half+Math.max(0,depth)*.04&&depth>0&&depth<85
+     const neck=(sx-cx)*cc+(sy-cy)*sc,edge=(sx-cx)*sc-(sy-cy)*cc
+     // Keep the stripe spacing constant along the spine. The original
+     // folds displace the weave and break up the lines at the sides.
+     const seam=sy-waist-(sx-116)*slope-.00085*(sx-160)**2-(light-.9)*3
+     let mark=0
+     if(pinstripe){
+      const d=onSleeve?depth:seam
+      mark=limit(1.75-Math.abs(d-23*Math.round(d/23)))*.81
+     }else if(jersey){
+      if(onSleeve)mark=limit(5.5-Math.min(Math.abs(depth-19),Math.abs(depth-38)))
+      if(ink){
+       const i=sx-nx,j=sy-ny
+       const u=60+flip*(i*cn+j*sn)/stretch+(cell===7?j*.11:0)
+       const v=50+(-i*sn+j*cn)/stretch+(light-.8)*1.9
+       if(u>=0&&u<119&&v>=0&&v<99){
+        const col=Math.floor(u),row=Math.floor(v),p=(row*120+col)*4+3
+        const a=u-col,b=v-row
+        const top=ink[p]*(1-a)+ink[p+4]*a,bottom=ink[p+480]*(1-a)+ink[p+484]*a
+        mark=Math.max(mark,(top*(1-b)+bottom*b)/255)
+       }
+      }
+     }else{
+      if(onSleeve)mark=limit(3.4-Math.abs(depth-7))
+      if(Math.abs(neck)<44&&Math.abs(edge)<15)mark=Math.max(mark,limit(3-Math.abs(edge-neck*neck*.002)))
+     }
+     // Imperceptible at a distance, woven flecks soften solid blocks
+     // of dye in a portrait or a full-resolution follow-through.
+     light*=1+(((sx*41+sy*71+sx*sy*.27)%11)-5)*.004
+     if(mark>0){
+      const k=3*Math.max(0,Math.min(511,Math.round(light*256)))
+      for(let j=0;j<3;j++)p[i+j]+=mix*(shirt[k+j]+(trim[k+j]-shirt[k+j])*mark-p[i+j])
+      continue
+     }
+    }
    }else if(head&&u< -7&&u> -97&&t<46&&(
     (u< -32||u< -12&&t<14)&&r<142&&g<89&&b<79&&r>=b||
     // At the finish, dark hair wraps behind the ear in the rear view.
     rearHair&&u< -16&&t<42&&v<23)){
-    if(kit.hair==='buzz'&&u< -40&&t>10){
+    if(kit.hair==='buzz'&&(u< -40||cell===7)&&t>10){
      const fade=limit((t-9)/31)
-     color=fadeTone;light=(.3+v/88)*(.66+.34*fade);mix=.42+.58*fade
+     color=fadeTone;light=(.28+v/180)*(.58+.42*fade);mix=.14+.48*fade
     }else{
-     color=hair;light=.36+v/68
+     color=hair;light=.43+Math.min(1,v/65)
      mix=limit((147-r)/71)
     }
    }else if(skin&&r>g+4&&g>b+1&&(sy<660||sy>924&&sy<968)){
@@ -181,17 +282,19 @@ function hairStyle(c,kit,cell){
  if(kit.hat==='none'||kit.hat==='visor'){
   c.save()
   if(kit.hat==='visor'){c.beginPath();c.rect(-120,-75,155,65);c.clip()}
+  if(cell===7){c.translate(-7,-2);c.scale(.93,1)}
   const crown=gradient(c,-65,-44,-61,19,tone(229),tone(182),tone(133),tone(149),'rgba('+pattern.slice(465,468).join(',')+',0)')
   if(kit.hat==='none'){
    const forehead=kit.skin||(kit.preset==='woman'?'#945935':'#834824')
    shape(c,'M-85 9L-78 -30L-4 -23L10 -7L10 14L-8 8L-33 3L-47 5Z',gradient(c,-5,-11,1,15,tone(133),tone(123),forehead))
   }
-  shape(c,'M-94 13Q-92 -40 -48 -43Q-13 -47 1 -22L8 -14L9 7Q-3 1 -12 4L-17 7L-22 2Q-36 -4 -43 9L-69 21Z',crown)
+  shape(c,'M-89 29C-104 -6 -85 -43 -48 -43Q-7 -47 4 -22L10 -5L7 1Q-3 1 -12 4L-17 7L-22 2Q-36 -4 -43 9L-69 27Z',crown)
   if(crop){
-   for(let i=0;i<420;i++){
+   shape(c,'M-92 11Q-91 -22 -61 -32Q-14 -28 5 -11L-19 5L-21 14Q-26 1 -39 5L-45 25L-75 35L-89 22Z',gradient(c,-60,-20,-65,37,tone(127),tone(139),tone(197),'#180f0900'))
+   for(let i=0;i<720;i++){
     const t=noise()*Math.PI,r=Math.sqrt(noise())
-    c.fillStyle=i%2?'#fcf1d81a':'#140d0c43'
-    c.fillRect(-43+44*r*Math.cos(t),-42*r*Math.sin(t),.85,.95)
+    c.fillStyle=i%2?'#fcf1d813':'#140d0c45'
+    c.fillRect(-43+44*r*Math.cos(t),-42*r*Math.sin(t),1.25,1.45)
    }
   }else{
    for(let i=0;i<35;i++){
@@ -217,6 +320,23 @@ function hairStyle(c,kit,cell){
   }
   c.restore()
  }
+ if(cell===7&&kit.hat==='none'){
+  const base=gradient(c,-53,-23,-54,42,tone(168),tone(177),tone(127),tone(111))
+  shape(c,'M-93 -1Q-97 22 -78 34Q-58 42 -31 36L-22 26L-15 14L-6 -4L-47 -25Z',base)
+  if(crop){
+   for(let i=0;i<470;i++){
+    const t=noise()*Math.PI,r=Math.sqrt(noise())
+    c.fillStyle=i%2?'#fbebcf14':'#10080740'
+    c.fillRect(-55+33*r*Math.cos(t),34*r*Math.sin(t),1.45,1.35)
+   }
+  }else{
+   for(let i=0;i<138;i++){
+    const x=-88+noise()*55,y=5+noise()*24
+    const d=6+noise()*7
+    strand(x,y,8,d*.52,noise()*7,.82,i%2?'#00000036':'#fff2d815')
+   }
+  }
+ }
  if(waves){
   for(let i=0;i<63;i++){
    const n=noise(),x=-84+33*n,y=5+noise()*7
@@ -236,7 +356,7 @@ function hairStyle(c,kit,cell){
    shape(c,'M-3 1Q-45 -3 -28 56Q-18 84 -39 99Q4 87 -6 45Q-13 17 -3 1Z',
     gradient(c,-28,0,-3,73,tone(148),tone(315),tone(104),tone(255)))
    for(let j=0;j<10;j++)shape(c,'M-9 4Q-'+(36+j)+' 23 -'+(12+j)+' 49Q-'+j+' 81 -'+(29+j)+' 98',null,j%2?'#ffffff20':'#060d1632',.94)
-   shape(c,'M-8 -5L-2 5L-8 10L-14 -1Z',kit.shirt)
+   shape(c,'M-8 -5L-2 5L-8 10L-14 -1Z',gradient(c,-9,5,-2,2,'#101519',kit.shirt,'#101519'))
   }else{
    shape(c,'M-5 -8C-36 -26 -47 15 -22 23C-2 26 8 4 -5 -8',gradient(c,-24,-13,-10,20,tone(211),tone(314),tone(94)))
    for(let j=0;j<6;j++)shape(c,'M-'+(9+j)+' -10Q-'+(37+j)+' 0 -'+(14+j)+' 19',null,j%2?'#ffffff1c':'#00000024')
@@ -265,18 +385,64 @@ function bucket(c,wild){
  }
 }
 
+// Theater makeup and the bronze mask use the same ear, eye and chin
+// anchors as the eyewear. The last frame is the back of the head.
+function stageFace(c,kit,cell,x,nose,chin){
+ const rear=cell===6
+ c.save()
+ c.translate(x,nose)
+ if(kit.id==='raven'){
+  // Tuck the tip inside the moving chin cutout in the green reaction.
+  if(cell===0)c.translate(0,-12)
+  c.scale(rear?.67:1,cell===0?.69:cell===3?.84:1)
+  const metal=(...colors)=>gradient(c,-45,-34,6,16,...colors)
+  const edge=metal('#926731','#f1d78c','#8c5e2f','#d5a555')
+  // Layered cheek plates and a narrow beak catch the low side light.
+  shape(c,'M-40 -38L-13 -43L7 -33L23 -6Q26 2 14 42L-20 30L-41 1Z',metal('#100e0d','#483929','#16171c','#695540','#241913'),'#211c18',1.2)
+  shape(c,'M-40 -37L-6 -21L-12 -17L-38 -13Z',metal('#120f0d','#64523e','#101117'))
+  shape(c,'M-26 -25L-8 -15L-4 -19L-2 -23Z','#090809','#765734',.8)
+  shape(c,'M-30 -11L-9 -9L-4 5L11 37L-13 26Z',metal('#271c13','#6e4d29','#251e19','#4b3621'))
+  shape(c,'M-3 -14L5 -23L22 -6Q26 3 14 42L6 23Z',gradient(c,-4,0,24,2,'#3d281c','#b88e5f','#564337','#352b28','#c19b6d'))
+  shape(c,'M-39 -34L-25 -29L-10 -20M-36 -14L-24 -9L-2 22L-20 -4M-10 -10L12 39M5 -22L13 -1L14 37',null,edge,1.15)
+  shape(c,'M-38 -27L-31 -25M-33 -7L-17 14M-21 -37L-19 -31M19 -7L18 3',null,'#cc9f5785',.65)
+  for(let i=0;i<4;i++){
+   c.fillStyle='#a48551'
+   c.fillRect(-38+i*9,-33-i,1,1.5)
+  }
+ }else{
+  c.scale(rear?.67:1,(chin+4)/80)
+  c.globalAlpha=.83
+  shape(c,'M-41 -34L-30 -39L-25 -45L-10 -39L-6 -43L-3 -39L-5 -32L-1 -22L-4 -14L-8 -3L-5 4L-9 12L-7 24L-14 29L-29 23L-39 7L-44 -16Z',gradient(c,-38,-32,-10,21,'#271d2b','#413047','#1a1a2b','#272236'))
+  c.globalAlpha=1
+  c.translate(-11,-22)
+  const sun=gradient(c,-21,-12,1,15,'#754e1a','#ffdd83','#c69739','#ac7040')
+  for(let i=0;i<9;i++){
+   const a=1.2+i*.47,l=17+(i%2)*8
+   const x=Math.cos(a),y=Math.sin(a)
+   c.beginPath();c.moveTo(6*x-1.8*y,5*y+1.8*x)
+   c.lineTo(l*x,l*y);c.lineTo(7*x+1.3*y,5*y-1.3*x)
+   c.closePath();c.fillStyle=sun;c.fill()
+  }
+  shape(c,'M-10 -1Q-3 -5 4 0Q0 4 -7 2Z','#1c1118')
+  shape(c,'M-5 -.3Q-1 -2 1 0Q-1 1 -5 -.3','#efd9ac')
+  shape(c,'M-20 0L-22 11L-17 16L-21 31L-8 39L-3 49M-18 16L-12 24L-2 19M-28 -14L-16 -10L-7 -18L-8 -23',null,'#d9ac6cb0',.75)
+  shape(c,'M-3 34Q3 31 6 33Q4 37 -3 34','#481127')
+ }
+ c.restore()
+}
 function face(c,kit,cell,[,,,x,nose,chin]){
  if(cell===7)return
  const woman=kit.preset==='woman',ear=woman?-38:-27
  c.lineCap='round';c.lineJoin='round'
+ if(kit.id==='raven'||kit.id==='vesper')return stageFace(c,kit,cell,x,nose,chin)
  if(kit.beard!=='none'&&cell!==6){
   const hair=kit.hairColor,full=kit.beard==='beard'
   const jaw=woman?x-24:x-19
   c.save()
-  c.globalAlpha=kit.beard==='stubble'?.35:.81
+  c.globalAlpha=kit.beard==='stubble'?.34:.83
   if(kit.beard!=='mustache'){
    const end=chin+(full?1:-2)
-   const p=shape(c,'M'+(ear+8)+' 16 Q'+(ear+10)+' '+(nose+10)+' '+(x-11)+' '+(nose+11)+' L'+(x-6)+' '+(nose+13)+' Q'+(x-10)+' '+(end+4)+' '+jaw+' '+end+' Q'+ear+' '+(end-1)+' '+(ear-1)+' 25 Z',gradient(c,ear,23,x-8,end,hair,hair,'#13181e'))
+   const p=shape(c,'M'+(ear+8)+' 16 Q'+(ear+10)+' '+(nose+10)+' '+(x-11)+' '+(nose+11)+' L'+(x-6)+' '+(nose+13)+' Q'+(x-10)+' '+(end+4)+' '+jaw+' '+end+' Q'+ear+' '+(end-1)+' '+(ear-1)+' 25 Z',gradient(c,ear,23,x-8,end,hair,kit.id==='cruz'?'#695953':hair,kit.id==='cruz'?'#b0a49d':'#13181e'))
    c.clip(p)
    for(let i=0;i<130;i++){
     c.fillStyle=i%2?'#ffffff24':'#060d166a'
@@ -290,10 +456,10 @@ function face(c,kit,cell,[,,,x,nose,chin]){
  }
  if(kit.shades==='none')return
  const aviator=kit.shades==='aviator',neon=kit.shades==='neon'
- const rim=neon?'#e5ff35':aviator?'#f2cd79':'#141824'
+ const rim=neon?'#e5ff35':aviator?kit.id==='cruz'?'#9c9281':'#d3ab63':'#141824'
  const bridge=x-(woman?4:2),top=nose-(woman?23:25)
  c.save();c.translate(bridge,top)
- const lens=gradient(c,-10,-3,-16,20,...(neon?['#123558','#1ff3fd','#206dca','#201449']:aviator?['#21151b','#623727','#b18c5e']:['#0d1017','#36485b','#070c13']))
+ const lens=gradient(c,-10,-3,-16,20,...(neon?['#123558','#1ff3fd','#206dca','#201449']:aviator?['#1d1b20','#111321','#675548']:['#0d1017','#36485b','#070c13']))
  const armX=ear-bridge-4,armY=(woman?6:8)-top
  const arm='M'+armX+' '+armY+' Q-23 '+(armY+4)+' -8 2'
  shape(c,arm,null,'#141924ae',aviator?3.2:6)
@@ -358,6 +524,21 @@ export async function previewLook(canvas,player,mode='full'){
  if(!canvas)return false
  const request={}
  requests.set(canvas,request)
+ // The portrait is only used on player cards. The full view is the actual
+ // fitted address pose, with the same kit the player will wear on the course.
+ const person=player?.character&&cast.find(c=>c.id===player.character)
+ if(person&&person.series!=='classic'&&(mode==='head'||mode==='portrait')){
+  const sheet=await source(person.series).catch(()=>null)
+  if(requests.get(canvas)!==request)return false
+  if(sheet){
+   const size=sheet.width/3,col=person.cell%3,row=Math.floor(person.cell/3)
+   canvas.width=canvas.height=mode==='head'?300:144
+   const ctx=canvas.getContext('2d')
+   if(!ctx)return false
+   ctx.drawImage(sheet,col*size+2,row*size+2,size-4,size-4,0,0,canvas.width,canvas.height)
+   return true
+  }
+ }
  let column=guestColumns.indexOf(player?.character)
  if(column>=0){
   const atlas=await source('cast').catch(()=>null)

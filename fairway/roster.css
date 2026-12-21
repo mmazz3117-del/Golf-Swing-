@@ -1,0 +1,70 @@
+/* The large view shows the swing outfit at address. Portraits below are
+   cropped from the two shared studio sheets. */
+#clubhouse .playerStage{
+ grid-template-columns:45% 1fr;min-height:160px;height:clamp(160px,21dvh,191px);
+ background:linear-gradient(95deg,transparent 12%,#123c3b22 26%,#0a363adb 45%,#072933 62%),
+  url('./art/beacon-coast.webp') 26% 62%/cover no-repeat;
+ border-color:#b2dfcf50
+}
+#clubhouse .playerStage:before{background:linear-gradient(transparent 71%,#09292599)}
+#clubhouse .playerStage:after{left:4%;bottom:4%;width:28%;height:8%}
+#clubhouse .playerStage canvas{padding:0;width:46%;height:100%;object-position:center bottom}
+#clubhouse .playerStage>div{padding:8px 12px 8px 0}
+#clubhouse .playerStage small{font:710 clamp(9px,2.5vw,11px)/1.2 system-ui;letter-spacing:1.1px;color:#ffe09d;margin:0}
+#clubhouse .playerStage strong{font-size:clamp(25px,7.6vw,32px);margin:3px 0}
+#clubhouse .playerStage span{display:block;font:510 13px/1.22 system-ui;color:#e1eeeb}
+#clubhouse .playerStage .gold{margin:10px 0 0;min-height:41px;font-size:clamp(13px,3.6vw,15px)}
+#clubhouse .playerStage .customKit{
+ display:flex;background:none;border:0;border-radius:10px;margin:1px 0 -4px;
+ color:#a3f7dd;height:34px;width:100%;font-size:13px;padding:0 2px
+}
+.rosterNav{
+ display:grid;grid-template-columns:1.1fr 1fr 1fr;border-bottom:1px solid #c5ede430;gap:2px;
+ margin-top:5px
+}
+:is(#myGolfer,#clubhouse) .rosterNav button{
+ position:relative;border:0;background:none;border-radius:5px;min-width:0;padding:0;
+ color:#c2ddda;font-size:clamp(12px,3.35vw,14px);height:42px
+}
+:is(#myGolfer,#clubhouse) .rosterNav button[aria-pressed=true]{color:#ffdf96}
+.rosterNav button[aria-pressed=true]:after{
+ content:"";position:absolute;bottom:-1px;height:3px;background:#ffdf96;
+ width:74%;border-radius:5px
+}
+:is(#myGolfer,#clubhouse) .rosterGrid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px
+}
+:is(#clubhouse,#myGolfer) .rosterGrid button{
+ width:100%;height:auto;aspect-ratio:1/1.24;border-radius:13px;isolation:isolate;
+ border:1px solid #a7d5c945;box-shadow:0 3px 8px #00212321
+}
+:is(#clubhouse,#myGolfer) .rosterGrid.links button{aspect-ratio:1/1.13}
+:is(#clubhouse,#myGolfer) .rosterGrid:not(.classic) button canvas{
+ position:absolute;inset:0 0 auto;width:100%;height:auto;aspect-ratio:1;object-fit:cover;
+ padding:0;border-radius:0;filter:none
+}
+:is(#clubhouse,#myGolfer) .rosterGrid button span{
+ position:relative;z-index:1;background:linear-gradient(transparent,#061e2ae6 48%,#051f2a 74%);
+ padding:24px 3px 7px;font-size:clamp(13px,3.7vw,16px);line-height:1.12
+}
+:is(#clubhouse,#myGolfer) .rosterGrid button em{margin-top:2px;letter-spacing:1px;font-size:clamp(8px,2.3vw,10px)}
+:is(#clubhouse,#myGolfer) .rosterGrid button i{
+ z-index:2;display:grid;place-items:center;border-radius:50%;width:21px;height:21px;font-size:13px;
+ background:#9efadb;color:#062a2d;box-shadow:0 1px 4px #04161777;left:6px;top:6px;padding:0
+}
+:is(#clubhouse,#myGolfer) .rosterGrid button i:empty{display:none}
+:is(#clubhouse,#myGolfer) .rosterGrid button[aria-pressed=true]{
+ border-color:#9bf9d7;box-shadow:0 0 0 1px #9bf9d7
+}
+#clubPanel .linksOutfits{grid-template-columns:repeat(3,minmax(0,1fr))}
+#clubPanel .studioTabs:has([data-collection]) button{font-size:clamp(11px,3vw,14px);padding-inline:0}
+#myGolfer .mg-outfits{flex-wrap:wrap}
+#myGolfer .mg-outfits button{flex:0 0 calc(14.28% - 5px)}
+#myGolfer .mg-outfits button i{width:31px}
+@media(max-width:355px){
+ #clubhouse .playerStage small{font-size:9px;letter-spacing:.65px}
+ #clubhouse .playerStage>div{padding-right:8px}
+ #clubhouse .playerStage span,#clubhouse .playerStage .customKit{font-size:12px}
+ :is(#clubhouse,#myGolfer) .rosterGrid{gap:6px}
+ :is(#clubhouse,#myGolfer) .rosterGrid button span{padding-bottom:5px}
+}

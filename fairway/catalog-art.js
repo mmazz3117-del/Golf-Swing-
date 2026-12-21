@@ -165,20 +165,21 @@ function shoes(id,{gradient}){
 }
 // Shirt fabric, folded collar, placket and cuff stitching, in the same
 // color as the golfer's matching cap and shirt.
-function polo(color,cap,{gradient}){
+function polo(color,cap,{gradient},pattern){
  const body='M46 8Q60 13 74 8L96 18Q101 23 111 43L93 52L85 40L86 84Q62 89 34 84L35 40L27 52L9 43Q22 17 25 18Z'
  const folds=gradient(['#00142248','#ffffff23','#ffffff00','#00142233','#ffffff16','#00142277'],'100% 23%')
- return path(body,clothColor(color),'#ffffff55',1.1)+path(body,folds)+
+ const stripes=pattern==='stripe'?line('M27 20H40M80 20H93M23 29H97M19 38H31M35 38H85M89 38H101M35 47H85M35 56H85M35 65H85M35 74H85','#fff9e8cc',1.65):''
+ return path(body,clothColor(color),'#ffffff55',1.1)+stripes+path(body,folds)+
   line('M35 34L32 40M85 34L88 40M35 80Q60 85 85 80M11 40L28 48M92 48L109 40','#0a233740',1.3)+
   path('M46 8Q60 12 74 8L60 28Z','#0b243773')+
   path('M46 7L60 24L54 29L40 16ZM74 7L60 24L66 29L80 16Z',clothColor(color),'#fffcf77a',1.1)+
   line('M60 24L60 41','#051f354d',4)+oval(60,30,1.4,1.4,cream)+oval(60,37,1.4,1.4,cream)+
   path('M68 39V32L76 35L69 37V39Z',clothColor(cap),'#ffffff73',.8)
 }
-export function productArt(kind,id,color){
+export function productArt(kind,id,color,pattern){
  const p=paint()
  const shadow=p.radial(['#000b19c7','#000b194a','#000b1900'],50,50,50)
- const art=kind==='polo'?polo(color,id,p):kind==='driver'?driver(id,p):kind==='ball'?ball(id,p):kind==='hat'?hat(id,color,p):
+ const art=kind==='polo'?polo(color,id,p,pattern):kind==='driver'?driver(id,p):kind==='ball'?ball(id,p):kind==='hat'?hat(id,color,p):
   kind==='shades'?shades(id,p):kind==='glove'?glove(id,p):kind==='shoes'?shoes(id,p):''
  return '<svg xmlns="http://www.w3.org/2000/svg" class="productArt" viewBox="0 0 120 96" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round"><defs>'+
   p.defs()+'</defs>'+oval(60,kind==='shades'?78:87,kind==='ball'?33:53,7,shadow)+art+'</svg>'

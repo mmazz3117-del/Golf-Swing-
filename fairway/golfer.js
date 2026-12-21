@@ -1,13 +1,14 @@
 import {createHead} from './head.js?v=11.5'
-import {asCharacter} from './cast.js?v=11.5'
+import {asCharacter} from './cast.js?v=11.7'
 
 // Tailor the fabric once per golfer. Each graphic wraps the same animated
 // rings as the golfer's spine, avoiding floating patches or extra draw calls.
 function jersey(T,{character,shirt,accent,pants,number,left}){
  const canvas=document.createElement('canvas')
- canvas.width=512;canvas.height=256
+ canvas.width=512;canvas.height=512
  const g=canvas.getContext('2d')
- g.fillStyle='#fff';g.fillRect(0,0,512,256)
+ g.fillStyle='#fff';g.fillRect(0,0,512,512)
+ g.save()
  g.beginPath();g.rect(0,0,512,228);g.clip()
  g.fillStyle=shirt;g.fillRect(0,0,512,228)
  const line=(points,col,width,fill=false)=>{
@@ -71,7 +72,7 @@ function jersey(T,{character,shirt,accent,pants,number,left}){
    g.beginPath();g.ellipse(0,79,38,8,-.34,0,Math.PI*2)
    g.strokeStyle=white;g.lineWidth=4;g.stroke()
    disc(18,62,4,white)
-  }else{
+  }else if(character==='sundown'){
    const yoke=[[-128,0],[-128,37],[-91,68],[-58,48],[0,80],[58,48],[91,68],[128,37],[128,0]]
    line(yoke,accent,0,true)
    line(yoke,dark,4)
@@ -82,6 +83,61 @@ function jersey(T,{character,shirt,accent,pants,number,left}){
   }
   g.restore()
  }
+ // Garment shading lives in material space so that a fold follows its
+ // stitched panel through the rotation, even at full swing speed.
+ const tuck=(x,y,dx,dy,w,alpha)=>{
+  const curve=(d,h,c)=>{
+   g.beginPath();g.moveTo(x,y+d)
+   g.quadraticCurveTo(x+.47*dx,y+.2*dy+d-h,x+dx,y+dy+d)
+   g.quadraticCurveTo(x+.55*dx,y+.2*dy+d+h,x,y+d)
+   g.fillStyle=c;g.fill()
+  }
+  for(const a of [.5,1,2,3]){
+   curve(-w*.6,w*.8*a,'rgba(255,248,227,'+alpha*.072+')')
+   curve(w*.38,w*a,'rgba(3,6,17,'+alpha*.117+')')
+  }
+ }
+ const shadow='rgba(6,12,30,.135)',thread='rgba(244,243,229,.13)'
+ for(const x of [128,384]){
+  const shade=g.createRadialGradient(x,50,12,x,53,95)
+  shade.addColorStop(0,'rgba(5,7,26,.46)');shade.addColorStop(1,'rgba(9,14,26,0)')
+  g.fillStyle=shade;g.fillRect(x-99,0,198,173)
+  for(const side of [-1,1]){
+   line([[x+31*side,1],[x+22*side,52],[x+9*side,74],[x,81],[x,222]],shadow,2)
+   line([[x+30*side,1],[x+21*side,52],[x+8*side,74],[x-1,81],[x-1,222]],thread,1)
+   tuck(x,65,side*72,44,6,.13)
+   tuck(x+32*side,92,side*51,39,3,.08)
+   tuck(x,171,side*76,-38,7,.12)
+   tuck(x,184,side*102,-13,4,.14)
+   tuck(x+26*side,210,side*90,-17,5,.2)
+  }
+ }
+ // Gentle sleeve and trouser creases, shin highlights and stitched seam.
+ g.restore()
+ const panel=g.createLinearGradient(8,0,303,0)
+ for(const [at,c] of [[0,'#ececee'],[.17,'#ffffff'],[.38,'#e9e9ed'],[.54,'#f9f9fa'],[.73,'#eeeeef'],[.9,'#fafafc'],[1,'#e5e5e8']])panel.addColorStop(at,c)
+ g.fillStyle=panel;g.fillRect(6,236,300,266)
+ line([[155,240],[155,502]],shadow,3);line([[158,240],[158,502]],'#ffffff',1)
+ for(const x of [14,298]){
+  const d=x===14?1:-1
+  tuck(x,255,d*62,19,7,.11);tuck(x,287,d*71,-16,4,.1)
+  tuck(x,355,d*117,20,6,.18);tuck(x,368,d*109,14,5,.16)
+  tuck(x,395,d*101,-8,4,.14);tuck(x,386,d*78,-19,5,.1)
+  tuck(x,463,d*121,-21,6,.18);tuck(x,486,d*115,-13,6,.17)
+ }
+ for(const d of [-1,1]){
+  const edge=d===1?328:495
+  tuck(edge,271,d*72,39,10,.18);tuck(edge,383,d*123,-69,10,.18)
+  tuck(edge,393,d*104,-17,8,.11);tuck(edge,424,d*69,18,9,.16)
+ }
+ // The fine piqué fades through the normal mip chain at playing distance.
+ g.fillStyle='rgba(8,14,25,.028)'
+ for(let y=1;y<500;y+=3)g.fillRect(0,y,510,1)
+ for(let x=1;x<511;x+=3)g.fillRect(x,0,1,501)
+ // Fade the upper thigh to the unprinted seat above the crotch.
+ const finish=g.createLinearGradient(0,283,0,334)
+ finish.addColorStop(0,'#ffffff');finish.addColorStop(1,'rgba(255,255,255,0)')
+ g.fillStyle=finish;g.fillRect(0,234,318,101)
  const cloth=new T.CanvasTexture(canvas)
  cloth.colorSpace=T.SRGBColorSpace
  cloth.anisotropy=2
@@ -108,9 +164,25 @@ export function createGolfer(T,scene,kitColors={}){
  const X=v(1),Y=v(0,1),Z=v(0,0,1)
  const group=new T.Group()
  const head=createHead(T,kitColors)
- head.scale.multiplyScalar(1.035)
+ head.scale.multiplyScalar(1.01)
+ // Tight facial shading around the sockets, temples, beard and jawline.
+ // Work only on the first face patch, leaving accessories and irises intact.
+ const faceMesh=head.children[0],faceData=faceMesh.geometry.attributes
+ const falloff=(d,r)=>Math.exp(-((d/r)**2))
+ for(let i=0;i<min(faceData.position.count,22*44+2);i++){
+  const x=faceData.position.getX(i)*1000,y=faceData.position.getY(i)*1000,z=abs(faceData.position.getZ(i))*1000
+  const front=min(1,max(0,x/50))
+  const cheek=front*falloff(y+22,18)*falloff(z-39,23)
+  const eye=front*falloff(y-8,12)*falloff(z-31,18)
+  const jaw=(1-front*.85)*falloff(y+90,53)
+  const light=1-.31*eye-.27*jaw-.1*falloff(z-67,7)
+  const c=faceData.color
+  c.setXYZ(i,c.getX(i)*(light+.11*cheek),c.getY(i)*(light-.07*cheek),c.getZ(i)*(light-.04*cheek))
+ }
+ faceMesh.material.shininess=28
+ faceMesh.material.specular.setHex(0x090906)
  const body=new T.BufferGeometry()
- const kit=new T.Mesh(body,new T.MeshPhongMaterial({vertexColors:true,shininess:14,specular:0x101519,side:T.DoubleSide}))
+ const kit=new T.Mesh(body,new T.MeshPhongMaterial({vertexColors:true,shininess:24,specular:0x090909,side:T.DoubleSide}))
  kit.frustumCulled=false
  group.add(kit,head);scene.add(group)
  const transform=(p,i,j,k)=>({p,i,j,k})
@@ -135,15 +207,41 @@ export function createGolfer(T,scene,kitColors={}){
  const woman=kitColors.preset==='woman'
  const stature=1+.16*(sat((kitColors.height??50)/100)-.5)
  const build=1+.24*(sat((kitColors.build??50)/100)-.5)
- const sleeveFit=build*(woman?.89:1)
+ const sleeveFit=build*(woman?.86:.97)
  const fit=(f,depth,width=depth)=>({...f,i:f.i.clone().multiplyScalar(depth),k:f.k.clone().multiplyScalar(width)})
  const [leather,piping]=({brown:[0x85482b,0xce9856],navy:[ink,0x708199],neon:[0xdfff5a,0x7ebd31]})[kitColors.shoes]||[white,0xc7d1d6]
  const [gloveColor,trim]=({black:[0x182334,0x3c4b61],mint:[0x57e1bf,0xc2fff3],plaid:[0x27385e,0xc04d40]})[kitColors.glove]||[white,ivory]
  const plaid=kitColors.glove==='plaid',gold=new T.Color(0xffcc57)
  const fold=new T.Color(shirt).multiplyScalar(.57),edge=new T.Color(shirt).multiplyScalar(.75)
  const colors=[],index=[],palette=new Map()
- const pos=new Float32Array(guest?15000:13500)
- let shirtStart,shirtUV
+ const pos=new Float32Array(17400)
+ // Blend the seat into the thighs using one common normal field. The
+ // fabric remains continuous even as the hips turn around planted feet.
+ const legs=[]
+ function softenSeat(origin){
+  const normal=body.attributes.normal.array
+  for(const [start,end] of legs)for(let j=start;j<end;j+=3){
+   const y=pos[j+1]-origin.y
+   const w=smooth((y+.172)/.096)*(1-smooth((y-.008)/.055))
+   if(!w)continue
+   const x=(pos[j]-origin.x+.01)*1.3,z=pos[j+2]-origin.z
+   const r=w/max(.04,sqrt(x*x+y*y+z*z))
+   normal[j]=normal[j]*(1-w)+x*r
+   normal[j+1]=normal[j+1]*(1-w)+y*r
+   normal[j+2]=normal[j+2]*(1-w)+z*r
+  }
+ }
+ const fabricUV=guest?new Float32Array(pos.length/3*2):null
+ // A mirrored half-cylinder is continuous at both fold lines. The solid
+ // white lower margin of the map shades all untextured vertices normally.
+ function clothUV(start,rows,n,x,width){
+  if(!init||!guest)return
+  let j=start/3*2
+  for(let a=0;a<rows;a++)for(let q=0;q<n;q++){
+   fabricUV[j++]=(x+width*(1-abs(2*q/n-1)))/512
+   fabricUV[j++]=1-(493-249*a/(rows-1))/512
+  }
+ }
  let cursor=0,init=true
  const circles={}
  if(guest){
@@ -158,8 +256,8 @@ export function createGolfer(T,scene,kitColors={}){
  function loft(f,sections,n=16,tartan=false){
   if(!circles[n])circles[n]=Array.from({length:n},(_,i)=>[cos(i*2*PI/n),sin(i*2*PI/n)])
   let row=0
-  for(const [y,rx,rz,col,dx=0,dz=0,wrinkle=0] of sections){
-   const {p,i,j,k}=f
+  for(const [y,rx,rz,col,dx=0,dz=0,wrinkle=0,ring=f] of sections){
+   const {p,i,j,k}=ring
    const start=cursor/3
    const cx=p.x+i.x*dx+j.x*y+k.x*dz,cy=p.y+i.y*dx+j.y*y+k.y*dz,cz=p.z+i.z*dx+j.z*y+k.z*dz
    if(init&&!palette.has(col))palette.set(col,new T.Color(col))
@@ -239,49 +337,73 @@ export function createGolfer(T,scene,kitColors={}){
    const cut=1+((woman?.94:1)*build-1)*smooth(u*2)
    return [u*h,rx*cut,rz*cut,c,p.x-ankle.x+d,p.z-ankle.z,a]
   }
-  loft(basis(ankle,0),[
-   section(-.06,.048,.049,ink),section(-.051,.084,.073,ink),section(-.038,.081,.071,blue,0,.006),
-   section(.004,.087,.072,blue,-.002,.01),section(.032,.075,.066,guest?ink:0x192a43,0,.008),
-   section(.075,.073,.058,blue),section(.18,.073,.061,blue,-.012),
-   section(.29,.082,.066,blue,-.015),section(t-.085,.075,.065,blue,-.006,-.01),
-   section(t-.034,.081,.069,guest?seam:0x263854,0,.012),section(t-.013,.082,.068,ink,-.002,.01),
-   section(t+.008,.086,.072,blue,.002,.009),section(t+.046,.083,.073,blue,.003,-.012),
-   section(.68,.093,.083,blue,.012),section(.81,.115,.095,blue,.011,.006),
-   section(.91,.13,.101,blue,0,-.014),section(.992,.138,.105,blue,-.015),section(1.048,.098,.086,blue,-.02)
-  ],20)
+  const panels=[
+   section(-.051,.049,.044,ink),section(-.046,.073,.065,ink,.008),section(-.035,.075,.066,blue,.008,.006),
+   section(-.008,.079,.067,blue,-.002,.012),section(.018,.072,.062,guest?ink:0x192a43,0,.01),
+   section(.044,.076,.063,blue,0,.009),section(.075,.067,.057,blue),
+   section(.18,.069,.059,blue,-.014),section(.29,.076,.062,blue,-.013),
+   section(t-.105,.068,.06,blue,-.006,-.007),section(t-.078,.072,.061,blue,-.003,.011),
+   section(t-.043,.07,.061,blue,0,.012),section(t-.023,.078,.068,seam,0,.014),
+   section(t-.012,.076,.065,ink,-.004,.011),section(t+.008,.079,.069,blue,.001,.009),
+   section(t+.049,.08,.07,blue,.002,-.013),section(t+.081,.083,.074,blue,.006,-.011),
+   section(.65,.092,.08,blue,.011),section(.76,.105,.091,blue,.009,.006),
+   section(.835,.119,.096,blue,.004,-.006),section(.88,.124,.099,blue,.001,.006),
+   section(.921,.127,.099,blue,-.004,-.01),section(.977,.117,.087,blue,-.011),
+   section(1.024,.101,.079,blue,-.014)
+  ]
+  clothUV(cursor,panels.length,20,12,286)
+  loft(basis(ankle,0),panels,20)
  }
  function arm(a,b,c,side,grip,relax=0){
   const upper=b.clone().sub(a),fore=c.clone().sub(b),L=upper.length(),M=fore.length()
-  const sleeve=fit(frame(a,upper),sleeveFit),wrist=fit(frame(b,fore),mix(1,sleeveFit,.64))
+  // Carry the seam through a bent elbow by parallel transport. Let the
+  // central ring bisect the joint so no spherical caps poke through skin.
+  const sleeve=fit(frame(a,upper),sleeveFit)
+  const around=t=>{
+   const j=sleeve.j.clone().lerp(fore.clone().normalize(),t).normalize()
+   const axis=new T.Quaternion().setFromUnitVectors(sleeve.j,j)
+   return transform(b,sleeve.i.clone().applyQuaternion(axis),j,sleeve.k.clone().applyQuaternion(axis))
+  }
+  const hinge=around(.5),wrist=around(1)
   const suit=flight||hero
   const armColor=suit?shirt:skin
   const stripe=guest&&(sport||suit)
   const band=stripe?accent:shirt
   const undershirt=flight?0x32465b:hero?blue:shade
   const wristColor=suit?blue:skin
-  loft(sleeve,[
-   [-.078,0,0,shirt],[-.059,.06,.063,shirt],[-.025,.087,.087,shirt],[.025,.094,.092,shirt],
-   [.089,.093,.087,shirt,0,0,.007],
-   ...(stripe?[[.111,.09,.085,shirt],[.115,.09,.085,band]]:[]),
-   [.134,.085,.083,band,0,0,-.012],
-   ...(stripe?[[.138,.085,.083,shirt,0,0,-.012]]:[]),
-   [.17,.088,.083,shirt,0,0,.001],[.186,.086,.085,edge],[.193,.086,.085,accent],
-   [.199,.086,.085,edge],[.207,.086,.085,edge],[.207,.058,.057,undershirt],
-   [.223,.064,.059,undershirt],[.263,.058,.055,armColor],[L-.01,.049,.047,armColor],
-   [L+.026,.043,.039,armColor],[L+.046,0,0,armColor]
-  ])
+  const cap=[
+   [-.049,0,0,shirt],[-.043,.037,.04,shirt],[-.021,.062,.063,shirt],[.006,.076,.075,shirt],
+   [.036,.08,.078,shirt,0,0,.003],[.078,.08,.077,shirt,0,0,.002],
+   [.092,.078,.076,shirt,.001,0,.005],[.102,.081,.078,shirt,0,0,.004],
+   ...(stripe?[[.114,.081,.079,shirt],[.117,.081,.079,band]]:[]),
+   [.131,.079,.077,band,0,0,-.006],
+   ...(stripe?[[.134,.079,.077,shirt,0,0,-.006]]:[]),
+   [.156,.076,.073,shirt,0,0,.007],[.179,.078,.075,shirt,0,0,.002],
+   [.185,.078,.075,edge],[.188,.078,.075,accent],[.191,.078,.075,edge],
+   [.195,.077,.074,edge],[.195,.061,.061,undershirt]
+  ]
+  clothUV(cursor,cap.length,20,331,159)
+  loft(sleeve,cap,20)
   const glove=side===-1
-  loft(wrist,[
-   [-.04,0,0,armColor],[-.025,.04,.043,armColor],[.009,.051,.049,armColor],[.061,.055,.052,suit?shirt:tan],
-   [.14,.046,.047,wristColor],[M-.07,.033,.036,suit?accent:skin],[M-.044,.03,.033,wristColor],
-   [M-.042,.034,.036,glove?ink:skin],[M-.036,.035,.037,glove?gloveColor:tan],
-   [M-.005,.034,.036,glove?trim:skin],[M+.026,.03,.03,glove?trim:skin]
+  loft(sleeve,[
+   [.184,.06,.055,undershirt],[.202,.059,.056,undershirt],
+   [.219,.06,.055,armColor,.003],[.239,.057,.053,armColor,.004],
+   [L-.065,.052,.049,armColor],[L-.041,.048,.045,armColor,-.002],
+   [0,.046,.043,armColor,0,0,0,hinge],
+   [.041,.05,.047,armColor,0,0,0,wrist],[.071,.052,.05,armColor,0,0,0,wrist],
+   [.125,.047,.043,armColor,0,0,0,wrist],[M*.52,.041,.039,wristColor,0,0,0,wrist],
+   [M-.088,.034,.033,wristColor,0,0,0,wrist],[M-.074,.033,.032,suit?accent:skin,0,0,0,wrist],
+   [M-.064,.031,.032,suit?accent:skin,0,0,0,wrist],[M-.061,.031,.032,wristColor,0,0,0,wrist],
+   [M-.047,.03,.031,wristColor,0,0,0,wrist],[M-.044,.032,.034,glove?ink:skin,0,0,0,wrist],
+   [M-.04,.033,.035,glove?gloveColor:skin,0,0,0,wrist],[M-.005,.033,.034,glove?trim:skin,0,0,0,wrist],
+   [M+.022,.029,.029,glove?trim:skin,0,0,0,wrist]
   ])
   const color=glove?gloveColor:tan
-  oval(grip,.047,.056,.038,color,12,glove&&plaid)
+  oval(grip,.043,.053,.034,color,12,glove&&plaid)
   for(let i=0;i<4;i++){
    const reach=relax*(1-.14*abs(2-i))
-   oval(offset(grip,.031+.031*reach,i*.018-.028,.012*side-.035*relax),.021+.029*reach,.011,.027-.014*relax,glove?trim:skin,8)
+   const finger=offset(grip,.029+.026*reach,i*.018-.027,.012*side-.022*relax)
+   oval(finger,.02+.027*reach,.01,.026-.014*relax,glove?trim:skin,8)
   }
   oval(offset(grip,-.024+.041*relax,-.013+.055*relax,-.018*side),.019+.019*relax,.04-.024*relax,.022,color,8)
  }
@@ -454,6 +576,7 @@ export function createGolfer(T,scene,kitColors={}){
    hipsBase.p.z-=motion.weight
   }
   const hips=fit(hipsBase,build*(woman?.95:1),build)
+  legs.length=0
   for(const side of [-1,1]){
    const lift=side>0?.21*open+follow-.29*settle:0
    const foot=basis(v(fx,side>0?right:left,side*stride),side>0?-.095:.225)
@@ -473,20 +596,27 @@ export function createGolfer(T,scene,kitColors={}){
     knee.x-=.05+.046*motion.rise-.022*motion.pull
     knee.z-=motion.weight*(side===1?.92:.24)
    }
+   const legStart=cursor
    trousers(hip,knee,ankle)
+   legs.push([legStart+15*20*3,cursor])
    dark(hip,knee,.098*build);dark(knee,ankle,.077)
    dark(at(foot,-.06,.031,0),at(foot,.14,.03,0),.069)
   }
-  loft(hips,[[-.115,.06,.115,ink,-.012],[-.075,.126,.169,blue,-.014],
-   [-.028,.148,.193,blue,-.013],[.04,.146,.184,blue,-.015],[.063,.144,.181,ink,-.008],
-   [.069,.15,.184,0x0b1424,-.005],[.112,.147,.178,0x101a26],[.114,.134,.167,ink]],24)
+  const seat=cursor
+  loft(hips,[[-.123,.06,.115,ink,-.012],[-.093,.118,.169,blue,-.014],
+   [-.068,.138,.184,blue,-.015],[-.038,.146,.19,blue,-.014],[-.008,.151,.19,blue,-.011],
+   [.026,.15,.188,blue,-.009],[.05,.147,.184,blue,-.008],[.062,.143,.181,ink,-.005],
+   [.066,.145,.182,0x0b1424,-.005],[.07,.147,.183,0x243045,-.005],
+   [.103,.145,.178,0x111c2d],[.107,.145,.178,0x2b3846],[.11,.139,.172,ink]],24)
+  legs.push([seat,cursor])
   for(let j=0;j<7;j++){
    const a=(j+.5)*2*PI/7
    line(at(hips,.147*cos(a)-.006,.051,.18*sin(a)),at(hips,.143*cos(a),.12,.175*sin(a)),.009,seam)
   }
   line(at(hips,.148,.089,-.026),at(hips,.148,.089,.026),.018,0xc5b889)
   for(const s of [-1,1]){
-   line(at(hips,-.168,.001,s*.041),at(hips,-.136,.003,s*.136),.005,0x101d31)
+   line(at(hips,-.159,.005,s*.041),at(hips,-.136,.003,s*.107),.0035,ink)
+   line(at(hips,-.136,.003,s*.107),at(hips,-.114,.002,s*.139),.0035,ink)
   }
   const lean=watch?.13-.092*lower+.026*settle:motion?motion.lean:.493-.295*follow+.024*p*(back?1:0)+.025*compress
   const core=frame(at(hips,.013,.082,0),v(sin(lean),cos(lean),.04+windup*.035+.083*weight))
@@ -502,24 +632,25 @@ export function createGolfer(T,scene,kitColors={}){
   const chest=rotateFrame(.434+breathe,turn)
   // Soft fabric folds, tucked hem, yoke, collar and two-button placket.
   const top=[
-   [-.023,.126,.163,fold],[.012,.136,.169,fold],[.036,.139,.177,shirt,.003,0,.019],
-   [.058,.131,.173,edge,0,0,.012],[.083,.134,.178,shirt,.002,0,.016],
+   [-.023,.126,.163,fold],[.012,.132,.164,fold],[.03,.137,.173,shirt,.003,0,.011],
+   [.047,.133,.17,edge,0,0,.009],[.064,.137,.175,shirt,.002,0,.009],
+   [.078,.133,.173,edge,0,0,.008],[.085,.134,.173,shirt,.002,0,.012],
    [.114,.137,.172,shirt,0,0,.01],[.17,.131,.172,shirt],[.24,.13,.19,shirt],
-   [.312,.141,.207,shirt,.004],[.364,.135,.214,shirt],[.393,.125,.219,shirt],
-   [.422,.111,.222,shirt],[.452,.085,.192,shirt],[.473,.071,.144,edge],[.485,.06,.091,edge]
+   [.296,.135,.198,shirt,.004],[.332,.14,.205,shirt,.006],[.365,.131,.211,shirt],
+   [.397,.118,.215,shirt],[.418,.108,.22,shirt],[.437,.098,.201,shirt],
+   [.452,.09,.164,shirt],[.467,.078,.133,edge],[.481,.072,.1,edge]
   ]
   // Join rings using the same vertex order as the twisting spine.
   const first=cursor/3,strideTop=guest?25:24
-  if(init&&guest){
-   shirtStart=first
-   shirtUV=[]
-  }
   for(let n=0;n<top.length;n++){
    const [y,...section]=top[n]
    const f=rotateFrame(y+breathe*sat(y/.43),mix(pelvis,turn,smooth(y/.41)))
    if(guest){
-    section[2]=n<2?0xbebebe:n>=13?0xe5e5e5:0xffffff
-    if(init)for(let q=0;q<25;q++)shirtUV.push(1-q/24,1-(.485-y)/.508*224/256)
+    section[2]=n<2?0xbebebe:n>=top.length-2||section[2]===edge?0xe5e5e5:0xffffff
+    if(init)for(let q=0;q<25;q++){
+     const k=cursor/3*2+q*2
+     fabricUV[k]=1-q/24;fabricUV[k+1]=1-(.485-y)/.508*224/512
+    }
    }
    loft(f,[[0,...section]],strideTop)
    if(n&&init)for(let i=0;i<24;i++){
@@ -527,11 +658,10 @@ export function createGolfer(T,scene,kitColors={}){
     index.push(a-strideTop,a,b,b,b-strideTop,a-strideTop)
    }
   }
-  loft(chest,[[-.012,.094,.12,fold],[.028,.091,.107,edge],[.071,.086,.091,fold],
-   [.075,.087,.092,guest?accent:0xabe2db],[.078,.086,.091,edge],[.078,.057,.057,edge]],20)
+  loft(chest,[[-.012,.094,.12,fold],[.028,.091,.107,edge],[.057,.081,.086,fold],
+   [.06,.082,.087,guest?accent:0xabe2db],[.062,.081,.086,edge],[.062,.057,.057,edge]],20)
   for(const side of [-1,1]){
-   line(at(chest,.084,.036,side*.039),at(chest,.135,-.044,side*.026),.009,fold)
-   line(at(chest,-.102,-.004,side*.076),at(chest,-.052,-.002,side*.195),.004,guest?accent:0xa2dbd6)
+   line(at(chest,.084,.031,side*.039),at(chest,.13,-.044,side*.026),.007,fold)
   }
   if(!guest)oval(offset(chest,.114,-.071,.114),.009,.023,.017,0xe3e6c9)
   const face=smooth((p-.32)/.63)*follow
@@ -542,7 +672,11 @@ export function createGolfer(T,scene,kitColors={}){
   else if(motion)head.rotation.set(.038*motion.pull,motion.gaze,motion.pitch,'YXZ')
   else head.rotation.set(.055*windup,1.25*face-.05,-.657+.55*face+.014*sin(clock*1.83)*settled*(1-rotate),'YXZ')
   const neck=at(chest,0,.031,0),base=v(-.022,-.046,0).applyQuaternion(head.quaternion).add(head.position)
-  line(neck,base,.068*sleeveFit,skin,.059*(woman?.9:1))
+  const reach=base.clone().sub(neck),h=reach.length(),r=.061*sleeveFit
+  loft(frame(neck,reach),[
+   [0,r*1.25,r*1.23,shade],[h*.25,r*1.1,r*1.09,skin],[h*.57,r,r,skin],
+   [h*.82,r*1.03,r*1.01,shade],[h*1.12,r,r,shade]
+  ],16)
   dark(hips.p,chest.p,.167*build);dark(neck,head.position,.098)
   dark(head.position,head.position.clone().add(v(.129,-.011,0).applyQuaternion(head.quaternion)),.078)
   if(motion)reactArms(chest,motion,name,ground)
@@ -625,14 +759,13 @@ export function createGolfer(T,scene,kitColors={}){
    body.setAttribute('position',new T.BufferAttribute(pos.subarray(0,cursor),3).setUsage(T.DynamicDrawUsage))
    body.setAttribute('color',new T.Float32BufferAttribute(colors,3))
    if(guest){
-    const uv=new Float32Array(cursor/3*2)
-    uv.set(shirtUV,shirtStart*2)
-    body.setAttribute('uv',new T.BufferAttribute(uv,2))
+    body.setAttribute('uv',new T.BufferAttribute(fabricUV.subarray(0,cursor/3*2),2))
    }
    body.setIndex(index);init=false
   }
   body.attributes.position.needsUpdate=true
   body.computeVertexNormals()
+  softenSeat(hips.p)
   map.needsUpdate=true
  }
  group.shadow=shadow

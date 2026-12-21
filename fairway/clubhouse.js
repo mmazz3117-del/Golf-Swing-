@@ -1,16 +1,17 @@
 // One main golfer. Keep the original save keys for returning players and pass & play.
-import {careerBook,validPlayer} from './career.js?v=11.6.2'
-import {editGolfer} from './my-golfer.js?v=11.6.1'
+import {careerBook,validPlayer} from './career.js?v=11.7'
+import {editGolfer} from './my-golfer.js?v=11.7'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
-import {outfits, previewLook} from './looks.js?v=11.5.2'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=11.6'
-import {venueArt} from './catalog-art.js?v=11.6'
+import {outfits, previewLook} from './looks.js?v=11.7'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=11.7'
+import {venueArt} from './catalog-art.js?v=11.7'
 import {openRange} from './range.js?v=11.5'
 import {catalog} from './courses.js?v=11.6'
 import {recordsPanel} from './records.js?v=11.6'
 import {fittings,ownedLevel,fittedLevel} from './fittings.js?v=11.5'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.6'
-import {actor,characterStage,upgradeStore,baseNotice,count} from './shop-floor.js?v=11.6'
+import {personalLook} from './cast.js?v=11.7'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,baseNotice,count} from './shop-floor.js?v=11.7'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -123,8 +124,8 @@ export function clubhouse(){
   Object.assign(player,before)
   return false
  }
- function editProfile({step=1,done=()=>{}}={}){
-  editGolfer(player,{step,first:!player.created,onSave:draft=>{
+ function editProfile({step=1,done=()=>{},base}={}){
+  editGolfer(base?{...player,...base}:player,{step,first:!player.created,onSave:draft=>{
    if(!saveGolfer(draft))return false
    queueMicrotask(done)
    return true
@@ -160,7 +161,8 @@ export function clubhouse(){
   let profile=golfer?.id??config.first
   let course=slug,tab=showRecords?'records':page==='upgrades'?'gear':page==='characters'?'golfer':'play',id=config.first,notice='',preview='',confirm='',bag='clubs'
   if(inCareer){id=profile;choose()}
-  let collection='Coast',section='cast',view='',showSaved=false,selectedKit='woods',guest=''
+  let collection=collectionFor(players[id].look),section='cast',view='',showSaved=false,selectedKit='woods',guest=''
+  const shopOrder={clubs:'slot',balls:'slot'}
   const title=modal.querySelector('form strong')
   if(!title.querySelector('img')){
    const crest=$('crest').cloneNode(true)
@@ -217,10 +219,7 @@ export function clubhouse(){
     previous.map(q=>'<button data-restore="'+q.id+'">'+esc(q.name)+' · '+(careers[q.id]?'Season '+careers[q.id].number+' · '+careers[q.id].results.length+' events':q.holes+' holes played')+' ›</button>').join('')+'</details>'
   }
   function extras(p){
-   if(bag==='balls')return '<div class="swatches">'+balls.map(([key,name,color,cost])=>
-    choice('buy',key,'<i class="sphere" style="--ball:'+color+'"></i><span>'+name+'</span><small>'+(key===p.ball?'In play':!cost||p.owned.includes(key)?'Equip':cost+' pts')+'</small>',key===p.ball)
-   ).join('')+'</div>'+tip('Choose the ball you see best. Every color plays the same.')
-   return upgradeStore(p,selectedKit)
+   return bag==='balls'?colorStore(p,balls,shopOrder.balls):upgradeStore(p,selectedKit,shopOrder.clubs)
   }
   function render(reset=false){
    const top=reset?0:panel.scrollTop
@@ -236,14 +235,16 @@ export function clubhouse(){
    if(tab==='play'&&onCareer)markup+='<button id="clubCareer">'+icon('records')+'Career Mode</button>'
    if(tab==='records')markup+=recordsPanel(p)+earlierSaves()
    if(tab==='golfer'){
-    markup+='<div class="switches studioTabs" style="--n:3">'+[['cast','Characters'],['body','Body & swing'],['hair','Hair & face']].map(([s,label])=>choice('section',s,label,s===section)).join('')+'</div>'
-    markup+=section==='cast'?characterStage(p,guest):baseNotice(p)+creator(p,section,edit,view)
+    markup+='<div class="switches studioTabs" style="--n:3">'+[['cast','Golfers'],['body','Body & swing'],['hair','Hair & face']].map(([s,label])=>choice('section',s,label,s===section)).join('')+'</div>'
+    markup+=section==='cast'?characterStage(p,guest,p===player):baseNotice(p)+creator(p,section,edit,view)
     if(p===player)markup+=sponsorStrip(p)
    }
    if(tab==='outfits')markup+=baseNotice(p)+locker(p,collection,preview,prices,view,showSaved)
    if(tab==='gear')markup+=shop(p,bag,preview,()=>extras(p))
+   if(tab==='gear')markup+='<details class="shopHelp"><summary>Points &amp; equipment rules</summary>'+tip('Daily Three uses standard gear. You can remove or refit any purchased upgrade for free.')
    if(tab==='outfits'||tab==='gear')markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Finish an 18-hole tournament for 350 more, plus bonuses. Practice earns no points.')
    if(tab==='gear'&&p.rewards.events)markup+=tip('Tournament bonuses earned · '+count(p.rewards.earned)+' pts across '+p.rewards.events+(p.rewards.events===1?' event':' events'))
+   if(tab==='gear')markup+='</details>'
    const expanded=panel.querySelector('.otherItems')?.open
    panel.innerHTML=markup
    if($('clubCareer'))$('clubCareer').onclick=()=>{modal.close();onCareer(first)}
@@ -379,7 +380,14 @@ export function clubhouse(){
    previewLook(portraits.get(p),p,'portrait')
    if(!save())$('clubNotice').textContent='Changes are temporary. Storage is unavailable.'
   }
-  panel.onchange=e=>{if(e.target.dataset.size)changed()}
+  panel.onchange=e=>{
+   if(e.target.dataset.size)changed()
+   if(e.target.id==='shopSort'){
+    shopOrder[bag]=e.target.value
+    render()
+    $('shopSort').focus({preventScroll:true})
+   }
+  }
   panel.onclick=e=>{
    const b=e.target.closest('button')
    if(!b||b.disabled||!panel.contains(b))return
@@ -432,6 +440,15 @@ export function clubhouse(){
    else if('skill'in a)draft.skill=+a.skill
    else if(a.closeup)view=a.closeup
    else if(a.section){section=a.section;view=guest='';render(true);return}
+   else if(a.series&&firstIn(a.series)){guest=firstIn(a.series).id;render(true);return}
+   else if(a.custom&&current()===player){
+    const base=personalLook(a.custom)
+    if(!base)return
+    return editProfile({step:2,base,done:()=>{
+     guest=view=preview='';section='body';collection=collectionFor(player.look)
+     notice='Your new look is in play';panel.scrollTop=0;refresh()
+    }})
+   }
    else if(a.guest&&actor(a.guest)){guest=a.guest;render(true);return}
    else if('cast'in a){
     const chosen=actor(a.cast)

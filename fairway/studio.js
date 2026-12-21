@@ -1,5 +1,7 @@
-import {outfits} from './looks.js?v=11.5.2'
-import {productArt} from './catalog-art.js?v=11.6'
+import {playerKits} from './cast.js?v=11.7'
+import {outfits} from './looks.js?v=11.7'
+import {modelStore} from './shop-floor.js?v=11.7'
+import {productArt} from './catalog-art.js?v=11.7'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
@@ -13,6 +15,7 @@ const pieces={
  shoes:{white:'Pearl',brown:'Saddle',navy:'Navy',neon:'Neon'}
 }
 const collections={
+ Links:['visor','aviator','white','brown',...playerKits.map(o=>o.id)],
  Coast:['bucket','sport','mint','white','watchhill','newport','wickford','bristol'],
  Classic:['match','aviator','white','brown','tide','pine','amber','claret'],
  Tour:['visor','sport','black','navy','coral','midnight','alpine','slate'],
@@ -123,7 +126,7 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const selected=outfits.find(o=>o.id===(preview||p.look))
  const fee=prices[selected.id]||0
  const wearing=p.look===selected.id,saved=p.favorites.some(f=>matchesLook(p,f))
- const tabsRow=tabs('collection',{Coast:'Coast',Classic:'Classic',Tour:'Tour',Wild:'Wild'},collection)
+ const tabsRow=tabs('collection',{Links:'Links',Coast:'Coast',Classic:'Classic',Tour:'Tour',Wild:'Wild'},collection)
  const hero=stage(p,view||'full',`<small>${wearing?'Wearing':'Preview'}</small><strong>${selected.name}</strong>`+
   (wearing?`<button class="saveLook" data-save-look aria-pressed="${saved}">${heart}${saved?'Saved':'Save look'}</button>`:
    action(selected.id,'outfit',!fee||p.owned.includes(selected.id),fee,false,p)))
@@ -134,32 +137,18 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const outfitsRow=kit.slice(4).map(id=>{
   const o=outfits.find(o=>o.id===id)
   const state=p.look===id?'Wearing':!prices[id]?'Free':p.owned.includes(id)?'Owned':prices[id]+' pts'
-  return option('preview',id,productArt('polo',o.cap,o.shirt)+`<span>${o.name}</span><small>${state}</small>`,selected.id===id)
+  return option('preview',id,productArt('polo',o.cap,o.shirt,o.pattern)+`<span>${o.name}</span><small>${state}</small>`,selected.id===id)
  }).join('')
- const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
+ const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':collection==='Links'?'Player outfits':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
  if(showSaved)return hero+title+savedLooks(p)
- return hero+tabsRow+title+`<div class="swatches outfitRow">${outfitsRow}</div>
+ return hero+tabsRow+title+`<div class="swatches outfitRow ${collection==='Links'?'linksOutfits':''}">${outfitsRow}</div>
  <div class="tierTitle">Accessories · Free</div><div class="swatches accessories">${items}</div>
  <details class="otherItems"><summary>All accessories</summary><div class="fitFields">
  ${Object.entries(pieces).map(([part,items],i)=>field(p,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
  <p class="tip">Tap a shirt to try it on. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
 }
 
-export function shop(p,slot,preview,legacy){
+export function shop(p,slot,preview,extras){
  const head=tabs('bag',{clubs:'Upgrades',driver:'Drivers',ballType:'Balls',balls:'Colors'},slot)
- if(!products[slot])return head+legacy()
- const kind=slot==='driver'?'driver':'ball',equipped=p[slot]
- const list=products[slot],current=list.find(([k])=>k===preview)||list.find(([k])=>k===equipped)
- const [id,title,detail,fee]=current
- const owned=!fee||p.owned.includes(id)
- const grid=list.map(([key,label,,cost])=>{
-  const selected=key===equipped,state=selected?'In bag':!cost||p.owned.includes(key)?'Owned':cost+' pts'
-  return option('item',key,productArt(kind,key)+`<b>${label}</b><span>${state}</span>`,id===key,`class="${key}"`)
- }).join('')
- return head+`<div class="productGrid">${grid}</div>
- <div class="featureCard">
- <small>${kind==='driver'?'Off the tee':'Around the green'}</small>
- <strong>${title} ${kind}</strong><p>${detail}</p>
- <div class="sale"><button id="testGear" data-trial="${id}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 17V3l12 4-12 4M3 21h18"/><circle cx="17" cy="16" r="2"/></svg>Try on range</button>${action(id==='stock'?slot:id,kind,owned,fee,id===equipped,p)}</div></div>
- <p class="tip">Range trials are free. Your bag stays the same until you equip an item. Daily Three uses standard gear.</p>`
+ return head+(products[slot]?modelStore(p,slot,preview,products[slot]):extras())
 }

@@ -1,15 +1,15 @@
-import {previewLook} from './looks.js?v=11.5.2'
+import {previewLook} from './looks.js?v=11.7'
 import {sponsorPanel} from './sponsors.js?v=11.6.1'
 import {catalog} from './courses.js?v=11.6'
 import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.6'
-import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.6.2'
-import {esc,table,prizeKind} from './career-board.js?v=11.6.2'
+import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.7'
+import {esc,table,prizeKind} from './career-board.js?v=11.7'
 import {relative} from './scoreboard.js?v=11.0'
-import {venueArt,productArt} from './catalog-art.js?v=11.6'
+import {venueArt,productArt} from './catalog-art.js?v=11.7'
 import {trophy} from './trophies.js?v=11.0'
 
 import {bonusCard} from './bonus-card.js?v=11.6'
-import {cast} from './cast.js?v=11.5'
+import {cast} from './cast.js?v=11.7'
 const $=id=>document.getElementById(id)
 const channels=['Schedule','Standings','Rewards','Trophies']
 const two=n=>String(n).padStart(2,'0')
@@ -208,7 +208,7 @@ export function careerHome(club){
   const walletLabel=$('shopBalance')
   if(walletLabel)walletLabel.textContent=p.points.toLocaleString('en-US')+' pts'
   const crew=$('castName')
-  if(crew)crew.textContent=cast.find(c=>c.id===p.character)?.name||'6 free looks'
+  if(crew)crew.textContent=cast.find(c=>c.id===p.character)?.name||cast.length+' free looks'
   profile.classList.toggle('newGolfer',!p.created)
   portrait(profile)
   $('careerDetail').textContent=!p.created&&!s?'Set up golfer':!s?tour.length+' tournaments':i===tourFor(s).length?'Season '+s.number+' · Final':

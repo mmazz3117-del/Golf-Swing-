@@ -1,20 +1,21 @@
+import {isClassic,asCharacter} from './cast.js?v=11.7'
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.6.2'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.7'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.6.2'
-import {roundMenu,confirmNewRound} from './round-menu.js?v=11.6'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.7'
+import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
-import {finishCamera} from './player-camera.js?v=11.5.2'
+import {finishCamera} from './player-camera.js?v=11.7'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.5.2'
-import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
+import {equipLook,showLookFrame} from './looks.js?v=11.7'
+import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.7'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.6.2'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.7'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -42,7 +43,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.6.2'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.7'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -266,7 +267,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.6.2')
+ u.searchParams.set('v','11.7')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -1805,13 +1806,13 @@ const shadow=mesh(new T.PlaneGeometry(2,2,4,4).rotateX(-PI/2),new T.MeshBasicMat
 shadow.frustumCulled=false
 const shadowPoints=shadow.geometry.attributes.position
 shadowPoints.setUsage(T.DynamicDrawUsage)
-// Keep the original photographs for personalized golfers. The cast uses
-// its replay model at address, through impact and in the follow-through.
+// Only the original costumed characters have dedicated 3D rigs. The new
+// golfers use their fitted photo poses in both play and replay.
 const player={visible:false}
 let rivalTurn=false,stance=$('stance'),stroke=$('swing'),silhouette=$('shade')
 let replayRig,pose=0,transition=0
 function swing(a,release=0){pose=a;transition=release}
-const playingCharacter=()=>!rivalTurn&&!!golfer.character
+const playingCharacter=()=>!rivalTurn&&isClassic(golfer.character)
 const golferScale=()=>clamp(4.6/cam.aspect,7.35,10.1)*min(.161,.267*cam.aspect)
 // The eight 740 x 1110 cells have different crops. Register them at the
 // planted foot and put the face of the club just behind the ball at address.
@@ -1877,7 +1878,7 @@ function positionStance(clock){
  stance.classList.toggle('raised',cell===2)
  if(cell===2){
   stance.classList.toggle('wood',wood)
-  const kit=rivalTurn?other:golfer
+  const kit=rivalTurn?other:asCharacter(golfer)
   const sx=1+((kit.build??50)-50)*.0024,sy=1+((kit.height??50)-50)*.00148
   const a=footX[cell]+38*(1-sx),b=footY[cell]+1017-914*sy
   $('raisedClub').setAttribute('transform','translate('+a+' '+b+') scale('+sx+' '+sy+')')
@@ -3045,9 +3046,9 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
    document.body.classList.add('cutaway')
    if(holed||penalty||watch){
     player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
-    const sceneShot=golfer.character?(watch?watchShot:golferReaction):finishCamera
+    const sceneShot=playingCharacter()?(watch?watchShot:golferReaction):finishCamera
     cut=sceneShot({T,scene,watch,penalty,view:()=>({w,h}),score:penalty?par+1:shots,par,x,z,dir:angle+aim,
-     golfer:{...golfer,...outfitFor(golfer)},cam,meshFloor,putt,sun,club:bag[club][1],power})
+     golfer:asCharacter({...golfer,...outfitFor(golfer)}),cam,meshFloor,putt,sun,club:bag[club][1],power})
    }else cut=ballCut(u,v)
   }
   cut.frame((elapsed-hold)/(ms-hold))
@@ -4104,7 +4105,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.6.2')
+ home.searchParams.set('v','11.7')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

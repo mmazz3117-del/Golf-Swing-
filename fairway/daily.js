@@ -77,7 +77,7 @@ export function dailyRound(request,profile){
  const now=today(),day=validDay(request)&&request<=now?request:now
  const holes=routing(day),key='links.daily.v1.'+profile+'.'+day
  const url=new URL(location.href)
- url.hash='';url.search=new URLSearchParams({v:'11.6.2',daily:day})
+ url.hash='';url.search=new URLSearchParams({v:'11.7',daily:day})
  const state=read(key),validProgress=scoresOK(state.scores)&&state.scores.length<3&&
   Number.isInteger(state.shots)&&state.shots>=0&&state.shots<10000&&
   Number.isFinite(state.x)&&Math.abs(state.x)<600&&Number.isFinite(state.z)&&Math.abs(state.z)<950&&
