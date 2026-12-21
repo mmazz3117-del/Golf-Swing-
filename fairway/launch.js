@@ -16,7 +16,7 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.12.2').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.12.3').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
@@ -53,7 +53,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   by('miniStart').textContent=state.finished?'Play again':progressed(state)?'Continue mini tournament':'Tee off'
  }
  by('chooseMini').onclick=()=>{refreshMini();by('miniSetup').showModal()}
- by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.2&specialty=moon&practice=1&intro=1';startRound(u.href)}
+ by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.3&specialty=moon&practice=1&intro=1';startRound(u.href)}
  by('miniCancel').onclick=()=>by('miniSetup').close()
  miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
  miniCourse.onchange=()=>{fillFormats(miniLength.value);refreshMini()}

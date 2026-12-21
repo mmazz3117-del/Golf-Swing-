@@ -1,4 +1,4 @@
-import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.2'
+import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.3'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
@@ -306,7 +306,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.2')
+ u.searchParams.set('v','11.12.3')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -661,7 +661,7 @@ const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
  }`
 }))
 skyDome.frustumCulled=false;skyDome.renderOrder=-100
-if(lunar){skyDome.visible=false;scene.background=new T.Color(0x03060d);sun.position.set(104,86,36);sun.color.setHex(0xe5edff)}
+if(lunar){skyDome.visible=false;scene.background=new T.Color(0x03060d);sun.position.set(174,71,52);sun.color.setHex(0xfff0df);rimLight.intensity=.30}
 // Parallax ridgelines close the gaps behind the canopy at ground level.
 // A layered silhouette south-west of the Newcastle links. Keep the
 // Florida treeline low, and leave sea-facing views open to the horizon.
@@ -907,8 +907,12 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
  }
  if(lunar)for(let q=0,i=0;q<im.data.length;q+=4,i++){
   const zone=ground[i],n=(im.data[q]+im.data[q+1]+im.data[q+2])/3
-  const rgb=zone===1?[143,159,169]:zone===2?[98,93,103]:zone===4?[124,130,147]:[88,91,107]
-  const noise=(n-112)*.36+5*Math.sin(i*.967)+2*Math.cos(i*.733)
+  const U=((i%W)+.5)*span/W-offset,Z=(Math.floor(i/W)+.5)*depth/H-26
+  const rgb=zone===1?[139,151,158]:zone===2?[105,102,113]:zone===4?[118,123,133]:[93,95,108]
+  const bed=4*Math.sin(U*.12+Z*.046)*Math.cos(U*.072-Z*.08)+5*Math.sin(Z*.031+U*.053)*Math.cos(U*.049)
+  const dust=zone===1?.27:zone===4?.62:1
+  const sideFade=ease(sat(min(U+offset,right-U,Z+26,depth-26-Z)/21))
+  const noise=((n-112)*.12+bed*dust+(5*Math.sin(i*.967)+2*Math.cos(i*.733))*dust)*sideFade
   im.data[q]=rgb[0]+noise;im.data[q+1]=rgb[1]+noise;im.data[q+2]=rgb[2]+noise
  }
  g.putImageData(im,0,0)
@@ -1770,7 +1774,8 @@ function parkLandmarks(){
   ctx.restore();grass.needsUpdate=true
 }
 
-if(lunar)lunarBackdrop(T,scene,meshFloor)
+let moonSky
+if(lunar)moonSky=lunarBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26])
 else if(hasTerrain){
  landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
  if(season>=19)courseViews({T,scene,ridges,slug,hole,pin,layout,meshFloor,surface:scenerySurface,axis,sunset,isSea,seaLevel:relief.seaLevel})
@@ -2736,6 +2741,7 @@ function draw(idle=false){
  const chart=planning&&!review,near=chart?(putt?.032:max(.08,cam.position.y*.12)):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
  scene.fog.density=lunar?.00010:introActive?.00032:chart?.00017:.00155
+ if(moonSky)moonSky.visible=!chart
  ridges.visible=!lunar&&!chart&&cam.position.y<64
  const clock=performance.now()*.001
  waterMat.uniforms.t.value=lakeClock.value=clock
@@ -2850,7 +2856,7 @@ function showPlan(f,live){
   cell(0,'carry',risk?'Base carry':'Carry',length(f.carry))
   cell(1,'','Roll',risk?'—':'+'+length(roll>0?roll:rollLength(f)))
   if(risk)cell(2,'risk','With wind',live.stuck?'Sand · stop':live.penalty+' · +1')
-  else cell(2,'finish','Before wind',length(f.total))
+  else cell(2,'finish',lunar?'Landing estimate':'Before wind',length(f.total))
  }
 }
 function update(overlayOnly=false){
@@ -3717,7 +3723,7 @@ function previewControls(){
   button.setAttribute('aria-label',preview?'Hide line':previewUsed?'Preview used':'Preview putt once')
  }
  $('slopeHint').textContent=preview?preview.result:'Faster = steeper'
- $('aimHint').textContent=!putt?'Play the wind · Pinch to zoom':preview?'At target power · '+preview.result:'Grid flows downhill'
+ $('aimHint').textContent=!putt?(lunar?'Check crater carry · Pinch to zoom':'Play the wind · Pinch to zoom'):preview?'At target power · '+preview.result:'Grid flows downhill'
 }
 function endPreview(){
  if(!preview)return
@@ -4276,7 +4282,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.2')
+ home.searchParams.set('v','11.12.3')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4414,8 +4420,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.2'))
- else location.assign(homeScreenURL(location.href,'11.12.2'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.3'))
+ else location.assign(homeScreenURL(location.href,'11.12.3'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
