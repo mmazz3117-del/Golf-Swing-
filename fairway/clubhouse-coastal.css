@@ -1,0 +1,53 @@
+/* Shared muted coastal palette for the five Clubhouse sections only. */
+#clubhouse {
+ --clubInk:#122d3a;--clubText:#315565;--clubBg:#e2e9ee;
+ --clubLine:#b4c9d3;--clubCard:#f3f7f9;--clubBlue:#126378;
+ --edge:var(--clubLine);--mint:var(--clubBlue);
+ background:var(--clubBg);color:var(--clubInk);border-color:var(--clubLine);
+}
+#clubhouse[data-section] form strong,#clubhouse[data-section] #balance{color:#194452}
+#clubhouse[data-section] #balance path{fill:#126378}
+#clubhouse[data-section] form button{background:#fff;color:var(--clubInk);border-color:var(--clubLine)}
+#clubhouse[data-section] nav{background:#d3e0e7;border-color:var(--clubLine);gap:4px;padding-block:5px}
+#clubhouse[data-section] nav button{
+ color:#183d4e;background:#e5eef1;border:1px solid #bfced6;border-radius:10px;
+ height:53px;font-weight:670;letter-spacing:-.1px
+}
+#clubhouse[data-section] nav button[aria-pressed=true]{background:var(--clubBlue);color:#fff;border-color:var(--clubBlue);font-weight:780}
+#clubhouse[data-section] nav button[aria-pressed=true]:after{background:#c6e8a0;width:56%;height:2px;bottom:3px}
+#clubhouse[data-section] button:focus-visible{outline:2px solid #235985;outline-offset:2px}
+#clubhouse #clubNotice{color:var(--clubText)}
+#clubhouse #clubPanel:not([data-section=gear]){padding-top:10px}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.tierTitle,.lockerTitle button,.otherItems summary,.gearlist b){color:#245365}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.tip,.identity span,.slider span,.spec b,.savedLooks small,.savedLooks em,.gearlist small){color:var(--clubText)}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.identity,.tip+.tip){border-color:var(--clubLine)}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.switches,.rosterNav){background:#d3e0e7;border:1px solid var(--clubLine);border-radius:12px}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.switches,.rosterNav) button{background:#f5f9fb;color:var(--clubInk);border:1px solid var(--clubLine);border-radius:9px}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.switches,.rosterNav) button[aria-pressed=true]{background:var(--clubBlue);color:#fff;border-color:var(--clubBlue)}
+#clubhouse .rosterNav button[aria-pressed=true]:after{display:none}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.swatches,.rivals,.studioOptions,.gearlist,.savedLooks) button,
+#clubhouse #clubPanel:not([data-section=gear]) :is(.useBase,#rename,.otherItems button){background:var(--clubCard);color:var(--clubInk);border-color:var(--clubLine)}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.swatches,.rivals,.studioOptions,.gearlist,.savedLooks) button[aria-pressed=true],
+#clubhouse #clubPanel:not([data-section=gear]) .avatar[aria-pressed=true]{background:#cce4ec;color:#153f52;border-color:var(--clubBlue)}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.useBase b,.swatches small,.rivals small){color:#245365}
+#clubhouse #clubPanel:not([data-section=gear]) .rosterGrid button{color:white;border-color:var(--clubLine)}
+#clubhouse #clubPanel:not([data-section=gear]) .rosterGrid button[aria-pressed=true]{border-color:var(--clubBlue);box-shadow:0 0 0 1px var(--clubBlue)}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.studioStage,.playerStage,.featureCard){--cream:#f6faff;--mint:#c4efed;color:#fff}
+#clubhouse .studioStage{background:linear-gradient(95deg,#243b5008 18%,#28465e35 33%,#274660ed 61%,#223b53 98%),url('./art/beacon-coast.webp') 50% 65%/cover}
+#clubhouse .playerStage{background:linear-gradient(95deg,transparent 12%,#294c6a28 26%,#284660e8 49%,#213b54 68%),url('./art/beacon-coast.webp') 26% 62%/cover no-repeat}
+#clubhouse :is(.classicStage,.gloveStage,.featureCard){background:linear-gradient(120deg,#52778d,#223e56)}
+#clubhouse #clubPanel:not([data-section=gear]) :is(.gold,#clubCareer){background:#cdf1a7;color:#193624;border-color:#87b365}
+#clubhouse #clubPanel:not([data-section=gear]) .gold:disabled{background:#e1eaee;color:#455f69;border-color:var(--clubLine)}
+#clubhouse #clubPanel .records{color:var(--clubInk)}
+#clubhouse #clubPanel .records :is(.recPlayer,.recInfo span,.recEmpty p,.recKey,.recMatch,.recMore>summary){color:var(--clubText)}
+#clubhouse #clubPanel .records :is(.recPlayer b,.recRound>summary,.recBest,.recDelta){color:var(--clubInk)}
+#clubhouse #clubPanel .records :is(h3,.recEmpty svg){color:#245365;stroke:#245365}
+#clubhouse #clubPanel .records :is(.recEmpty,.recRound,.recBest){background:var(--clubCard);border-color:var(--clubLine)}
+#clubhouse #clubPanel .records :is(table,.recDelta){background:#d3e0e7}
+#clubhouse #clubPanel .records :is(thead,tr:first-child th,tbody tr:nth-child(2)){color:var(--clubInk)}
+#clubhouse #clubPanel .records .under{background:#cfe8d8;color:#234f40}
+#clubhouse #clubPanel .records .over{background:#efe1cd;color:#62421c}
+#clubhouse #clubPanel .records summary:after{border-color:var(--clubBlue)}
+#clubhouse .sponsorStrip{background:#d3e0e7;color:var(--clubInk);border-color:var(--clubLine)}
+#clubhouse .sponsorStrip :is(strong,b,span,small){color:var(--clubInk)}
+@media(max-height:530px){#clubhouse[data-section] nav button{height:40px}}
