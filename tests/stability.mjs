@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.10\.3/)
+ assert.match(html,/V11\.10\.4/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -161,4 +161,17 @@ check('Early full scorecard shows holes 10–18 as unplayed',()=>{
  assert.match(card,/aria-label="Back nine"/)
  assert.match(card,/data-hole="18" data-player="0" data-score=""/)
  assert.match(card,/data-strokes="21"/)
+})
+
+import {renderFlyover} from '../fairway/flyover-music.js'
+check('Original flyover cue is gentle, finite and ends in silence',()=>{
+ const a=new Float32Array(11*24000)
+ renderFlyover(a,24000)
+ assert.ok(a.every(Number.isFinite))
+ assert.ok(a.some(x=>Math.abs(x)>.1))
+ assert.ok(a.every(x=>Math.abs(x)<.8))
+ assert.ok(a.slice(-5000).every(x=>x===0))
+ const g=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startCourseIntro(')[1]
+ assert.match(g,/audio\.stopFlyover\(\)/)
+ assert.match(g,/audio\.startFlyover\(\)/)
 })

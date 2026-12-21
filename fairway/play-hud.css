@@ -180,3 +180,17 @@ body:is(.busy,.timing,.planning,.cutaway) #teeSound{display:none}
  border:0;border-radius:0;background:none;box-shadow:none;color:#fff
 }
 #scoreStrip #hudMenu{font:700 13px/1.2 system-ui}
+
+/* Keep the score text below the iPhone status-bar transition. */
+@media(max-width:570px) and (min-height:531px) and (orientation:portrait){
+ #playHud{--score-drop:10px}
+ #scoreStrip{padding-top:calc(6px + var(--score-drop))}
+ #playHud #teeSound{top:calc(var(--safe-top) + 84px)}
+ #playHud+#feedback{top:calc(var(--safe-top) + 89px)}
+ body:not(.busy) #playHud:has(#matchStrip:not([hidden]))+#feedback{top:calc(var(--safe-top) + 126px)}
+}
+#scoreStrip #holeInfo small,#scoreStrip #shot,#scoreStrip #roundMark:before{
+ font:750 13px/1.2 system-ui;
+ color:#fff7e6;
+}
+#scoreStrip #windArrow svg{display:block;width:16px;height:16px;stroke-width:2.5;filter:none}

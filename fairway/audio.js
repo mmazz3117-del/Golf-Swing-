@@ -1,3 +1,4 @@
+import {renderFlyover} from './flyover-music.js?v=11.10.4'
 // The golf and gallery recordings have independent playback. Render the
 // contact effects locally as a fallback if the clips haven't loaded yet.
 const rate = 24000, tau = Math.PI * 2, random = Math.random
@@ -56,6 +57,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   const grove = slug === 'triggs' && hole === 5
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
+  let flyWanted=false,flySource,flyBuffer
   let away = false, recovery, clockCheck
   try { enabled = localStorage.getItem(key) !== 'off' } catch {}
   const wanted = () => enabled && !away && !document.hidden
@@ -304,6 +306,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     waitingCheer = null
     crowdVoices.clear()
     rollSource = null
+    flySource=null
   }
   function activate() {
     if (active || !running()) return
@@ -313,6 +316,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     loadAudience()
     breezeTimer = setTimeout(air, 80)
     birds = setTimeout(birdCall, 1100 + random()*2100)
+    if(flyWanted)startFlyover()
     onReady?.()
   }
   function changed() {
@@ -345,6 +349,27 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     if (ac?.state === 'running') ac.suspend().then(() => {
       if (pausedByPage) retry()
     }, () => {})
+  }
+  function startFlyover(){
+    flyWanted=true
+    if(!running()||!active||flySource)return
+    if(!flyBuffer){
+      flyBuffer=ac.createBuffer(1,index(11),rate)
+      renderFlyover(flyBuffer.getChannelData(0),rate)
+    }
+    flySource=play(flyBuffer,.34)
+  }
+  function stopFlyover(){
+    flyWanted=false
+    const source=flySource;flySource=null
+    if(!source)return
+    const volume=voices.get(source)?.gain,at=ac.currentTime
+    if(volume){
+      volume.cancelScheduledValues(at)
+      volume.setValueAtTime(volume.value,at)
+      volume.linearRampToValueAtTime(0,at+.16)
+    }
+    try{source.stop(at+.17)}catch{}
   }
   function tap() {
     render(.045,.24,out => {
@@ -699,6 +724,6 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
       }
     })
   }
-  return {unlock, get enabled(){return enabled}, get waiting(){return enabled && !!Audio && !running()},
+  return {unlock, startFlyover, stopFlyover, get enabled(){return enabled}, get waiting(){return enabled && !!Audio && !running()},
     toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
 }

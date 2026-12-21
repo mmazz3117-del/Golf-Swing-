@@ -1,6 +1,6 @@
-import {shotReaction} from './shot-reactions.js?v=11.10.3'
-import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.3'
-import {finishCamera} from './player-camera.js?v=11.10.3'
+import {shotReaction} from './shot-reactions.js?v=11.10.4'
+import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
+import {finishCamera} from './player-camera.js?v=11.10.4'
 import {greenDirector} from './live-green.js?v=11.9.2'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.2'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
@@ -30,7 +30,7 @@ import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=11.9.2'
+import {createGolfAudio} from './audio.js?v=11.10.4'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -2792,7 +2792,7 @@ function update(overlayOnly=false){
  $('readout').textContent=power?'Power · '+Math.round(power*100)+'%':'Target · '+Math.round(goal*100)+'%'
  $('power').textContent=measure(f.total)
  const bearing=windDir-(planning?mapBearing():angle+aim)
- $('windArrow').textContent=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8]
+ $('windNeedle').setAttribute('transform','rotate('+((Math.round(bearing*4/PI)%8+8)%8*45)+' 12 12)')
  const push=['forward','forward right','right','back right','back','back left','left','forward left'][(Math.round(bearing*4/PI)%8+8)%8]
  $('wind').setAttribute('aria-label','Wind '+windMph+' mph pushing '+push)
  $('windSpeed').textContent=windMph.toFixed(1)+' mph'
@@ -2888,9 +2888,11 @@ function showSound(){
  $('sound').setAttribute('aria-pressed',String(enabled))
  $('soundValue').textContent=enabled?'On':'Off'
  $('teeSound').hidden=!enabled||!audio.waiting
+ $('introMusic').hidden=!enabled||!audio.waiting
 }
 $('sound').onclick=()=>{audio.toggle();showSound()}
 $('teeSound').onclick=()=>{audio.unlock();showSound()}
+$('introMusic').onclick=()=>{audio.unlock();showSound()}
 showSound()
 document.addEventListener('pointerdown',e=>{
  if(e.target.closest?.('button')?.id==='sound')return
@@ -4389,6 +4391,7 @@ function startCourseIntro(manual=false,after){
   panel.hidden=true;skip.onclick=null;main.inert=false
   document.body.classList.remove('islandIntro','busy')
   introActive=false
+  audio.stopFlyover()
   busy=review=false
   ball.visible=oldBall;shadow.visible=oldShadow
   cam.far=oldFar;cam.updateProjectionMatrix()
@@ -4404,6 +4407,8 @@ function startCourseIntro(manual=false,after){
  main.inert=true
  cam.far=3600;cam.updateProjectionMatrix()
  panel.hidden=false;skip.onclick=end
+ audio.startFlyover()
+ showSound()
  window.addEventListener('keydown',onKey,true)
  motionPreference.addEventListener?.('change',onMotion)
  animate(introMs,t=>{
