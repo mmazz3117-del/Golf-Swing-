@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.5/)
+ assert.match(html,/V11\.12\.6/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -433,4 +433,12 @@ check('Home resume names the saved course and the lower opponent overlay retains
  assert.match(launch,/continueRound'\)\.onclick=\(\)=>open\(resumable\)/)
  assert.match(html,/bottom:max\(34px,calc\(var\(--safe-bottom\) \+ 24px\)\)/)
  assert.match(html,/#miniSkip\{[^}]*min-height:44px/)
+})
+check('Valley wildlife crosses ahead of the ball without entering shot simulation',()=>{
+ const valley=readFileSync(new URL('../fairway/prehistoric.js',import.meta.url),'utf8')
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(valley,/movement.at=clamp\(ballZ\+33,32,pin\+20\)/)
+ assert.match(valley,/cross&&!chart&&!flyover&&!still&&quiet/)
+ assert.match(js,/quiet:!motion&&!review&&!won&&!putt/)
+ assert.match(js,/world:lunar\?lunarFlight:undefined/)
 })

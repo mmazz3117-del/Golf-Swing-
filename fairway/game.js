@@ -1,4 +1,4 @@
-import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.4'
+import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
@@ -309,7 +309,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.5')
+ u.searchParams.set('v','11.12.6')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -1428,7 +1428,7 @@ if(!inland)scatter(outcrop,530,i=>{
  let v=rand()*(depth-11)-17,u=coastAt(v)+2+rand()*5
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
-const woods=specialty?()=>{}:createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
+const woods=lunar?()=>{}:createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
 const horizon=specialty?()=>{}:createHorizon({T,scene,inland,hole,sunset,slug,isSea,pin,seaLevel:relief?.seaLevel})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
@@ -1786,7 +1786,7 @@ function parkLandmarks(){
 
 let moonSky,wildlife
 if(lunar)moonSky=lunarBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26])
-else if(prehistoric)wildlife=valleyBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26])
+else if(prehistoric)wildlife=valleyBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26],stoneSkin)
 else if(hasTerrain){
  landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
  if(season>=19)courseViews({T,scene,ridges,slug,hole,pin,layout,meshFloor,surface:scenerySurface,axis,sunset,isSea,seaLevel:relief.seaLevel})
@@ -2746,7 +2746,7 @@ function guideInk(sx,sy,gap){
 // 3D viewport changes resolution during movement on slower graphics devices.
 function draw(idle=false){
  const motion=busy||timing||drag||power>0||pinch
- const next=motion&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
+ const next=(motion||prehistoric&&tier===2)&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
  if(abs(next-renderScale)>.001){renderer.setPixelRatio(next);renderScale=next}
  // Use a deeper near plane for the overview to preserve the depth buffer.
  const chart=planning&&!review,near=chart?(putt?.032:max(.08,cam.position.y*.12)):.018
@@ -2758,7 +2758,7 @@ function draw(idle=false){
  waterMat.uniforms.t.value=lakeClock.value=clock
  skyDome.material.uniforms.breeze.value=clock*.000085*windMph
  sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
- woods(clock,cam,chart);horizon(clock,cam,chart);wildlife?.(clock,chart,reducedMotion)
+ woods(clock,cam,chart);horizon(clock,cam,chart);wildlife?.(clock,{chart,still:reducedMotion||!natureOn,ballZ:z,shot:shots,quiet:!motion&&!review&&!won&&!putt,flyover:introActive})
  // Lay out the ropes once, after the opening direction of a dogleg is known.
  if(!specialty&&((!gallery&&faces)||(natureOn&&!air))){
   const teeAngle=x===0&&z===0?angle+aim:inland&&pin>270?atan2(axis(250),250):0
@@ -2797,18 +2797,18 @@ function measureFrame(ms){
 }
 let ambientActive=false
 function startAmbient(){
- if(ambientActive||tier===2||(reducedMotion&&!natureOn))return
+ if(ambientActive||tier===2&&!prehistoric||(reducedMotion&&!natureOn))return
  ambientActive=true
  setTimeout(()=>requestAnimationFrame(ambient),305)
 }
 function scheduleAmbient(){
- if(tier===2||(reducedMotion&&!natureOn)){ambientActive=false;return}
+ if(tier===2&&!prehistoric||(reducedMotion&&!natureOn)){ambientActive=false;return}
  const rest=performance.now()-lastPlay
- const wait=won?1100:rest>60000?480:rest>21000||tier?175:76
+ const wait=won?1100:prehistoric&&tier===2?210:rest>60000?480:rest>21000||tier?175:76
  setTimeout(()=>requestAnimationFrame(ambient),wait)
 }
 function ambient(){
- if(tier===2)return
+ if(tier===2&&!prehistoric){ambientActive=false;return}
  if(document.hidden||!ready()||cheering||document.querySelector('dialog[open]')){
   scheduleAmbient();return
  }
@@ -4293,7 +4293,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.5')
+ home.searchParams.set('v','11.12.6')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4431,8 +4431,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.5'))
- else location.assign(homeScreenURL(location.href,'11.12.5'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.6'))
+ else location.assign(homeScreenURL(location.href,'11.12.6'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
