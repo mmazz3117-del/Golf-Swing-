@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.2">
-<link rel="modulepreload" href="./clubhouse.js?v=11.1">
+<link rel="modulepreload" href="./launch.js?v=11.3">
+<link rel="modulepreload" href="./clubhouse.js?v=11.3">
 <link rel="modulepreload" href="./studio.js?v=10.6.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.2">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.3">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/on-par-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/on-par.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/on-par-32.png">
@@ -326,7 +326,7 @@ html:not([data-playing]) #welcome{background:
 .touring #controls,.touring #bar{display:none}
 @media(max-width:440px){header small{letter-spacing:1px;font-size:9px}}
 </style>
-<link rel="stylesheet" href="./clubhouse.css?v=10.6">
+<link rel="stylesheet" href="./clubhouse.css?v=11.3">
 <link rel="stylesheet" href="./range.css?v=10.0">
 <link rel="stylesheet" href="./records.css?v=9.7">
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
@@ -335,7 +335,10 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
 <link rel="stylesheet" href="./round-menu.css?v=11.0">
-<link rel="stylesheet" href="./career.css?v=11.2"><style>
+<link rel="stylesheet" href="./career.css?v=11.3">
+<link rel="stylesheet" href="./my-golfer.css?v=11.3">
+<link rel="stylesheet" href="./sponsors.css?v=11.3">
+<link rel="stylesheet" href="./long-holes.css?v=11.3"><style>
 .newCourse{display:inline-block;vertical-align:middle;margin-left:6px;font:750 9px/1.45 system-ui;letter-spacing:.8px;text-transform:uppercase;color:#ffdd8e}
 .slopeKey{display:none;border-radius:18px;border:1px solid #d2f7ee45;background:#062c32ec;color:white;align-items:center;justify-content:center;padding:7px 11px;gap:9px;font:650 11px/1.25 system-ui;white-space:nowrap;pointer-events:none}
 .slopeKey i{font-style:normal;display:flex;align-items:center;gap:4px}
@@ -504,6 +507,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="clubPanel"></div>
  <div role="status" id="clubNotice"></div>
 </dialog>
+<dialog id="myGolfer" aria-label="My golfer"></dialog>
 <dialog id="naming" class="subClub">
  <form id="saveName">
  <strong>Edit player</strong>
@@ -517,13 +521,13 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="careerHub" aria-label="Career Mode">
- <form method="dialog"><div><small id="seasonLabel"></small><h2>Career Mode</h2></div><select id="seasonPlayer" aria-label="Career golfer"></select><button aria-label="Close career">×</button></form>
+ <form method="dialog"><div><small id="seasonLabel"></small><h2>Career Mode</h2></div><button type="button" id="seasonPlayer" aria-label="Edit my golfer" aria-haspopup="dialog"><canvas aria-hidden="true"></canvas><span></span></button><button aria-label="Close career">×</button></form>
  <nav id="seasonNav" aria-label="Career navigation"></nav>
  <div id="careerNotice" role="alert"></div>
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.3</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -538,7 +542,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  Tournament gallery<span><b id="galleryValue">On</b><i></i></span>
 </button>
 <button id="natureSwitch" role="switch" aria-label="Wildlife and aircraft" aria-checked="true">
- <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6c6 .2 9 3 10 7 1-4 4-6.8 10-7-5 1.7-7.5 5.3-10 11C9.5 11.3 7 7.7 2 6Z"/></svg>
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6c6 .2 9 3 10 7 1-4 4-6.8 10-7-5 1.7-7.5 5.3-10 11C9.5 11.2 7 7.7 2 6Z"/></svg>
  Wildlife &amp; aircraft<span><b id="natureValue">On</b><i></i></span>
 </button>
 <div id="choices">
@@ -606,6 +610,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <h1>On Par <em>Links</em></h1><p>25 courses · 426 holes</p>
   </div>
   <div class="welcome-actions" id="welcomeActions">
+   <button id="myProfile" aria-haspopup="dialog"><canvas aria-hidden="true"></canvas><b>Create my golfer</b><span>Get started</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-4 1zM14 6l4 4"/></svg></button>
    <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
    <button id="chooseCourse" class="primary">Play / Choose Course</button>
    <button id="chooseCareer" aria-haspopup="dialog"><span id="homeCup" aria-hidden="true"></span><span>Career Mode</span><span id="careerDetail">23 tournaments</span></button>
@@ -619,6 +624,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
+   <div id="longHoles" hidden></div>
    <div id="puttDrills" hidden>
     <small>Putting practice · For birdie</small>
     <div>
@@ -636,8 +642,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.2</div>
+  <div class="welcome-version">V11.3</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.2"></script></body></html>
+<script type="module" src="./launch.js?v=11.3"></script></body></html>

@@ -1,0 +1,34 @@
+/* Sponsor offers and the current deal in the season schedule. */
+.partnerOptions{display:grid;gap:8px;text-align:left}
+.partnerOptions button.partnerChoice,button.partnerStrip{
+ display:flex;flex-direction:row;justify-content:flex-start;align-items:center;width:100%;height:auto;min-height:61px;
+ gap:10px;padding:10px 12px;text-align:left;border-radius:14px;border:1px solid #c9efdf38;
+ background:linear-gradient(105deg,#19464880,#071e2a99);color:#fff9e7;
+ font:600 14px/1.25 system-ui;letter-spacing:0;text-transform:none;white-space:normal;
+ font-variant-numeric:tabular-nums;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.partnerOptions button.partnerChoice[aria-pressed=true]{
+ background:linear-gradient(110deg,#205b4d,#123e3a);border-color:#8ceaca;box-shadow:inset 0 0 0 1px #8ceaca44
+}
+button.partnerStrip{margin:12px 0 5px;background:linear-gradient(110deg,#184845b8,#062634);min-height:58px}
+.partnerOptions button.partnerChoice:active,button.partnerStrip:active{background:#235451}
+.partnerOptions button.partnerChoice:focus-visible,button.partnerStrip:focus-visible{outline:2px solid #ffdf9f;outline-offset:1px}
+:is(.partnerOptions,.partnerStrip) svg.partnerMark{width:36px;height:36px;stroke:none;flex:none;overflow:visible}
+.partnerCopy,.partnerTotal{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.partnerCopy{flex:1}
+.partnerCopy b{font-size:15px;line-height:1.18;font-weight:750;letter-spacing:-.015em}
+.partnerCopy>span,.partnerTotal>span{font-size:12px;color:#c4e1d8;font-weight:500}
+.partnerBonus,.partnerTotal{color:#ffda93;font-size:13px;font-weight:750;text-align:right}
+.partnerCheck{display:grid;place-items:center;border:1px solid #a9d3cc88;border-radius:50%;width:19px;height:19px;flex:none}
+.partnerCheck .partnerTick,.partnerStrip .partnerArrow{width:15px;height:15px;stroke:currentColor;stroke-width:2.1;flex:none;fill:none}
+.partnerCheck .partnerTick{visibility:hidden}
+.partnerChoice[aria-pressed=true] .partnerCheck{background:#8ceaca;border-color:#8ceaca;color:#073538}
+.partnerChoice[aria-pressed=true] .partnerTick{visibility:visible}
+.partnerOptions p{margin:3px 2px 0;color:#c1dcd4;font-size:12px;line-height:1.45}
+@media(max-width:375px),(max-height:685px){
+ .partnerOptions{gap:6px}
+ .partnerOptions button.partnerChoice,button.partnerStrip{padding:8px;min-height:54px;gap:7px}
+ :is(.partnerOptions,.partnerStrip) svg.partnerMark{width:30px;height:30px}
+ .partnerCopy b{font-size:14px}
+ .partnerBonus,.partnerTotal{font-size:12px}
+}

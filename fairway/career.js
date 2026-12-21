@@ -3,7 +3,7 @@
 // hole cannot advance the schedule twice or remove the preceding events.
 import {tourFor,route,leaderboard,standings,courseAt} from './tour.js?v=11.2'
 const keyFor=id=>'links.career.v1.p'+id
-const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.2';return u}
+const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.3';return u}
 export function tourURL(id){
  const u=prefix();u.searchParams.set('tour',id);return u.href
 }
@@ -35,7 +35,7 @@ function tee(run=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
  return {run,scores,x:0,z:0,shots:0,complete:false}
 }
 export function careerBook(id,storage){
- if(!validPlayer(id))throw Error('Choose one of the four golfers.')
+ if(!validPlayer(id))throw Error('Open your golfer from Career Mode.')
  const key=keyFor(id)
  let raw,value
  try{storage??=localStorage;raw=storage.getItem(key)}

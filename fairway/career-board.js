@@ -1,6 +1,7 @@
 import {catalog} from './courses.js?v=11.1'
 import {tourFor,leaderboard,standings,courseAt} from './tour.js?v=11.2'
-import {tourURL,me,placeLabel,total} from './career.js?v=11.2'
+import {deals} from './sponsors.js?v=11.3'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.3'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
 import {trophy} from './trophies.js?v=11.0'
 
@@ -59,7 +60,10 @@ export function tourResult(c,holes,scores,player,holeResult,award){
  $('card').innerHTML=(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
   '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)+
   '<details class="tourField"><summary>My scorecard · '+total(scores)+' strokes</summary>'+scorecard(board)+'</details>'
- $('earned').textContent=points?'+'+points+' Clubhouse pts · '+player.points+' available':''
+ const paid=player.receipt?.[c.key+'.'+c.index]
+ const sponsor=paid?.bonus&&paid.run===c.receipt&&paid.hole===c.step&&deals.find(d=>d.id===paid.sponsor)
+ const detail=sponsor?' (incl. +'+paid.bonus+' from '+sponsor.name+')':''
+ $('earned').textContent=points?'+'+points+' Clubhouse pts'+detail+' · '+player.points+' available':''
  const nextVenue=!done&&courseAt(c.event,c.step+1)
  const nextLabel=nextVenue&&nextVenue!==c.venue?catalog.find(c=>c.id===nextVenue).name:'Next'
  $('again').textContent=done?(last?'Season results':'Next tournament'):nextLabel+' · Hole '+holes[c.step+1].tourHole

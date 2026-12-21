@@ -1,11 +1,12 @@
-import {careerHome} from './career-home.js?v=11.2'
+import {longHoles} from './long-holes.js?v=11.3'
+import {careerHome} from './career-home.js?v=11.3'
 import {confirmNewRound} from './round-menu.js?v=11.1'
-import {clubhouse} from './clubhouse.js?v=11.1'
-import {welcomeDaily} from './daily.js?v=11.2'
+import {clubhouse} from './clubhouse.js?v=11.3'
+import {welcomeDaily} from './daily.js?v=11.3'
 import {catalog} from './courses.js?v=11.1'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.2').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.3').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -25,7 +26,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.2')
+  dest.searchParams.set('v','11.3')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -44,6 +45,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   el.textContent=text;el.className=className;parent.append(el)
   return el
  }
+ longHoles(by('longHoles'),open)
  const homeWorld=by('homeWorld'),homeLocal=by('homeLocal')
  const initialRegion=resumable&&!resumable.world?homeLocal:homeWorld
  initialRegion.checked=true
@@ -100,7 +102,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   if(!choosing){by(previous==='practice'?'choosePractice':'chooseCourse').focus();return}
   by('homeHeading').textContent=entry?'Choose a hole':mode==='practice'?'Practice':'Choose a course'
   by('homeRegions').hidden=by('homeChoices').hidden=Boolean(entry)
-  by('puttDrills').hidden=mode!=='practice'||!!entry
+  by('longHoles').hidden=by('puttDrills').hidden=mode!=='practice'||!!entry
   by('lieDemo').hidden=mode!=='practice'||Boolean(entry&&entry.id!=='augusta')
   by('homeCourse').hidden=by('homeHoles').hidden=!entry
   if(entry){
@@ -116,7 +118,10 @@ if(document.documentElement.hasAttribute('data-playing')){
   by('continueRound').onclick=()=>open(resumable)
   by('chooseCourse').classList.remove('primary')
  }
- by('chooseCourse').onclick=()=>show('play')
+ by('chooseCourse').onclick=()=>{
+  if(club.player.created||resumable)return show('play')
+  club.edit({done:()=>{career.refresh();show('play')}})
+ }
  by('choosePractice').onclick=()=>show('practice')
  for(const [button,id,n] of [['pondPutt','triggs',6],['islandPutt','sawgrass',17],['azaleaPutt','augusta',9]]){
   by(button).onclick=()=>open(catalog.find(c=>c.id===id),n,true,null,true)
@@ -126,7 +131,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  by('openWelcomeClub').onclick=()=>club.open({
   slug:preferred.id,onCareer:career,
-  isPractice:false,atWelcome:true,start:id=>open(catalog.find(c=>c.id===id)),changed:()=>{},
+  isPractice:false,atWelcome:true,start:id=>open(catalog.find(c=>c.id===id)),changed:career.refresh,
   progress:(key,id)=>{
    const s=saved(key),course=catalog.find(c=>c.id===id)
    return progressed(s)?'Hole '+holeFor(s,course):''

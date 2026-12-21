@@ -1,8 +1,8 @@
 import {breakFlow} from './break-flow.js?v=11.2'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.2'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.2'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.3'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.3'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
@@ -10,7 +10,7 @@ import {cupCamera} from './broadcast.js?v=10.1'
 import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
 import {createGolfer} from './golfer.js?v=10.6.1'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.1'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.3'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -37,7 +37,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.2'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.3'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -248,7 +248,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.2')
+ u.searchParams.set('v','11.3')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -323,6 +323,8 @@ function frameGallery(){
 function finishHole(moment,u,v){
  if(!isPractice)storeRound({complete:true})
  if(moment)return celebrate(moment,u,v,showResult)
+ // A completed save opens straight to the scorecard on reload.
+ if(u!=null)return landingPause('In the cup','In for '+shots,1100,showResult)
  showResult()
 }
 function showResult(){
@@ -2850,19 +2852,54 @@ function recordStroke(b){
  handoff=localPair&&next>=0&&next!==active
  storeRound()
 }
-function finishTurn(X,Z,holed,penalty,moment){
- priorSwings[active]=lastSwing
- const b=holed?{x:0,z:pin,shots,done:true}:penalty?{x,z,shots:shots+1,done:false}:{x:X,z:Z,shots,done:false}
- recordStroke(b)
- if(moment)return celebrate(moment,X,Z,startTurn)
- $('phase').textContent=golfer.name+' · '+(holed?'In the cup':penalty||surface(X,Z))
- $('travel').textContent=holed?'In for '+shots:penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
- // Leave the landing in view long enough to read it before moving to
- // the other ball. Keep input locked through this short pause.
- animate(holed||penalty?1550:1150,()=>{},()=>{
+// Hold the actual landing camera until the next view is ready. Use the
+// shot clock so switching apps can't skip the readout or pass the phone.
+const nextLie=document.createElement('button')
+nextLie.id='nextLie'
+nextLie.textContent='Next'
+nextLie.hidden=true
+$('flightReadout').append(nextLie)
+function fadeAtCut(msLeft){
+ if(!reducedMotion&&msLeft<220)document.body.classList.add('changingView')
+}
+function landingPause(title,detail,ms,next){
+ $('phase').textContent=title
+ $('travel').textContent=detail
+ nextLie.hidden=false
+ nextLie.onclick=advance
+ document.body.classList.add('settled')
+ function advance(){
+  if(nextLie.onclick!==advance)return
+  nextLie.onclick=null
+  nextLie.hidden=true
+  cancelAnimationFrame(frame)
   busy=false
-  document.body.classList.remove('busy','striking')
-  startTurn()
+  document.body.classList.remove('busy','striking','settled','changingView')
+  next()
+ }
+ animate(ms,t=>fadeAtCut((1-t)*ms),advance)
+}
+function finishTurn(X,Z,holed,penalty,moment){
+ if(!paired&&holed)return finishHole(moment,X,Z)
+ const b=holed?{x:0,z:pin,shots,done:true}:penalty?{x,z,shots:shots+1,done:false}:{x:X,z:Z,shots,done:false}
+ // Commit before the pause. Keep x and z at the shot origin while
+ // drawing the last frame so the camera and replay still agree.
+ if(paired){
+  priorSwings[active]=lastSwing
+  recordStroke(b)
+  if(moment)return celebrate(moment,X,Z,startTurn)
+ }else storeRound({x:b.x,z:b.z,shots:b.shots})
+ const landed=holed?'In the cup':penalty==='Out'?'Out of bounds':penalty||surface(X,Z)
+ const label=landed==='Green'&&!putt&&shots<=par-2?'Green in regulation':landed
+ const title=paired?golfer.name+' · '+landed:holed||penalty?landed:
+  (putt&&landed==='Green'?'Putt':label)+' · '+distanceLabel(hypot(X-x,Z-z))
+ const detail=holed?'In for '+shots:penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
+ landingPause(title,detail,penalty?1750:paired?1550:putt?1150:1550,()=>{
+  if(paired)return startTurn()
+  ;({x,z,shots}=b)
+  ball.visible=shadow.visible=true
+  setup()
+  if(penalty)$('guide').textContent=landed+' · +1 stroke · Hit again'
  })
 }
 // Keep both players on the same contact clock. The forecast owns the wind,
@@ -3070,6 +3107,7 @@ function watchRival(){
    sound=true
   }
   if(finished){
+   fadeAtCut((1-t)*duration)
    if(signature&&(action.holed||action.penalty==='Water'))finishEffect(stopX,stopZ,!action.holed,elapsed-impact-ms)
    return
   }
@@ -3113,7 +3151,7 @@ function endRival(moment){
  const [u,v]=action.penalty?[action.x,action.z]:action.end
  recordStroke({x:u,z:v,shots:action.stroke+(action.penalty?1:0),done:action===rival.shots.at(-1)})
  rivalTurn=busy=false
- document.body.classList.remove('busy','rivalTurn')
+ document.body.classList.remove('busy','rivalTurn','changingView')
  $('view').textContent='Flyover'
  if(moment){
   const [a,b]=action.path.at(action.t)
@@ -3237,25 +3275,8 @@ function hit(){
    daily?.record(shot,shots,stop,holed,putt)
    keepClip(active,{x,z,path:shot,spin,power,putt,stroke:shots,holed,water:penalty==='Water',stop,color:ballFor(golfer)})
    if(!holed&&!penalty)reaction({stroke:shots,putt,yards:len,remaining:hypot(X,Z-pin),landing:surface(X,Z)})
-   if(paired){
-    if(penalty==='Water'&&!splashed)audio.water()
-    finishTurn(X,Z,holed,penalty,moment)
-    return
-   }
-   busy=false;document.body.classList.remove('busy','striking')
-   if(holed){finishHole(moment,X,Z);return}
-   const played=measure(len)
-   if(penalty){
-    if(penalty==='Water'&&!splashed)audio.water()
-    shots++;ball.visible=shadow.visible=true;setup()
-    $('guide').textContent=(penalty==='Out'?'Out of bounds':'Water')+' · +1 stroke · Hit again'
-   }else{
-    x=X;z=Z;setup()
-    const label=putt?(shots<=par-2?'Green in regulation':'On the green'):lie
-    if(!swingData.putt)feedback(label,played+' · '+measure(d)+' to pin')
-    else if(d>1/3)feedback('Putt · '+played,measure(d)+' remaining',1050)
-   }
-   storeRound()
+   if(penalty==='Water'&&!splashed)audio.water()
+   finishTurn(X,Z,holed,penalty,moment)
   })
  })
 }
@@ -3885,7 +3906,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.2')
+ home.searchParams.set('v','11.3')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

@@ -1,0 +1,119 @@
+/* The name, style and sponsor screens share a fixed heading and actions. */
+#myGolfer{
+ --pad:clamp(13px,4vw,20px);--mint:#8bf1d5;--gold:#ffe09c;
+ padding:0;width:min(448px,94vw);max-width:calc(100vw - 16px);
+ max-height:94vh;max-height:calc(100dvh - 2 * max(12px,var(--safe-top),var(--safe-bottom)));
+ overflow:hidden;color:#fffbee;color-scheme:dark;text-align:left;
+ border:1px solid #a6e5cd55;border-radius:24px;
+ background:radial-gradient(ellipse 115% 58% at 0 0,#22594e,#0c3438 62%,transparent),linear-gradient(#0e333a,#061f29);
+ box-shadow:0 24px 72px #00181ec2
+}
+#myGolfer[open]{display:flex;flex-direction:column}
+#myGolfer::backdrop{background:#001921b8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#myGolfer button{backdrop-filter:none;-webkit-backdrop-filter:none}
+#myGolfer :is(button,input):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#myGolfer .mg-header{display:grid;grid-template-columns:1fr auto;align-items:center;padding:var(--pad);gap:13px 5px;flex:none}
+#myGolfer .mg-kicker{display:block;font-size:10px;line-height:1.4;letter-spacing:1.7px;text-transform:uppercase;font-weight:750;color:var(--gold)}
+#myGolfer h2{font:italic bold clamp(22px,6.65vw,30px)/1.14 Georgia,serif;margin:4px 0 0;letter-spacing:-.6px;outline:none}
+#myGolfer .mg-close{height:42px;width:42px;padding:0;background:#06232e80;border-color:#a8daca66}
+#myGolfer .mg-progress{display:flex;gap:5px;grid-column:1/-1}
+#myGolfer .mg-progress i{height:3px;flex:1;border-radius:4px;background:#ffffff24}
+#myGolfer .mg-progress .active{background:var(--gold)}
+#myGolfer .mg-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--pad) 14px;scroll-padding-block:12px;scrollbar-width:thin}
+#myGolfer canvas{display:block;position:relative;inset:auto;pointer-events:none;aspect-ratio:1;width:auto;height:100%;filter:drop-shadow(2px 2px 5px #041d2240)}
+#myGolfer canvas.mg-left{transform:scaleX(-1)}
+
+/* The two portraits share a coastal horizon. */
+#myGolfer .mg-portraits{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+#myGolfer .mg-portraits button,#myGolfer .mg-card{
+ position:relative;overflow:hidden;isolation:isolate;background:#436d69;border:1px solid #d7eee959;border-radius:16px
+}
+#myGolfer .mg-portraits button:before,#myGolfer .mg-card:before{
+ content:'';position:absolute;inset:-6px;z-index:-1;
+ background:linear-gradient(#fcf1be22,#19373042),url('./art/beacon-coast.webp') 13% center/cover;
+ filter:blur(3px)
+}
+#myGolfer .mg-portraits button:nth-child(2):before{background-position:87% center}
+#myGolfer .mg-portraits button{
+ height:auto;aspect-ratio:1/1.16;width:100%;padding:0;min-width:0;justify-content:center;align-items:flex-end
+}
+#myGolfer .mg-portraits canvas{width:100%;height:auto;position:absolute;bottom:12%;left:0}
+#myGolfer .mg-portraits span{
+ position:relative;width:100%;padding:34px 0 12px;background:linear-gradient(transparent,#06252bee 64%,#06252b);
+ font-size:15px;font-weight:740
+}
+#myGolfer .mg-portraits i{
+ position:absolute;top:9px;left:9px;display:grid;place-items:center;border-radius:50%;width:24px;height:24px;
+ color:#092929;background:#05282966;border:1.5px solid #fff9
+}
+#myGolfer .mg-portraits svg{stroke-width:2.8;visibility:hidden}
+#myGolfer .mg-portraits button[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:-2px;border-color:var(--mint);color:var(--mint)}
+#myGolfer .mg-portraits [aria-pressed=true] i{background:var(--mint);border-color:#073b39}
+#myGolfer .mg-portraits [aria-pressed=true] svg{visibility:visible}
+#myGolfer .mg-group{display:grid;gap:5px}
+#myGolfer .mg-portraits~.mg-group{margin-top:18px;gap:8px}
+#myGolfer .mg-label{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#edf8ee;font-weight:700}
+#myGolfer .mg-label span{font-size:11px;color:#c1d7d0;font-weight:500}
+#myGolfer #golferName{
+ appearance:none;user-select:text;-webkit-user-select:text;width:100%;min-width:0;
+ font:600 16px/1.25 system-ui;color:#fff;padding:13px;border-radius:12px;
+ border:1px solid #b1d8ca80;background:#031f29c4;caret-color:var(--mint)
+}
+#myGolfer #golferName::placeholder{font-weight:450;color:#aac3be}
+#myGolfer #golferName[aria-invalid=true]{border-color:#ffb8a2}
+#myGolfer .mg-card{display:flex;align-items:center;gap:12px;height:clamp(92px,15vh,136px);flex:none;margin:0 var(--pad) 10px}
+#myGolfer .mg-card:before{background:linear-gradient(90deg,#0a353525,#0a353536 18%,#0a3535ed 43%,#092932fa),url('./art/beacon-coast.webp') center 46%/cover;filter:blur(1px)}
+#myGolfer .mg-card canvas{align-self:flex-end;flex:none;height:auto;width:min(40%,clamp(92px,15vh,136px))}
+#myGolfer .mg-card>div{min-width:0}
+#myGolfer .mg-card strong{font-size:clamp(20px,5.8vw,26px);line-height:1.06;margin:4px 7px 6px 0;overflow-wrap:anywhere}
+#myGolfer .mg-card .mg-long{font-size:18px;margin-block:2px}
+#myGolfer .mg-outfit{font-size:13px;color:#c1eadf}
+#myGolfer .mg-scroll .mg-card{height:85px;margin:0 0 12px}
+#myGolfer .mg-scroll .mg-card canvas{width:85px}
+#myGolfer div.mg-group+div.mg-group{margin-top:9px}
+#myGolfer .mg-row{display:flex;gap:5px;align-items:center}
+#myGolfer .mg-row button{
+ min-width:0;flex:1;padding:0 2px;font-size:clamp(11px,3.2vw,14px);height:40px;line-height:1.1;
+ background:#072830;border-color:#c2f6e844;color:#effcf5;border-radius:11px
+}
+#myGolfer .mg-portraits~.mg-group button{height:46px;font-size:14px}
+#myGolfer .mg-row:not(.mg-palette) button[aria-pressed=true]{background:#20584f;border-color:var(--mint);color:var(--mint);font-weight:750}
+#myGolfer .mg-palette{display:grid;grid-template-columns:repeat(6,1fr);gap:1px}
+#myGolfer .mg-outfits{grid-template-columns:repeat(8,1fr)}
+#myGolfer .mg-palette button{border:none;padding:0;height:40px;background:none}
+#myGolfer .mg-palette i{
+ display:grid;place-items:center;width:min(calc(100% - 6px),31px);aspect-ratio:1;
+ border:1px solid #ffffff56;border-radius:50%;color:#102e30;font:700 17px/1 system-ui;box-shadow:0 2px 3px #03141755
+}
+#myGolfer .mg-palette [aria-pressed=true] i{outline:2px solid var(--mint);outline-offset:2px}
+#myGolfer .mg-tip{font-size:12px;color:#c1dcd4;margin:10px 0 0;text-align:center}
+#myGolfer .mg-footer{
+ flex:none;display:flex;flex-wrap:wrap;gap:10px;padding:13px var(--pad) var(--pad);
+ border-top:1px solid #c6ecda26;background:#061e28b3
+}
+#myGolfer #mgError{width:100%;color:#ffc4b0;font-size:13px}
+#myGolfer #mgError:empty{display:none}
+#myGolfer .mg-footer button{height:48px;font-size:15px;font-weight:720;border-radius:14px}
+#myGolfer .mg-back{min-width:24%;color:#d4ebe2;border-color:#c2f6e85c}
+#myGolfer .mg-next{flex:1;background:linear-gradient(115deg,#ffe8af,#ffd480);border-color:#fff0c8;color:#092e32}
+#myGolfer .mg-next svg{stroke-width:2.8}
+#myGolfer button:active{filter:brightness(.89)}
+@media(max-width:355px),(max-height:710px){
+ #myGolfer{--pad:12px}
+ #myGolfer .mg-header{gap:9px 3px}
+ #myGolfer .mg-footer{padding-top:9px}
+ #myGolfer div.mg-group+div.mg-group{margin-top:6px}
+ #myGolfer .mg-row{gap:3px}
+ #myGolfer .mg-portraits~.mg-group button{font-size:13px}
+ #myGolfer .mg-footer button{font-size:14px;height:45px}
+}
+@media(max-height:515px){
+ #myGolfer .mg-header{padding-block:7px;gap:5px}
+ #myGolfer .mg-header h2{font-size:20px;margin-top:0}
+ #myGolfer .mg-card{height:80px;margin-bottom:5px}
+ #myGolfer .mg-card canvas{width:72px}
+ #myGolfer .mg-portraits button{aspect-ratio:auto;height:119px}
+ #myGolfer .mg-portraits canvas{height:90%;bottom:10%;left:auto;width:auto}
+ #myGolfer .mg-portraits span{padding:16px 0 6px}
+ #myGolfer .mg-footer{padding-block:6px}
+}

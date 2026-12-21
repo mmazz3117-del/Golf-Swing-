@@ -1,7 +1,9 @@
+import {previewLook} from './looks.js?v=10.6.1'
+import {sponsorStrip} from './sponsors.js?v=11.3'
 import {catalog} from './courses.js?v=11.1'
 import {tour,tourFor,route,courseAt,purse,standings} from './tour.js?v=11.2'
-import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.2'
-import {esc,table,prizeKind} from './career-board.js?v=11.2'
+import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.3'
+import {esc,table,prizeKind} from './career-board.js?v=11.3'
 import {relative} from './scoreboard.js?v=11.0'
 import {venueArt} from './catalog-art.js?v=10.6'
 import {trophy} from './trophies.js?v=11.0'
@@ -83,7 +85,7 @@ function schedule(s,p,archived=false){
  }
  const prev=readEvent(s,current-1,p.name)
  if(prev&&!archived)content+=`<button class="lastStop" data-event="${current-1}">Last · ${esc(events[current-1].name)}<b>${placeLabel(prev.you)} · +${prev.you.points} pts ›</b></button>`
- if(!archived)content+=rules(s,p)
+ if(!archived)content+=sponsorStrip(p)+rules(s,p)
  content+=`<div class="tourHeading"><b>Tournaments</b><span>${current} of ${events.length} complete</span></div><div class="tourProgress"><i style="width:${100*current/events.length}%"></i></div>`
  content+='<ol class="tourSchedule">'+events.map((e,i)=>{
   const r=readEvent(s,i,p.name),on=current===i,medal=r?.you.rank===1,numbers=route(i,s)
@@ -145,26 +147,32 @@ export function careerHome(club){
  const modal=$('careerHub'),panel=$('seasonContent'),player=$('seasonPlayer')
  const query=new URLSearchParams(location.search)
  const linked=query.has('tour')?Number(query.get('tour')):-1
- let id=validPlayer(linked)?linked:club.config.first
- if(!validPlayer(linked))try{
-  const raw=localStorage.getItem('links.career.last')
-  if(raw!==null&&validPlayer(+raw))id=+raw
- }catch{}
- const players=club.players
+ const p=club.player,id=p.id
+ const profile=$('myProfile')
+ function portrait(el){
+  const canvas=el.querySelector('canvas')
+  canvas.classList.toggle('mirrored',p.left)
+  previewLook(canvas,p,'head')
+ }
  let book,view=0,detail=null,archive=null,next=false,returnTop=0,archiveTop=null
  function remember(){try{localStorage.setItem('links.career.last',id)}catch{}}
  function refreshButton(){
   let s
   try{s=careerBook(id).season}catch{}
   const i=s?.results.length||0
-  $('careerDetail').textContent=!s?tour.length+' tournaments':i===tourFor(s).length?'Season '+s.number+' · Final':
+  profile.querySelector('b').textContent=p.created?p.name:'Create my golfer'
+  profile.querySelector('span').textContent=p.created?'My golfer':'Get started'
+  profile.classList.toggle('newGolfer',!p.created)
+  portrait(profile)
+  $('careerDetail').textContent=!p.created&&!s?'Set up golfer':!s?tour.length+' tournaments':i===tourFor(s).length?'Season '+s.number+' · Final':
    (s.active?'Resume':'Season '+s.number)+' · Event '+(i+1)
  }
  $('homeCup').innerHTML=trophy('champion')
  refreshButton()
  function update(scroll=0){
   const s=next?preview(book.season.number+1):archive||book.season||preview(1)
-  const p=players[id]
+  player.querySelector('span').textContent=p.created?p.name:'Edit'
+  portrait(player)
   $('seasonLabel').textContent='Season '+s.number+' · '+(archive?'Results':s.results.length===tourFor(s).length?'Final':'18-hole tour')
   modal.querySelectorAll('[data-channel]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===view)))
   if(next)panel.innerHTML=newSeason(s,p)
@@ -178,21 +186,32 @@ export function careerHome(club){
  function reset(channel=0){view=channel;detail=archive=archiveTop=null;next=false}
  function load(){
   reset();book=null
-  player.innerHTML=players.map(p=>`<option value="${p.id}" ${p.id===id?'selected':''}>${esc(p.name)}</option>`).join('')
   try{book=careerBook(id);update()}catch(e){panel.replaceChildren();error(e)}
   refreshButton()
  }
- function open(profile=id){
-  id=profile;remember();load()
+ function open(){
+  if(!p.created&&!careersInPlay())return club.edit({done:open})
+  remember();load()
   if(!modal.open)modal.showModal()
  }
  $('seasonNav').innerHTML=channels.map((c,i)=>`<button data-channel="${i}">${c}</button>`).join('')
- player.onchange=()=>open(Number(player.value))
+ function careersInPlay(){
+  try{return !!careerBook(id).season?.active}catch{return false}
+ }
+ function change(step){
+  club.edit({step,done:()=>{
+   refreshButton()
+   if(modal.open&&book)update(panel.scrollTop)
+  }})
+ }
+ player.onclick=()=>change(1)
+ profile.onclick=()=>change(1)
  modal.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||!book)return
   const data=b.dataset
   try{
+   if('sponsor'in data)return change(3)
    if('start'in data){
     const active=book.season?.active?book.resume():book.start()
     remember();location.assign(eventURL(id,active));return
@@ -218,7 +237,8 @@ export function careerHome(club){
  $('chooseCareer').onclick=()=>open()
  if(validPlayer(linked)){
   const u=new URL(location.href);u.searchParams.delete('tour');history.replaceState(null,'',u.href)
-  open(linked)
+  open()
  }
+ open.refresh=refreshButton
  return open
 }

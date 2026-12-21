@@ -115,3 +115,19 @@
 }
 @media(max-height:530px){#careerHub form{padding-block:6px}#seasonNav button{height:34px}#careerHub h2{font-size:20px}}
 
+
+/* The same golfer appears in the clubhouse, on the schedule and on the tee. */
+#welcomeActions #myProfile{grid-column:1/-1;display:flex;justify-self:center;max-width:100%;gap:10px;min-height:44px;padding:5px 15px 5px 6px;border-radius:30px;background:#05282ce8;border:1px solid #ffe0a480;box-shadow:0 4px 18px #061b2433}
+#myProfile b,#seasonPlayer span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#myProfile span{font-size:12px;font-weight:600;color:#a9eddc;border-left:1px solid #c2ead545;padding-left:10px}
+#myProfile.newGolfer span{color:#ffe1a2}
+#myProfile svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+#myProfile canvas,#careerHub #seasonPlayer canvas{position:static;flex:none;display:block;width:34px;height:34px;border-radius:50%;background:linear-gradient(165deg,#72967e,#2b5145);box-shadow:inset 0 0 0 1px #b5ddcd61}
+#careerHub form #seasonPlayer{width:auto;display:flex;gap:6px;min-width:0;max-width:33%;padding:3px 10px 3px 3px}
+#careerHub #seasonPlayer canvas{width:30px;height:30px}
+@media(max-width:365px){
+ #careerHub form{gap:5px;padding:12px 9px}
+ #careerHub form #seasonPlayer{max-width:28%}
+ #myProfile.newGolfer span{display:none}
+}
+@media(max-height:740px){#welcomeActions{gap:7px}.welcome-inner{gap:10px}.welcome-brand{padding-top:0}}

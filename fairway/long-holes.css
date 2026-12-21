@@ -1,0 +1,27 @@
+#longHoles details{
+ border:1px solid #a1e7bf67;border-radius:15px;overflow:hidden;
+ background:linear-gradient(114deg,#175448,#0e3c3d)
+}
+#longHoles summary,#longHoles button{
+ display:flex;align-items:center;justify-content:flex-start;gap:10px;
+ padding:8px 12px;width:100%;text-align:left;cursor:pointer
+}
+#longHoles summary{min-height:56px;list-style:none}
+#longHoles summary::-webkit-details-marker{display:none}
+#longHoles svg{color:#b7ffdf;flex:none;width:18px;height:18px;stroke-width:2}
+#longHoles summary svg:first-child{color:#ffde99;width:30px;height:30px;stroke-width:1.55}
+#longHoles details[open] summary svg:last-child{transform:rotate(180deg)}
+#longHoles span{flex:1;color:#c9e7df;font:500 12px/1.25 system-ui}
+#longHoles b{display:block;color:#fff7dc;font-size:14px;font-weight:700;margin-bottom:2px}
+#longHoles button{
+ background:#04262ecc;border:none;border-top:1px solid #b9efda30;
+ min-height:51px;border-radius:0;box-shadow:none;gap:5px
+}
+#longHoles button em{white-space:nowrap;font:700 13px system-ui;color:#ffdf99}
+#longHoles :is(summary,button):focus-visible{outline:2px solid #ffe5b0;outline-offset:-3px}
+#longHoles :is(summary,button):active{background:#205b50}
+@media(max-width:370px){
+ #longHoles button{padding-inline:9px;gap:3px}
+ #longHoles button b,#longHoles button em{font-size:12px}
+ #longHoles button span{font-size:11px}
+}

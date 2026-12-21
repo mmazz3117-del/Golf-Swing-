@@ -1,5 +1,7 @@
-// One device can host four independent golfers. Keep the first solo save on
-// its original key so installing this version never restarts an existing round.
+// One main golfer. Keep the original save keys for returning players and pass & play.
+import {careerBook,validPlayer} from './career.js?v=11.3'
+import {editGolfer} from './my-golfer.js?v=11.3'
+import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.3'
 import {outfits, previewLook} from './looks.js?v=10.6.1'
 import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=10.6.1'
 import {venueArt} from './catalog-art.js?v=10.6'
@@ -56,15 +58,35 @@ export const isFitted=(p,key)=>p.owned.includes(key)&&!p.removed?.includes(key)
 export const keyFor=(slug,c)=>'fairway.v5.'+slug+(c.first?'.p'+c.first:'')+
  (c.mode==='cpu'?'.cpu'+c.skill:c.mode==='local'?'.duo'+c.second:'')
 export function clubhouse(){
- let data={}
- try{data=JSON.parse(localStorage.getItem(SAVE))||{}}catch{}
- const first=index(data.first)
+ let data={},raw,readable=false
+ try{
+  raw=localStorage.getItem(SAVE)
+  data=raw===null?{}:JSON.parse(raw)
+  readable=!!data&&typeof data==='object'&&!Array.isArray(data)
+ }catch{}
+ if(!readable)data={}
+ const original=index(data.first)
+ const careers=Array.from({length:4},(_,id)=>{
+  try{return careerBook(id).season}catch{return null}
+ })
+ // A player selected in the old menu might have no scores. Prefer a live
+ // round, then posted results, and only use the old selection to break ties.
+ let last
+ try{last=localStorage.getItem('links.career.last')}catch{}
+ function priority(id){
+  const s=careers[id],a=s?.active
+  const score=a&&(a.scores.length||a.shots||a.complete)?3:s?.results.length||s?.history.length?2:a?1:0
+  return score*4+(score&&String(id)===last?2:0)+(id===original?1:0)
+ }
+ const first=validPlayer(data.main)?data.main:[0,1,2,3].sort((a,b)=>priority(b)-priority(a))[0]
  const second=index(data.second)===first?(first+1)%4:index(data.second)
  const config={first,second,mode:modes.includes(data.mode)?data.mode:'solo',skill:index(data.skill,3)}
  const players=Array.from({length:4},(_,id)=>{
   const old=data.players?.[id]||{}
   const owned=Array.isArray(old.owned)?old.owned:[]
-  return {id,name:clean(old.name,id),points:Number.isSafeInteger(old.points)?old.points:100,
+  const name=clean(old.name,id)
+  return {id,name,created:old.created===true||!/^player\s*\d+$/i.test(name),
+   sponsor:restoreSponsor(old.sponsor),points:Number.isSafeInteger(old.points)?old.points:100,
    owned,removed:gear.map(([key])=>key).filter(key=>owned.includes(key)&&Array.isArray(old.removed)&&old.removed.includes(key)),
    ...restoreKit(old,owned),holes:Number(old.holes)||0,left:old.left===true,
    look:ownsLook(old.look,owned)?old.look:outfits[id].id,
@@ -73,17 +95,49 @@ export function clubhouse(){
  })
  const opponent=c=>c.mode==='cpu'?rivals[c.skill]:c.mode==='local'?players[c.second]:null
  const other=opponent(config)
- function save(c=config){
-  try{localStorage.setItem(SAVE,JSON.stringify({...c,players}));return true}catch{return false}
+ const player=players[first]
+ function save(c=config,main=first){
+  try{
+   if(!readable||localStorage.getItem(SAVE)!==raw)return false
+   const json=JSON.stringify({...c,main,players})
+   localStorage.setItem(SAVE,json)
+   raw=json
+   return true
+  }catch{return false}
+ }
+ function saveGolfer(draft){
+  const name=String(draft.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,12)
+  if(!name||/^player\s*\d+$/i.test(name))return false
+  const before={...player}
+  const {driver,ballType,...appearance}=restoreKit(draft,player.owned)
+  if(!signSponsor(player,draft.sponsor?.id??player.sponsor.id))return false
+  Object.assign(player,appearance,{name,created:true,left:!!draft.left})
+  if(ownsLook(draft.look,player.owned))player.look=draft.look
+  if(save())return true
+  Object.assign(player,before)
+  return false
+ }
+ function editProfile({step=1,done=()=>{}}={}){
+  editGolfer(player,{step,first:!player.created,onSave:draft=>{
+   if(!saveGolfer(draft))return false
+   queueMicrotask(done)
+   return true
+  }})
  }
  function award(p,slot,run,hole,score,par){
   // The receipt also covers refreshes on the result screen and hole retries.
   const old=p.receipt[slot]
   if(old?.run===run&&old.hole>=hole)return old.hole===hole?old.points:0
-  const points=25+(score<=par?10:0)+(score<par?10:0)
-  p.receipt[slot]={run,hole,points}
+  const before=p.sponsor
+  const bonus=slot.startsWith('links.career.v1.p'+p.id+'.')?rewardSponsor(p,score,par):0
+  const points=25+(score<=par?10:0)+(score<par?10:0)+bonus
+  p.receipt[slot]={run,hole,points,...(bonus?{bonus,sponsor:p.sponsor.id}:{})}
   p.points+=points;p.holes++
-  return save()?points:0
+  if(save())return points
+  p.points-=points;p.holes--;p.sponsor=before
+  if(old)p.receipt[slot]=old
+  else delete p.receipt[slot]
+  return 0
  }
  function modeName(c=config){
   return c.mode==='solo'?'Solo':c.mode==='local'?'Pass & play':'CPU · '+rivals[c.skill].label
@@ -102,7 +156,7 @@ export function clubhouse(){
   if(inCareer){id=profile;choose()}
   let collection='Coast',section='body',view='',showSaved=false
   const title=modal.querySelector('form strong')
-  if(!title.querySelector('svg')){
+  if(!title.querySelector('img')){
    const crest=$('crest').cloneNode(true)
    crest.removeAttribute('id');crest.setAttribute('aria-hidden','true')
    title.prepend(crest)
@@ -141,12 +195,20 @@ export function clubhouse(){
     options='<div class="tierTitle">Second player</div><div class="switches partners">'+players.filter(q=>q!==p).map(q=>choice('partner',q.id,esc(q.name),q.id===draft.second)).join('')+'</div>'+
      tip('Pass the phone after each shot. The player farther away goes next.')
    }
-   return '<div class="identity"><div><b>'+esc(p.name)+'</b><span>'+(p.left?'Left':'Right')+'-handed · '+p.holes+(p.holes===1?' hole':' holes')+' played</span></div>'+
-    '<button id="rename">'+edit+'Edit player</button></div>'+
+   return '<div class="identity"><canvas aria-hidden="true" data-player="'+p.id+'"></canvas><div><b>'+(p===player&&!p.created?'My golfer':esc(p.name))+'</b><span>'+(p.left?'Left':'Right')+'-handed · '+p.holes+(p.holes===1?' hole':' holes')+' played</span></div>'+
+    '<button id="rename">'+edit+(p.created?'Edit golfer':'Set up golfer')+'</button></div>'+
     '<div class="tierTitle">Game mode</div><div class="switches playModes">'+['Solo','vs CPU','2 players'].map((m,i)=>choice('mode',modes[i],icon(modes[i])+m,modes[i]===draft.mode)).join('')+'</div>'+
     options+'<div class="tierTitle lockerTitle">Course<button data-shuffle>'+icon('shuffle')+'Surprise me</button></div>'+
     '<div class="ticket">'+coursePicker()+'</div>'+
     '<button id="playNow" class="gold">'+icon('play')+action+(progressText?' · '+esc(progressText):'')+'</button>'
+  }
+  function earlierSaves(){
+   if(!atWelcome)return ''
+   const previous=players.filter(q=>q!==player&&(careers[q.id]||q.created||q.holes||
+    catalog.some(c=>progress(keyFor(c.id,{first:q.id,mode:'solo'}),c.id))))
+   if(!previous.length)return ''
+   return '<details class="priorGolfers"><summary>Earlier saves</summary><p>Choose a saved golfer to make them your main golfer. Your current progress stays on this device.</p>'+
+    previous.map(q=>'<button data-restore="'+q.id+'">'+esc(q.name)+' · '+(careers[q.id]?'Season '+careers[q.id].number+' · '+careers[q.id].results.length+' events':q.holes+' holes played')+' ›</button>').join('')+'</details>'
   }
   function extras(p){
    if(bag==='balls')return '<div class="swatches">'+balls.map(([key,name,color,cost])=>
@@ -165,18 +227,19 @@ export function clubhouse(){
    const p=current(),slot=keyFor(course,draft),currentGame=slot===keyFor(slug,config)
    $('balance').innerHTML=dot+p.points+' pts'
    for(const t of tabs)$(t+'Tab').setAttribute('aria-pressed',String(tab===t))
-   let markup='<div class="lineup" role="group" aria-label="Choose player">'+players.map(q=>choice('pick',q.id,'<canvas aria-hidden="true" data-player="'+q.id+'"></canvas>'+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
+   let markup=''
+   if(tab!=='play'&&draft.mode==='local'&&!inCareer)markup='<div class="lineup" role="group" aria-label="Choose player">'+[player,players[draft.second]].map(q=>choice('pick',q.id,'<canvas aria-hidden="true" data-player="'+q.id+'"></canvas>'+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
    panel.dataset.section=tab
    if(tab==='play')markup+=playPanel(p,slot,currentGame)
    if(tab==='play'&&onCareer)markup+='<button id="clubCareer">'+icon('records')+'Career Mode</button>'
-   if(tab==='records')markup+=recordsPanel(p)
-   if(tab==='golfer')markup+=creator(p,section,edit,view)
+   if(tab==='records')markup+=recordsPanel(p)+earlierSaves()
+   if(tab==='golfer')markup+=creator(p,section,edit,view)+(p===player?sponsorStrip(p):'')
    if(tab==='outfits')markup+=locker(p,collection,preview,prices,view,showSaved)
    if(tab==='gear')markup+=shop(p,bag,preview,()=>extras(p))
    if(tab==='outfits'||tab==='gear')markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Practice earns no points.')
    const expanded=panel.querySelector('.otherItems')?.open
    panel.innerHTML=markup
-   if($('clubCareer'))$('clubCareer').onclick=()=>{modal.close();onCareer(p.id)}
+   if($('clubCareer'))$('clubCareer').onclick=()=>{modal.close();onCareer(first)}
    if(expanded&&!reset&&panel.querySelector('.otherItems'))panel.querySelector('.otherItems').open=true
    panel.querySelectorAll('[data-player]').forEach(c=>{
     const q=players[+c.dataset.player]
@@ -197,6 +260,7 @@ export function clubhouse(){
    }
    panel.scrollTop=top
    if($('rename'))$('rename').onclick=()=>{
+    if(p===player)return editProfile({done:refresh})
     $('nameBox').value=p.name
     $('leftHand').checked=p.left
     $('naming').showModal();$('nameBox').select()
@@ -206,6 +270,10 @@ export function clubhouse(){
     $('clubCourse').focus({preventScroll:true})
    }
    if($('playNow'))$('playNow').onclick=()=>{
+    if(atWelcome&&!player.created&&!progress(slot,course)){
+     editProfile({done:()=>{refresh();$('playNow').click()}})
+     return
+    }
     if(!currentGame&&!save(draft)){
      notice='Allow local storage to switch players or start a match.';render();return
     }
@@ -300,7 +368,15 @@ export function clubhouse(){
    if(!b||b.disabled||!panel.contains(b))return
    const a=b.dataset
    notice=''
-   if('pick'in a){id=profile=+a.pick;preview='';if(tab==='play')choose()}
+   if('sponsor'in a)return editProfile({step:3,done:refresh})
+   if('restore'in a){
+    const picked=+a.restore
+    if(!atWelcome||!validPlayer(picked))return
+    if(save({...config,first:picked,second:first,mode:'solo'},picked))location.reload()
+    else $('clubNotice').textContent='Unable to load this golfer. Refresh and try again.'
+    return
+   }
+   if('pick'in a){id=profile=+a.pick;preview=''}
    else if('shuffle'in a){
     // Random selection only. The current round is untouched until Play.
     const remaining=catalog.filter(c=>c.id!==course)
@@ -334,8 +410,8 @@ export function clubhouse(){
     else render()
     return
    }
-   else if(a.mode){draft.mode=a.mode;choose()}
-   else if('partner'in a)draft.second=+a.partner
+   else if(a.mode){draft.mode=a.mode;profile=id;choose()}
+   else if('partner'in a){draft.second=+a.partner;profile=id}
    else if('skill'in a)draft.skill=+a.skill
    else if(a.closeup)view=a.closeup
    else if(a.section){section=a.section;view=''}
@@ -365,5 +441,5 @@ export function clubhouse(){
   }
   render(true);modal.showModal()
  }
- return {config,other,players,modeName,badge,award,open,key:slug=>keyFor(slug,config)}
+ return {config,other,players,player,saveGolfer,edit:editProfile,modeName,badge,award,open,key:slug=>keyFor(slug,config)}
 }
