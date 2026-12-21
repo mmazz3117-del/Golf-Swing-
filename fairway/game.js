@@ -1,7 +1,8 @@
+import {breakFlow} from './break-flow.js?v=11.2'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.1'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.1'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.2'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.2'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
@@ -36,7 +37,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.2'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -53,14 +54,25 @@ if(daily){
  if(params.get('daily')!==daily.day)history.replaceState(null,'',daily.url)
  document.body.classList.add('daily')
 }
-const selected=catalog.find(entry=>entry.id===(career?.event.id||daily?.current.id||params.get('course')))||catalog.at(-1)
+const selected=catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
 const inland=slug!=='ocean'
 const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const course=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
-const tourHoles=career?.numbers.map(n=>({...course[n-1],tourHole:n}))
+// Only an already-started three- or nine-hole event uses a second
+// venue. Its scorecard needs both sets of pars, whichever tee is live.
+const cards=new Map([[slug,course],['ocean',coast]])
+if(career?.event.venues){
+ for(const id of new Set(career.event.venues)){
+  if(!cards.has(id))cards.set(id,(await fetch('./'+id+'.json').then(r=>r.json())).holes)
+ }
+}
+const tourHoles=career?.numbers.map((n,j)=>{
+ const h=cards.get(career.event.venues?.[j]||slug)[n-1]
+ return {par:h.par,yards:h.yards||h.pin,tourHole:n}
+})
 const key=career?.key||daily?.key||clubRoom.key(slug)
 let saved={}
 function loadRound(id){
@@ -77,10 +89,16 @@ const isPractice=!career&&!daily&&practice>0&&practice<=course.length&&Number.is
 if(!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
-const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<course.length?saved.scores:[]
+const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||course).length?saved.scores:[]
 const {config,players,other}=clubRoom
 const localPair=!career&&!daily&&!isPractice&&config.mode==='local',cpu=!career&&!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
 const first=players[career?.id??config.first],roster=[first,other]
+// Recover points if the app was closed between holing out and showing
+// the scorecard. The same receipt protects normal resumes and restarts.
+if(career?.step>0){
+ const j=career.step-1,slot=career.key+'.'+career.index
+ clubRoom.award(first,slot,career.receipt,j,scores[j],tourHoles[j].par)
+}
 // Cosmetic choices carry over, but a daily entry always has the same equipment.
 const fitted=(p,item)=>!daily&&isFitted(p,item)
 let golfer=first
@@ -230,7 +248,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.1')
+ u.searchParams.set('v','11.2')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -279,11 +297,12 @@ let gallery,cheering,crowdFrame
 let galleryOn=true
 try{galleryOn=localStorage.getItem('links.gallery.v1')!=='off'}catch{}
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
+const slopeFlow=breakFlow($('breakFlow'),motionPreference)
 let reducedMotion=motionPreference.matches
 motionPreference.addEventListener?.('change',()=>{
  reducedMotion=motionPreference.matches
  if(reducedMotion)cheering=null
- if(putt&&planning&&ready())overlay()
+ if(putt&&ready())overlay()
  if(!reducedMotion)startAmbient()
 })
 let natureOn=!reducedMotion,air,fauna,natureClock=0,previousTime
@@ -2155,6 +2174,7 @@ function pill(a,b,str,fg='#fff'){
 // The HUD uses screen pixels. Keep the ball's projected silhouette clear in
 // every camera, even over water or when a zoomed putting grid crosses the tee.
 function overlay(){
+ slopeFlow.clear()
  ink.clearRect(0,0,w,h)
  if(!ball.visible||((won||review)&&!replaying?.broadcast))return
  const position=ball.position.clone().project(cam)
@@ -2304,6 +2324,7 @@ function slopeMap(px,py){
   ink.moveTo(half-head,-head*.86);ink.lineTo(half,0);ink.lineTo(half-head,head*.86)
   ink.strokeStyle='#062f2aef';ink.lineWidth=4.5+tier*.35;ink.stroke()
   ink.strokeStyle=color;ink.lineWidth=2.05+tier*.32;ink.stroke()
+  slopeFlow.add(a,b,dx,dy,half,tier,ink.globalAlpha,w,h)
   ink.restore()
   drawn.push([a,b])
  }
@@ -3864,7 +3885,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.1')
+ home.searchParams.set('v','11.2')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

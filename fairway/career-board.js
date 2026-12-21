@@ -1,5 +1,6 @@
-import {tour,leaderboard,standings} from './tour.js?v=11.0'
-import {tourURL,me,placeLabel,total} from './career.js?v=11.1'
+import {catalog} from './courses.js?v=11.1'
+import {tourFor,leaderboard,standings,courseAt} from './tour.js?v=11.2'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.2'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
 import {trophy} from './trophies.js?v=11.0'
 
@@ -24,7 +25,7 @@ const parList=holes=>holes.map(h=>h.par)
 const fieldFor=(c,holes,scores,name)=>leaderboard(c.season,c.index,parList(holes),scores,name)
 export function tourStrip(c,holes,scores,p){
  const field=fieldFor(c,holes,scores,p.name),you=me(field)
- return c.event.name+' · '+(scores.length?placeLabel(you)+' of 16':'Event '+(c.index+1)+' of '+tour.length)
+ return c.event.name+' · '+(scores.length?placeLabel(you)+' of 16':'Event '+(c.index+1)+' of '+tourFor(c.season).length)
 }
 export function tourLedger(c,holes,scores,p,shots,won){
  const list=won?scores.concat(shots):scores
@@ -33,7 +34,7 @@ export function tourLedger(c,holes,scores,p,shots,won){
  $('boardName').textContent=c.event.name
  $('tally').textContent=list.length?placeLabel(you)+' · '+relative(you.relative):'16 golfers'
  $('rivalTally').hidden=false
- $('rivalTally').textContent='Season '+c.season.number+' · Event '+(c.index+1)+' of '+tour.length+' · '+board.label
+ $('rivalTally').textContent='Season '+c.season.number+' · Event '+(c.index+1)+' of '+tourFor(c.season).length+' · '+board.label
  $('ledger').innerHTML=scorecard(board,{ledger:true})+
   (list.length?table(field,done?'final':'live'):'<p>Finish the first hole to see how you compare with the 15 simulated golfers.</p>')
 }
@@ -46,7 +47,7 @@ export function tourResult(c,holes,scores,player,holeResult,award){
  const behind=you.relative-field[0].relative
  const leader=behind===0?(you.tied?'Tied for the lead':'In the lead'):behind+' back'
  const ranked=me(standings(c.season,player.name))
- const last=done&&c.index===tour.length-1
+ const last=done&&c.index===tourFor(c.season).length-1
  const points=award()
  const claim=won?(you.tied?'Shared victory':'Tournament won'):'Tournament complete'
  document.querySelector('#result small').textContent=c.event.name+' · '+(done?'Final':'Thru '+scores.length+' of '+holes.length)
@@ -59,7 +60,9 @@ export function tourResult(c,holes,scores,player,holeResult,award){
   '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)+
   '<details class="tourField"><summary>My scorecard · '+total(scores)+' strokes</summary>'+scorecard(board)+'</details>'
  $('earned').textContent=points?'+'+points+' Clubhouse pts · '+player.points+' available':''
- $('again').textContent=done?(last?'Season results':'Next tournament'):'Next · Hole '+holes[c.step+1].tourHole
+ const nextVenue=!done&&courseAt(c.event,c.step+1)
+ const nextLabel=nextVenue&&nextVenue!==c.venue?catalog.find(c=>c.id===nextVenue).name:'Next'
+ $('again').textContent=done?(last?'Season results':'Next tournament'):nextLabel+' · Hole '+holes[c.step+1].tourHole
  $('again').onclick=()=>{
   if(done){location.replace(tourURL(c.id));return}
   try{c.advance();location.reload()}catch(e){saveProblem(c.id,e)}

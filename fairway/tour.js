@@ -1,11 +1,11 @@
-import {catalog} from './courses.js?v=9.8'
+import {catalog} from './courses.js?v=11.1'
 
-// Schedule positions are also save-file positions. Hole numbers are the
-// course's actual numbers in both formats, including on shortened cards.
+// Preserve original IDs, holes and ordering for archived 11.0 / 11.1
+// results. The original holes also seed the field on a saved short card.
 const stop=(id,name,stage,holes,note)=>({
  id,name,stage,holes,note,major:stage==='Major',final:stage==='Final'
 })
-export const tour=[
+const original=[
  stop('ocean','Beacon Invitational','Local',[1,2,3],
   'Carry Gull Cove and finish on the par 5 at Sunset Bend.'),
  stop('parker','Taunton Cup','Local',[1,4,9],
@@ -42,11 +42,68 @@ export const tour=[
   'Find the island green at No. 17 with the title on the line.')
 ]
 
-export function route(index,format){
- const event=tour[index]
- if(format!=='full')return event.holes.slice()
- const course=catalog.find(c=>c.id===event.id)
- return Array.from({length:course.count},(_,i)=>i+1)
+const courses=new Map(catalog.map(c=>[c.id,c]))
+const sequence=n=>Array.from({length:n},(_,i)=>i+1)
+const full=e=>({...e,holes:sequence(18),par:courses.get(e.id).par})
+const events=new Map(original.map(e=>[e.id,e]))
+for(const e of [
+ stop('cabot','Cape Breton Open','World',[],'The cliffs come into play at the 176-yard 16th. Take the middle of the green.'),
+ stop('banff','Bow Valley Classic','World',[],'Watch the wind over the water at the 192-yard fourth.'),
+ stop('torrey','Torrey Invitational','World',[],'Save some distance for the 615-yard ninth and the 570-yard finish.'),
+ stop('harbour','Lowcountry Classic','World',[],'Give yourself room on the right at 18 and look for the lighthouse.'),
+ stop('national','Paris Open','World',[],'Leave a comfortable approach for the 471-yard final hole.'),
+ stop('valderrama','Andalucía Cup','World',[],'Find the fairway on the 454-yard closing hole.'),
+ stop('birkdale','Lancashire Open','World',[],'You’ll need two solid strikes on the long par 4 at 18.'),
+ stop('carnoustie','Angus Championship','Major',[],'Check your carry on the 245-yard par 3 at No. 16.')
+])events.set(e.id,e)
+const eventAt=id=>full(events.get(id))
+// A new season visits every 18-hole course exactly once.
+export const tour=[
+ 'triggs','swansea','fall-river','hazelton','ledgemont','segregansett',
+ 'harbour','augusta','torrey','pebble','banff','cabot',
+ 'melbourne','cape','kawana','valderrama','national','down','portrush',
+ 'birkdale','carnoustie','andrews','sawgrass'
+].map(id=>{
+ const e=eventAt(id)
+ if(id==='triggs')return {...e,stage:'Local',note:'Open the season in Providence. Watch the pond on the 511-yard sixth.'}
+ if(id==='swansea')return {...e,name:'Bay State Open'}
+ return e
+})
+export const courseAt=(event,step)=>event.venues?.[step]??event.id
+const posted=(e,format)=>{
+ const holes=format==='quick'?e.holes:sequence(courses.get(e.id).count)
+ return {...e,holes,par:format==='quick'?holes.length*4:courses.get(e.id).par}
+}
+// A v11.1 season keeps its original 17 point opportunities. Only a
+// tournament already underway on a short course needs a second venue.
+// The first 3 holes at Torrey are par 11, and the first 9 at Harbour
+// Town are par 36. Keep the existing scores and finish on hole 18.
+const finishes=['torrey','harbour']
+function legacyEvent(e,i,s){
+ const m=s.transition
+ if(!m||i<m.at)return posted(e,s.format)
+ if(i===m.at&&m.keep){
+  const first=posted(e,s.format).holes
+  if(i<2){
+   const end=eventAt(finishes[i]),cut=first.length
+   const holes=first.concat(end.holes.slice(cut))
+   const par=end.par+(i===0?1:-1)
+   return {...e,holes,par,venues:holes.map((_,j)=>j<cut?e.id:end.id),
+    note:'Finish the opening '+cut+' holes here, then play holes '+(cut+1)+'–18 at '+courses.get(end.id).name+'.'}
+  }
+  // A saved Quick card may already be on a later-numbered hole.
+  // Keep the played prefix and the current ball, then fill every gap.
+  const prefix=first.slice(0,m.keep)
+  return {...full(e),holes:prefix.concat(sequence(18).filter(h=>!prefix.includes(h)))}
+ }
+ return i<2?eventAt(finishes[i]):full(e)
+}
+export function tourFor(s){
+ if(!s||s.format==='tour18')return tour
+ return original.map((e,i)=>legacyEvent(e,i,s))
+}
+export function route(index,season){
+ return tourFor(season)[index].holes.slice()
 }
 
 // Fifteen recurring opponents. The spread in ability is stable, while
@@ -67,12 +124,12 @@ function draw(label){
  return ((x^(x>>>16))>>>0)/4294967296
 }
 
-function rivalCard(seed,index,ability,holes,pars){
- const event=tour[index],week=seed+'/'+event.id
+function rivalCard(seed,index,ability,holes,pars,schedule){
+ const event=schedule[index],week=seed+'/'+event.id
  const form=(draw(seed)-.5)*.14+(draw(week)-.5)*.28
- const level=.20+.53*(index/(tour.length-1))**.75+ability+form
+ const level=.20+.53*(index/(schedule.length-1))**.75+ability+form
  return holes.map((number,i)=>{
-  const par=pars[i],hole=event.id+'/'+number
+  const par=pars[i],hole=courseAt(event,i)+'/'+number
   // Everyone faces the same hole difficulty. Par fives offer more
   // scoring opportunities, especially for the stronger players.
   const ease=Math.min(1,Math.max(0,level+(draw(hole)-.5)*.2+(par-4)*.10))
@@ -91,7 +148,8 @@ function rivalCard(seed,index,ability,holes,pars){
 // The points on offer follow the finishing position. Tied players split
 // all occupied places equally, rounded once to a whole tour point.
 const awards=[100,72,56,46,38,32,27,23,19,16,13,10,8,6,4,2]
-export const purse=index=>tour[index].final?200:tour[index].major?150:100
+const prize=e=>e.final?200:e.major?150:100
+export const purse=(index,season)=>prize(tourFor(season)[index])
 function rank(rows,value,prize=0){
  rows.sort((a,b)=>value(a)-value(b))
  for(let i=0,j;i<rows.length;i=j){
@@ -111,12 +169,12 @@ function roster(playerName){
 }
 
 export function leaderboard(season,index,pars,scores,playerName){
- const holes=route(index,season.format).slice(0,scores.length)
+ const schedule=tourFor(season),holes=schedule[index].holes.slice(0,scores.length)
  const rows=roster(playerName).map(({id,name},i)=>{
-  const card=i?rivalCard(season.number+'/'+id,index,field[i-1][1],holes,pars):scores.slice()
+  const card=i?rivalCard(season.number+'/'+id,index,field[i-1][1],holes,pars,schedule):scores.slice()
   return {id,name,scores:card,relative:card.reduce((n,s,h)=>n+s-pars[h],0),points:0}
  })
- return rank(rows,r=>r.relative,scores.length?purse(index):0)
+ return rank(rows,r=>r.relative,scores.length?prize(schedule[index]):0)
 }
 
 export function standings(season,playerName){

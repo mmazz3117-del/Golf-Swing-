@@ -1,4 +1,4 @@
-/* Ocean State Tour */
+/* On Par Links career */
 .tourCup{display:block;width:56px;height:auto;flex:none;stroke:none;filter:drop-shadow(0 3px 3px #00141678)}
 #welcomeActions #chooseCareer{grid-column:1/-1;display:flex;min-height:58px;gap:10px;padding:7px 15px 7px 12px;border-color:#f8d791aa;color:#fff9e5;background:linear-gradient(112deg,#204e42,#103132 60%,#082d35)}
 #homeCup .tourCup{width:35px}
@@ -9,7 +9,8 @@
 #careerHub button,#seasonPlayer{backdrop-filter:none;-webkit-backdrop-filter:none}
 #careerHub button:focus-visible,#seasonPlayer:focus-visible,.tourField summary:focus-visible{outline:2px solid #ffdfa5;outline-offset:-2px}
 #careerHub form{margin:0;padding:16px 16px 12px;gap:10px;justify-content:flex-start}
-#careerHub form div{margin-right:auto}
+#careerHub form div{margin-right:auto;min-width:0}
+#careerHub #seasonLabel{letter-spacing:.85px;text-wrap:balance}
 #careerHub h2,#careerHub h3{color:#fff9e9;letter-spacing:-.035em;font:italic bold 29px/1.08 Georgia,serif;margin:0;text-wrap:balance}
 #careerHub small{color:#ffdf9f;margin:0 0 4px;font-size:10px;letter-spacing:1.2px}
 #seasonPlayer{min-width:74px;max-width:32%;color:#e6fff7;color-scheme:dark;font:650 13px system-ui;background-color:#042329bb;border:1px solid #d6ede446;border-radius:25px;padding:8px 6px;height:38px;text-overflow:ellipsis}
@@ -27,19 +28,19 @@
 .tourBanner>div{max-width:85%;text-shadow:0 2px 5px #061822b5}
 #careerHub h3{font-size:clamp(23px,6.8vw,31px);margin:4px 0}
 .tourBanner span,.seasonEnd span{font-size:13px;color:#ebf6ee;line-height:1.4}
-.formatNote{margin:13px 0 7px;text-align:center;font-size:12px;color:#ccdfdb}
-.formatChoice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0 12px}
-.formatChoice button{flex-direction:column;gap:3px;min-height:65px;height:auto;border-radius:13px;font-size:14px;background:#001e2766;border-color:#99cdb62e;color:#ebf4ed;padding:7px 4px}
-.formatChoice button[aria-pressed=true]{background:#23584d;color:#8bf6d9;border-color:#7de4c3}
-.formatChoice span{font-size:11px;color:#cee3dc;font-weight:500;text-wrap:balance}
+#careerHub .tourOverview{margin:13px 0;padding:12px 4px 10px;border-block:1px solid #b7feda28;background:linear-gradient(90deg,transparent,#33776a29,transparent)}
+.tourOverview .tourMetrics{margin:0}
+.tourOverview .tourMetrics b{font:italic bold 23px/1.1 Georgia,serif;color:#ffe2a1}
+.tourOverview p{max-width:40ch;margin:9px auto 0;text-align:center;color:#d6e9dd;font-size:13px;line-height:1.4;text-wrap:balance}
+.tourRemaining{color:#96eed2;margin:0 0 8px;text-align:center;font-size:13px;font-weight:650}
 #careerHub .tourPlay,#tourError button{width:100%;border-radius:14px;background:linear-gradient(160deg,#ffebbc,#ffcf77);color:#0c3033;font-size:16px;font-weight:780;min-height:48px;height:auto;border-color:#ffefb7;gap:12px}
 .tourPlay span{font-size:21px}
 .tourHeading,.lastStop{display:flex;justify-content:space-between;gap:6px;align-items:center}
 .tourHeading{color:#fff5da;margin:22px 1px 10px}
 .tourHeading:first-child{margin-top:4px}
 .tourHeading b{font:italic bold 21px/1.1 Georgia,serif;letter-spacing:-.35px}
-.tourHeading span,.lastStop{color:#bedad1;font-size:12px}
-#careerHub .lastStop{width:100%;border:none;border-bottom:1px solid #d3faeb29;background:none;text-align:left;padding:4px 2px;border-radius:0}
+.tourHeading span,.lastStop{color:#bedad1;font-size:12px;text-align:right}
+#careerHub .lastStop{width:100%;border:none;border-bottom:1px solid #d3faeb29;background:none;text-align:left;min-height:44px;height:auto;padding:8px 2px;border-radius:0}
 .lastStop b{color:#8ee6cb;white-space:nowrap}
 .tourProgress{height:4px;border-radius:5px;background:#d3faeb26;overflow:hidden;margin-bottom:10px}
 .tourProgress i{height:100%;display:block;background:#79ebcf}
@@ -52,7 +53,7 @@
 .tourDesc{flex:1;min-width:0;display:grid;gap:3px}
 .tourDesc b{font-size:14px;color:#f9f9ee}
 .tourDesc>span{font-size:11px;color:#c4dad3;font-weight:500}
-.tourStatus{font-size:11px;font-weight:700;color:#b7d5cd}
+.tourStatus{white-space:nowrap;font-size:11px;font-weight:700;color:#b7d5cd}
 .featureEvent :is(.tourNum,.tourStatus){color:#ffdb94}
 .tourSchedule [aria-current] :is(.tourNum,.tourStatus){color:#89f0d3}
 .tourSchedule i{font:21px Georgia,serif;color:#c7dad6}
@@ -61,12 +62,19 @@
 .tourMetrics span+span{border-left:1px solid #d4eddf35}
 .tourMetrics b{display:block;color:#fff4d9;font-size:19px}
 .tourRules{border-top:1px solid #bfe6d62e;padding-top:4px;margin-top:14px}
+#careerHub .tourPlay+.tourRules,#careerHub .lastStop+.tourRules{border:0;margin:0;padding:0}
+#careerHub .tourRules+.tourHeading{margin-top:7px}
+#careerHub .tourRules summary{padding:13px 1px}
+#careerHub .tourRules p{margin:0 1px 10px;font-size:13px}
 .tourRules summary,.tourField summary{font-weight:680;font-size:13px;color:#ffde9b}
 .tourRules p,#careerHub .tourDescription{color:#ccdfd7;line-height:1.5;font-size:14px;font-weight:450}
 #careerHub .tourBack{height:36px;width:auto;background:none;border:none;padding:0 6px;color:#ffe0a3;margin-bottom:8px}
-.tourHoleList{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
-.tourHoleList span{padding:9px 4px;text-align:center;background:#ffffff0c;border-radius:9px;font-size:14px}
-#careerHub .tourHoleList small{color:#c2dfd7}
+.tourHoleList{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px 3px;margin-bottom:14px;font-variant-numeric:tabular-nums}
+.tourHoleList b{grid-column:1/-1;font-size:12px;line-height:1.5;color:#ffdf9f;margin:2px 0}
+.tourHoleList span{padding:6px 0;text-align:center;background:#ffffff0d;border-radius:7px;font-size:13px;line-height:1.3}
+#careerHub .tourHoleList small{color:#c2dfd7;letter-spacing:0;font-size:10px}
+#careerHub .tourHoleList [aria-current]{color:#b8ffe8;background:#245650;box-shadow:inset 0 0 0 1px #91f3d0;font-size:11px;font-weight:700}
+#careerHub .tourHoleList [aria-current] small{color:#e2ffeb}
 .tourRoster{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tourRoster span{background:#fff1;border-radius:10px;line-height:39px;text-align:center;font-size:13px}
 .tourTable{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #b4d9c729;border-radius:13px;overflow:hidden;text-align:right;line-height:1.3;font-size:13px;color:#eef7ed;font-variant-numeric:tabular-nums}
@@ -94,10 +102,16 @@
 .careerRound #result .resultActions{position:sticky;bottom:0;background:linear-gradient(transparent,#082a30 16%);padding:12px 0}
 #result #tourHome{border-color:#ffe6a968;color:#fff1d6;font-size:13px}
 @media(max-width:375px){
+ #careerHub .tourPlay{font-size:clamp(13px,4.1vw,15px);padding-inline:7px;gap:6px}
  #careerHub form{padding:12px;gap:6px}#careerHub h2{font-size:23px}#careerHub small{font-size:9px}
  #seasonContent{padding:11px}#seasonPlayer{font-size:12px}
  .tourSchedule button{gap:6px}.tourDesc b{font-size:13px}
  .tourTable :is(th,td){padding:9px 4px}
+}
+@media(max-width:350px){
+ #careerHub #seasonLabel{font-size:8px;letter-spacing:.55px}
+ .tourHoleList{column-gap:2px}
+ .tourOverview .tourMetrics span{font-size:10px}
 }
 @media(max-height:530px){#careerHub form{padding-block:6px}#seasonNav button{height:34px}#careerHub h2{font-size:20px}}
 

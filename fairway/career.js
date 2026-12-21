@@ -1,32 +1,36 @@
 // A career belongs to one golfer, independent of their current match settings.
 // Progress and completed cards share a single write so an interrupted final
 // hole cannot advance the schedule twice or remove the preceding events.
-import {tour,route,leaderboard,standings} from './tour.js?v=11.0'
+import {tourFor,route,leaderboard,standings,courseAt} from './tour.js?v=11.2'
 const keyFor=id=>'links.career.v1.p'+id
-const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.1';return u}
+const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.2';return u}
 export function tourURL(id){
  const u=prefix();u.searchParams.set('tour',id);return u.href
 }
 export function eventURL(id,active){
  const u=prefix();u.searchParams.set('career',id);u.searchParams.set('event',active.run);return u.href
 }
-export const formatName=format=>format==='full'?'Full Tour':'Quick Tour'
+export const formatName=()=> '18-hole tour'
 export const me=rows=>rows.find(r=>r.id==='you')
 export const placeLabel=r=>(r.tied?'T':'')+r.rank
 export const total=values=>values.reduce((a,b)=>a+b,0)
 export const validPlayer=n=>Number.isInteger(n)&&n>=0&&n<4
 const validNumber=n=>Number.isSafeInteger(n)&&n>=0
 const validStroke=n=>validNumber(n)&&n>0
-const validActive=(a,n,f)=>!a||(n<tour.length&&typeof a.run==='string'&&a.run&&
+const validActive=(a,n,f)=>!a||(n<tourFor(f).length&&typeof a.run==='string'&&a.run&&
  Array.isArray(a.scores)&&a.scores.length<route(n,f).length&&a.scores.every(validStroke)&&
  Number.isFinite(a.x)&&Number.isFinite(a.z)&&validNumber(a.shots)&&(!a.complete||a.shots>0))
 function validSeason(s){
- return validStroke(s?.number)&&['quick','full'].includes(s.format)&&Array.isArray(s.results)&&
- s.results.length<=tour.length&&s.results.every((r,i)=>Array.isArray(r?.scores)&&
- r.scores.length===route(i,s.format).length&&r.scores.every(validStroke)&&
- Array.isArray(r.pars)&&r.pars.length===r.scores.length&&r.pars.every(validStroke))
+ if(!validStroke(s?.number)||!['quick','full','tour18'].includes(s.format)||!Array.isArray(s.results))return false
+ const m=s.transition
+ if(m!==undefined&&(s.format==='tour18'||!validNumber(m?.at)||m.at>s.results.length||
+    m.at>=17||!validNumber(m.keep)||m.keep>route(m.at,{format:s.format}).length))return false
+ const schedule=tourFor(s)
+ return s.results.length<=schedule.length&&s.results.every((r,i)=>Array.isArray(r?.scores)&&
+  r.scores.length===schedule[i].holes.length&&r.scores.every(validStroke)&&
+  Array.isArray(r.pars)&&r.pars.length===r.scores.length&&r.pars.every(validStroke))
 }
-function newSeason(number,format,history=[]){return {number,format,results:[],history,active:null}}
+function newSeason(number,history=[]){return {number,format:'tour18',results:[],history,active:null}}
 function tee(run=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),scores=[]){
  return {run,scores,x:0,z:0,shots:0,complete:false}
 }
@@ -38,10 +42,15 @@ export function careerBook(id,storage){
  catch{throw Error('Allow storage on this device to play a career.')}
  if(raw!==null){
   try{value=JSON.parse(raw)}catch{}
-  if(!validSeason(value)||!validActive(value.active,value.results.length,value.format)||
-    !Array.isArray(value.history)||!value.history.every(s=>validSeason(s)&&s.results.length===tour.length)){
+  if(!validSeason(value)||!validActive(value.active,value.results.length,value)||
+    !Array.isArray(value.history)||!value.history.every(s=>validSeason(s)&&s.results.length===tourFor(s).length)){
    throw Error('This career could not be read. The original save is still on this device.')
   }
+ }
+ // Validate old data against its original route before extending the season.
+ // Persist on the next ordinary save only, retaining the stale-tab check.
+ if(value&&value.format!=='tour18'&&!value.transition&&value.results.length<tourFor(value).length){
+  value.transition={at:value.results.length,keep:value.active?value.active.scores.length+1:0}
  }
  function write(next){
   let current
@@ -54,27 +63,37 @@ export function careerBook(id,storage){
  }
  return {
   id,key,get season(){return value},
-  start(format){
+  start(){
    if(value?.active)return value.active
-   if(value?.results.length===tour.length)throw Error('Start a new season first.')
-   const season=value||newSeason(1,format==='full'?'full':'quick')
+   if(value?.results.length===tourFor(value).length)throw Error('Start a new season first.')
+   const season=value||newSeason(1)
    return write({...season,active:tee()}).active
   },
-  nextSeason(format){
-   if(value?.results.length!==tour.length)throw Error('Finish this season first.')
-   const {number,results,history}=value
-   return write(newSeason(number+1,format==='full'?'full':'quick',[...history,{number,format:value.format,results}]))
+  // The ball is saved in the cup before the results panel is shown.
+  // Resuming from the hub commits that hole exactly once. An interrupted
+  // last hole still needs the course pars to post its final standings.
+  resume(){
+   const a=value?.active
+   if(!a)throw Error('Reopen Career Mode for the current tournament.')
+   if(!a.complete)return a
+   const r=this.round(a.run)
+   return r.final?a:r.advance()
+  },
+  nextSeason(){
+   if(value?.results.length!==tourFor(value).length)throw Error('Finish this season first.')
+   const {history,active,...archive}=value
+   return write(newSeason(value.number+1,[...history,archive]))
   },
   round(run){
    if(!value?.active||value.active.run!==run)return null
-   const season=value,index=season.results.length,event=tour[index],numbers=route(index,season.format)
+   const season=value,index=season.results.length,event=tourFor(season)[index],numbers=route(index,season)
    const saved=season.active,step=saved.scores.length,final=step===numbers.length-1
    const ensure=()=>{
     if(value.active?.run!==run||value.active.scores.length!==step)throw Error('Reopen Career Mode for the latest hole.')
    }
    let posted=null
    return {
-    id,key,index,event,numbers,step,final,saved,get season(){return value},
+    id,key,index,event,numbers,step,final,saved,venue:courseAt(event,step),get season(){return value},
     get finished(){return !!posted},
     // Keep the same reward receipt when replaying an unfinished event.
     receipt:'season-'+season.number+'-event-'+index,
@@ -82,7 +101,7 @@ export function careerBook(id,storage){
      if(posted)return
      ensure()
      const a={...state,run,scores:saved.scores}
-     if(!validActive(a,index,season.format))throw Error('Invalid hole score. Reopen Career Mode to continue.')
+     if(!validActive(a,index,season))throw Error('Invalid hole score. Reopen Career Mode to continue.')
      write({...value,active:a})
     },
     restart(){

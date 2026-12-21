@@ -49,10 +49,9 @@ function scoreImage({holes,scores,strokes,par,diff,best,date}){
  fill('M193 500q22 -5 35 2t33 0v31q-18 7 -33 0t-35 -2Z','#ff865b')
  fill('M0 652Q206 602 472 639T886 637Q972 622 1080 621V670H0Z','#174e43')
  // Game crest and the golfer's actual score.
- g.save();g.translate(66,46);g.scale(1.7,1.7)
- line('M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M1 43q4-4 8 0t8 0 8 0 8 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2',gold,1.5)
- g.restore()
- text('Ocean State Links',148,103,'italic bold 46px '+serif)
+ const crest=document.getElementById('crest')
+ if(crest?.naturalWidth)g.drawImage(crest,60,38,86,86)
+ text('On Par Links',161,103,'italic bold 46px '+serif)
  text(date.toUpperCase(),1012,99,label,gold,'right',385)
  line('M68 156H1012','#f7eab45c')
  text('Daily Three',62,275,'italic bold 102px '+serif,paper,'left',531)
@@ -87,11 +86,11 @@ export function bindShare(button,status,{day,holes,scores,best,url}){
  const strokes=scores.reduce((sum,n)=>sum+n,0)
  const par=holes.reduce((sum,h)=>sum+h.par,0),diff=strokes-par
  const date=new Date(day+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
- const title='Ocean State Links · Daily Three'
+ const title='On Par Links · Daily Three'
  const rows=holes.map(({name,number,par},i)=>name+' #'+number+' · '+scores[i]+' ('+relative(scores[i]-par)+')')
  const text=[title+' · '+date,strokes+' strokes · Par '+par+' ('+relative(diff)+')',...rows,'Personal best · '+best+' strokes'].join('\n')
  url=url.split('#')[0]
- const filename='Ocean-State-Links-'+day+'.png'
+ const filename='On-Par-Links-'+day+'.png'
  // Prepare in advance. Opening the iOS share sheet must happen within the tap.
  let png,file
  try{
