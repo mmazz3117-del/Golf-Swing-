@@ -1,7 +1,7 @@
 // One main golfer. Keep the original save keys for returning players and pass & play.
-import {careerBook,validPlayer} from './career.js?v=11.6'
-import {editGolfer} from './my-golfer.js?v=11.6'
-import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.3'
+import {careerBook,validPlayer} from './career.js?v=11.6.1'
+import {editGolfer} from './my-golfer.js?v=11.6.1'
+import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.5.2'
 import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=11.6'
 import {venueArt} from './catalog-art.js?v=11.6'

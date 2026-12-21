@@ -1,9 +1,9 @@
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.6'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.6.1'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.6'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.6.1'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.6'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
@@ -14,7 +14,7 @@ import {equipLook,showLookFrame} from './looks.js?v=11.5.2'
 import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.6'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.6.1'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -42,7 +42,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.6'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.6.1'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -261,7 +261,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.6')
+ u.searchParams.set('v','11.6.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -4096,7 +4096,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.6')
+ home.searchParams.set('v','11.6.1')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

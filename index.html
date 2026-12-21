@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.6">
-<link rel="modulepreload" href="./clubhouse.js?v=11.6">
+<link rel="modulepreload" href="./launch.js?v=11.6.1">
+<link rel="modulepreload" href="./clubhouse.js?v=11.6.1">
 <link rel="modulepreload" href="./studio.js?v=11.6">
 <link rel="modulepreload" href="./catalog-art.js?v=11.6">
 <link rel="modulepreload" href="./flight.js?v=11.5">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.6">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.6.1">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -344,7 +344,7 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
 <link rel="stylesheet" href="./round-menu.css?v=11.0">
-<link rel="stylesheet" href="./career.css?v=11.4">
+<link rel="stylesheet" href="./career.css?v=11.6.1">
 <link rel="stylesheet" href="./my-golfer.css?v=11.3">
 <link rel="stylesheet" href="./sponsors.css?v=11.3">
 <link rel="stylesheet" href="./evolution.css?v=11.5">
@@ -560,7 +560,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.6</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.6.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -613,6 +613,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <details><summary>How to play</summary>
  <p>Open Courses during a round. Restart hole returns you to the current tee. New game lets you start from hole 1, choose a course or go home. Switching courses keeps your saved round.</p>
  <p>New Career Mode seasons feature 35 tournaments of 18 holes each. Choose Amateur for lighter winds and easier opponents, Club for standard play or Pro for stronger winds and tougher opponents. Once you start a tournament, changes apply to the next one. Resume tournament returns you to your ball or to the next tee after a completed hole. Tap the tournament name during play to check the leaderboard. Restart event clears only your unfinished tournament.</p>
+ <p>In Career Mode, open Rewards to check your Clubhouse balance, upgrade gear or choose a sponsor. Standings shows the Tour points that determine your rank. Trophies keeps your wins and past seasons.</p>
  <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players, then tap the course name to pick a course. Find your last 10 rounds and best scores under Records. Each course saves each matchup separately on this device.</p>
  <p>Tap Surprise me on the Play tab to pick another course at random. You can still change it before you start.</p>
  <p>Pick a free character in My Golfer or switch back to your own look. Pro Shop upgrades improve your equipment for the course and the tour. Daily Three keeps everyone on standard gear. In Locker, pick a shirt and accessories, then tap Save look. Open Saved to wear that combination again. Each golfer can keep 12 looks. For a different ball color, open Pro Shop and tap Colors.</p>
@@ -683,8 +684,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.6</div>
+  <div class="welcome-version">V11.6.1</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.6" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.6.1" onerror="errorLoading()"></script></body></html>

@@ -75,3 +75,22 @@ export function sponsorStrip(player){
   '<span class="partnerCopy"><b>'+label+'</b><span>'+info+'</span></span>'+summary+
   '<svg class="partnerArrow" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>'
 }
+
+// The next sponsor payout and past earnings are different from the
+// golfer's spendable balance. Only Harbor Thread counts a series of holes.
+export function sponsorPanel(player){
+ const s=restoreSponsor(player.sponsor),d=byId(s.id)
+ const earned=d?s.history[d.id]:s.earned
+ const task=!d?'Choose a sponsor to earn extra Clubhouse points as you play.':
+  d.id==='harbor'?'Earn '+d.bonus+' Clubhouse points every 3 career holes.':
+  'Earn '+d.bonus+' Clubhouse points each time you score '+d.goal.toLowerCase()+' on a career hole.'
+ const progress=d?.id==='harbor'?`<div class="sponsorProgress">
+  <div aria-hidden="true">${[1,2,3].map(i=>'<i'+(s.progress>=i?' class="played"':'')+'></i>').join('')}</div>
+  <span>${s.progress} of 3 holes toward your next bonus</span></div>`:''
+ return `<section class="careerSponsor" aria-label="Sponsor">
+  <div class="sponsorTitle">${mark(s.id)}<div><small>Sponsor</small><h4>${d?name(d):'No sponsor'}</h4></div>
+   <button type="button" data-sponsor aria-haspopup="dialog" aria-label="${d?'Change sponsor':'Find a sponsor'}">${d?'Change':'Choose'}</button></div>
+  <p>${task}</p>${progress}
+  ${d||earned?'<div class="sponsorPaid"><span>'+(d?'Earned with '+name(d):'All sponsor earnings')+'</span><b>'+pts(earned)+'</b></div>':''}
+ </section>`
+}
