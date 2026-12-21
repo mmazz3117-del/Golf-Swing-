@@ -48,14 +48,14 @@ function softenEdge(T,land,turf,axis,atMap,pin,coast,original){
 
 // One batch beside the tee. Branches and leaves share the same gusts.
 export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading,wind,
- slug,hole,season,style,surface,isSea}){
+ slug,hole,season,style,surface,isSea,shadowLength}){
  const original=slug==='triggs'&&hole===5,coast=slug==='ocean'
  softenEdge(T,land,turf,axis,atMap,pin,coast,original)
  const {sin,cos,hypot}=Math
  const open=style==='links'||style==='cape'
  let seed=original?13841:3677+hole*11369+season*3253+slug.charCodeAt(0)*109
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- const roots=[],pos=[],rgb=[],faces=[],color=new T.Color()
+ const roots=[],pos=[],rgb=[],faces=[],foliage=[],color=new T.Color()
  const V=T.Vector3
  const heading=teeHeading+(original?.024:(rnd()-.5)*.048),c=cos(heading),s=sin(heading),base=meshFloor(0,0)
  const point=(x,y,v)=>new V(c*x+s*v,base+y,s*x-c*v)
@@ -86,6 +86,7 @@ export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeadi
   !original&&rnd()<[.075,.08,.035,.33,.055,.095,.21,.04][season]?[0xcc6327,0xc88534,0xb54629,0x927431,0x9a5429]:
   [0x86ac47,0x75a445,0x557e37,0xa8b957,0x507746,0x88a44f]
  function sprig(p,size,near){
+  foliage.push([p,size])
   const hue=shades[Math.floor(rnd()*shades.length)]
   for(let j=0;j<(near?16:10);j++){
    const angle=j*2.4,k=size*Math.sqrt(rnd())
@@ -176,6 +177,28 @@ export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeadi
  ctx.save()
  ctx.scale(image.width/land.parameters.width,image.height/land.parameters.height)
  ctx.translate(-corner.getX(0),-corner.getZ(0))
+ // Project each cluster from the same sun as the flag and ball.
+ // Paint a soft penumbra and a tighter core once on the course texture.
+ // No per-frame shadow map or extra draw call on the phone.
+ const casts=[]
+ for(const [p,size] of foliage){
+  const reach=Math.max(0,p.y-base)*shadowLength
+  const u=p.x-reach,v=-p.z+reach*5/12
+  const actual=reach+Math.max(-1.5,Math.min(1.5,base-meshFloor(u,v)))*shadowLength
+  const x=p.x-actual,z=-p.z+actual*5/12
+  if((x*x+z*z)<5||isSea(x,z)||surface(x,z)==='Water')continue
+  casts.push([x,z,size])
+ }
+ ctx.fillStyle='#09293a'
+ for(const radius of [1.48,.89]){
+  ctx.globalAlpha=radius>1?.058:.105
+  for(const [x,v,size] of casts){
+   ctx.beginPath()
+   ctx.ellipse(x,v,size*radius*1.2,size*radius*.86,-.395,0,6.284)
+   ctx.fill()
+  }
+ }
+ ctx.globalAlpha=1
  for(const {root} of roots){
   ctx.save()
   ctx.translate(root.x,-root.z)
@@ -186,7 +209,7 @@ export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeadi
   ctx.fillRect(-1.6,-1.6,3.2,3.2)
   ctx.rotate(-.395)
   ctx.fillStyle='#15292061'
-  if(!open)ctx.fillRect(-5,-.24,5,.48)
+  if(!open)ctx.fillRect(-4.8*shadowLength,-.21,4.8*shadowLength,.42)
   ctx.restore()
  }
  ctx.restore()

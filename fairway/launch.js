@@ -1,9 +1,9 @@
 import {clubhouse} from './clubhouse.js?v=10.4'
-import {welcomeDaily} from './daily.js?v=10.4'
+import {welcomeDaily} from './daily.js?v=10.5'
 import {catalog} from './courses.js?v=9.8'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=10.4').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=10.5').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -22,7 +22,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','10.4')
+  dest.searchParams.set('v','10.5')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
