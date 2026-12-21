@@ -1,14 +1,24 @@
-import {catalog} from './courses.js?v=11.1'
+import {catalog} from './courses.js?v=11.6'
 
-// Longest par 5 on each of six courses. Use the scorecard yardage, which
-// follows doglegs, and avoid fetching six course maps on the welcome screen.
+// Longest par 5 on every course with a hole of at least 600 yards.
+// Use scorecard lengths to avoid fetching each map on the welcome screen.
 const holes=[
+ ['kapalua',18,677],
  ['cape',15,650],
+ ['meadow',15,649],
+ ['cranston',17,625],
+ ['troon',6,623],
+ ['oldhead',17,623],
  ['torrey',13,621],
  ['kawana',11,619],
+ ['pinehurst',10,617],
  ['andrews',14,614],
+ ['greenvalley',10,613],
+ ['bethpage',13,608],
  ['portrush',7,607],
- ['banff',7,602]
+ ['banff',7,602],
+ ['sawgrass',9,601],
+ ['emirates',3,601]
 ]
 
 export function longHoles(container,open){

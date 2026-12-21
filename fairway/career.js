@@ -1,9 +1,9 @@
 // A career belongs to one golfer, independent of their current match settings.
 // Progress and completed cards share a single write so an interrupted final
 // hole cannot advance the schedule twice or remove the preceding events.
-import {tourFor,route,leaderboard,standings,courseAt,levelFor,levels} from './tour.js?v=11.4'
+import {tourFor,tourFormat,route,leaderboard,standings,courseAt,levelFor,levels} from './tour.js?v=11.6'
 const keyFor=id=>'links.career.v1.p'+id
-const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.5.2';return u}
+const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.6';return u}
 export function tourURL(id){
  const u=prefix();u.searchParams.set('tour',id);return u.href
 }
@@ -21,16 +21,18 @@ const validActive=(a,n,f)=>!a||(n<tourFor(f).length&&typeof a.run==='string'&&a.
  Array.isArray(a.scores)&&a.scores.length<route(n,f).length&&a.scores.every(validStroke)&&
  Number.isFinite(a.x)&&Number.isFinite(a.z)&&validNumber(a.shots)&&(!a.complete||a.shots>0))
 function validSeason(s){
- if(!validStroke(s?.number)||!['quick','full','tour18'].includes(s.format)||!Array.isArray(s.results))return false
+ if(!validStroke(s?.number)||!['quick','full','tour18',tourFormat].includes(s.format)||!Array.isArray(s.results))return false
+ if(s.preserved!==undefined&&(s.format!==tourFormat||!validNumber(s.preserved)||
+    s.preserved>=tourFor({format:'tour18'}).length||s.preserved>s.results.length+Number(!!s.active)))return false
  const m=s.transition
- if(m!==undefined&&(s.format==='tour18'||!validNumber(m?.at)||m.at>s.results.length||
+ if(m!==undefined&&(!['quick','full'].includes(s.format)||!validNumber(m?.at)||m.at>s.results.length||
     m.at>=17||!validNumber(m.keep)||m.keep>route(m.at,{format:s.format}).length))return false
  const schedule=tourFor(s)
  return s.results.length<=schedule.length&&s.results.every((r,i)=>Array.isArray(r?.scores)&&
   r.scores.length===schedule[i].holes.length&&r.scores.every(validStroke)&&
   Array.isArray(r.pars)&&r.pars.length===r.scores.length&&r.pars.every(validStroke))
 }
-function newSeason(number,history=[],level='club'){return {number,format:'tour18',level,results:[],history,active:null}}
+export function newSeason(number,history=[],level='club'){return {number,format:tourFormat,level,results:[],history,active:null}}
 function tee(level,run=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),scores=[]){
  return {run,level,scores,x:0,z:0,shots:0,complete:false}
 }
@@ -49,7 +51,14 @@ export function careerBook(id,storage){
  }
  // Validate old data against its original route before extending the season.
  // Persist on the next ordinary save only, retaining the stale-tab check.
- if(value&&value.format!=='tour18'&&!value.transition&&value.results.length<tourFor(value).length){
+ if(value?.format==='tour18'){
+  const keep=value.results.length+Number(!!value.active)
+  // Leave a final already in progress or posted on its original schedule.
+  if(keep<tourFor(value).length){
+   value.format=tourFormat
+   if(keep)value.preserved=keep
+  }
+ }else if(value&&value.format!==tourFormat&&!value.transition&&value.results.length<tourFor(value).length){
   value.transition={at:value.results.length,keep:value.active?value.active.scores.length+1:0}
  }
  function write(next){

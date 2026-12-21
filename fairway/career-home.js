@@ -1,19 +1,18 @@
 import {previewLook} from './looks.js?v=11.5.2'
 import {sponsorStrip} from './sponsors.js?v=11.3'
-import {catalog} from './courses.js?v=11.1'
-import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.4'
-import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.5.2'
-import {esc,table,prizeKind} from './career-board.js?v=11.5.2'
+import {catalog} from './courses.js?v=11.6'
+import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.6'
+import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.6'
+import {esc,table,prizeKind} from './career-board.js?v=11.6'
 import {relative} from './scoreboard.js?v=11.0'
-import {venueArt} from './catalog-art.js?v=10.6'
+import {venueArt} from './catalog-art.js?v=11.6'
 import {trophy} from './trophies.js?v=11.0'
 
-import {bonusCard,wallet} from './bonus-card.js?v=11.5'
+import {bonusCard,wallet} from './bonus-card.js?v=11.6'
 import {cast} from './cast.js?v=11.5'
 const $=id=>document.getElementById(id)
 const channels=['Schedule','Standings','Trophies']
 const two=n=>String(n).padStart(2,'0')
-const preview=number=>({number,format:'tour18',results:[],history:[],active:null})
 const courses=new Map(catalog.map(c=>[c.id,c]))
 const venue=(event,j)=>courses.get(courseAt(event,j))
 const venues=event=>[...new Set(event.venues||[event.id])].map(id=>esc(courses.get(id).name)).join(' → ')

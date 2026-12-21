@@ -46,7 +46,11 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
  const tidal=style==='harbour'
  const seaLevel=tidal?5.55:-2.75
  const relief=m=>7.2+(tidal?1.17:6.9)*tanh(m*(steep?.049:style==='links'?.039:.066))
- const start=relief(relative(0,0))+.56
+ // Plantation 18 drops over 150 feet. A longer, less compressed
+ // downhill section keeps the early fairway visible from that high tee.
+ const slope=style==='kapalua'&&hole===17
+ const elevation=slope?m=>m>0?7.2+36*tanh(m*.021):relief(m):relief
+ const start=elevation(relative(0,0))+.56
  function height(u,v){
   const zone=atMap(u,v),r=hypot(u,v-pin)
   const water=zone===3 && mask && isSea(u,v)
@@ -54,7 +58,7 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
   if(island&&zone===3)return 5.55
   const d=hypot(u,v)
   const underlying=relative(u,v)
-  let land=relief(underlying)
+  let land=elevation(underlying)
   if(zone===0){
    const bump=sin(.127*u+.06*v)+.6*cos(.25*u-.18*v)
    land+=bump*(style==='links'?.43:.11)*smooth((r-15)/11)

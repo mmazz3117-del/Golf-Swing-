@@ -190,8 +190,9 @@ export function venueArt({id,style,season,tint}){
  if(id==='ocean')return ''
  const p=paint()
  const links=style==='links',island=id==='sawgrass'
- const coast=links||id==='cape'||id==='pebble'||id==='kawana'
- const warm=island||id==='hazelton'||id==='fall-river'||id==='andrews'
+ const coast=links||['cape','pebble','kawana','oldhead','montaup','kapalua'].includes(id)
+ const gulf=id==='emirates'
+ const warm=gulf||id==='kapalua'||id==='greenvalley'||island||id==='hazelton'||id==='fall-river'||id==='andrews'
  const sky=p.gradient(warm?['#4a6782','#ffad7b','#ffde9c']:['#3174a4','#92c8db','#ffefc5'],'0% 58%')
  const ground=p.gradient(['#b0ca70','#528942','#143e34'])
  const lake=p.gradient(['#71acbc','#397d89','#29566a'])
@@ -214,12 +215,23 @@ export function venueArt({id,style,season,tint}){
  const mountain=id==='kawana'?path('M143 51L190 38L231 10L264 33L315 53Z','#63829a')+
   path('M205 28L231 10L249 22L237 21L234 25L225 21L220 26L218 23Z','#e6f4fb'):
   id==='down'?path('M69 52L151 17L173 32L210 11L241 29L267 24L320 51Z','#446579'):''
+ const marina=gulf&&repeat(12,i=>{
+  const x=221+12*i,y=12+(i*17)%28,w=i%3+6
+  return group('translate('+x+' '+y+')',path('M0 0h'+w+'v49H0Z','#49687a')+
+    path('M0 0l4 3v44H0Z','#86a2aa')+line('M4 0V-'+(3+i%4),'#49687a',1.4))
+ })
+ const palm=path('M0 0Q-1 -17 6 -33Q1 -20 3 0Z','#473b37')+
+  path('M5 -32Q-8 -39 -13 -25Q-5 -32 3 -31Q-6 -26 -3 -17Q0 -25 6 -31Q18 -30 21 -22Q22 -32 8 -33Q14 -38 22 -36Q14 -44 6 -34Q4 -43 -7 -44Q1 -39 5 -32Z','#1d4a38')
+ const tower=path('M296 54L299 22H308L311 54Z','#faf0dd')+
+  path('M298 30H309V37H298ZM297 43H310V49H297ZM297 21V18L303 13L310 18V21Z','#22343b')+path('M300 21H307V25H300Z','#ffe392')
+ const accent=gulf||id==='kapalua'?group('translate(307 69)',palm)+group('translate(329 65) scale(.72)',palm):
+  id==='oldhead'?tower:id==='montaup'?path('M302 46L316 68H302ZM300 48V67H292Z','#fff1cb')+path('M290 68H319L315 71H293Z','#233b49'):''
  const green=oval(flagX,82,55,9,island?'#714a31':'#588748')+oval(flagX,79,58,10,'#80af58')+oval(flagX,78,50,7,'#b1cf74')
  const flag=line('M'+flagX+' 79V44','#fff9ce',1.7)+path('M'+flagX+' 43l19 5-19 6Z','#fd4c3a')+oval(flagX,79,3.4,1.1,'#293929')
  return '<svg aria-hidden="true" class="venueArt" viewBox="0 0 360 128" preserveAspectRatio="none"><defs>'+p.defs()+'</defs>'+
   path('M0 0H360V128H0Z',sky)+oval(sunX,27,14,14,'#fff0bd')+
   path('M173 32Q193 25 211 31L221 32H164ZM248 19Q274 11 287 18L301 20H237Z','#f5fbef87')+
-  hill+mountain+(coast?water+shore:trees+(island?water:land))+
+  hill+mountain+(coast?water+shore:gulf?marina+land:trees+(island?water:land))+accent+
   path('M0 68Q143 95 172 80T231 91Q289 105 360 87V128H0Z',tint)+
   green+flowers+flag+'</svg>'
 }

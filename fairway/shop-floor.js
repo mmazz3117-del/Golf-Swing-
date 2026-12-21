@@ -1,5 +1,5 @@
 import {cast} from './cast.js?v=11.5'
-import {gearArt} from './gear-art.js?v=11.5'
+import {gearArt} from './gear-art.js?v=11.6'
 import {fittings,ownedLevel,fittedLevel} from './fittings.js?v=11.5'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)

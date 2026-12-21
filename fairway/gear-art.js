@@ -1,6 +1,6 @@
 // Upgrade illustrations. Every SVG owns its paint servers so a selected
 // item and its thumbnail can share the same panel and be redrawn separately.
-import {productArt} from './catalog-art.js?v=10.6'
+import {productArt} from './catalog-art.js?v=11.6'
 let serial=0
 const dark='#091725',white='#f8fbff',mint='#66f3d3',gold='#ffd471'
 const path=(d,fill='none',stroke='none',weight=1)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${weight}"/>`

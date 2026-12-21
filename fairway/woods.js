@@ -116,7 +116,8 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const pick=arr=>arr[Math.floor(r()*arr.length)]
  const {abs,sin,cos,max,min}=Math
  const clock={value:0},topView={value:0}
- const open=style==='links'||style==='cape'
+ const open=['links','cape','orchard','sakonnet'].includes(style)
+ const palms=style==='emirates'||style==='kapalua'
  const flowering=style==='augusta'||style==='links'
  const localMap=leafAtlas(T,flowering)
  const shadows=grass.image.getContext('2d')
@@ -264,10 +265,12 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const evergreens=[0x4c7855,0x4d7359,0x40665c,0x5a834e]
  const summer=[0x769e43,0x678c3c,0x55864e,0x879655,0x799345,0x688f5b]
  const maple=[0xcb682c,0xdca33e,0xbb4924,0xd68839,0xbd472a]
- const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04,0,0,0,0,.02,.02,.01,.015,.04,.01,0][season]:.012
- const needle=[.37,.33,.26,.17,.44,.19,.25,.41,.42,.14,.18,.4,.96,.22,.15,.14,.22,.87,.61][season]
+ const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04,0,0,0,0,.02,.02,.01,.015,.04,.01,0,
+  .08,.17,.055,.07,.14,.39,.015,.048,0,0,0,0][season]:.012
+ const needle=[.37,.33,.26,.17,.44,.19,.25,.41,.42,.14,.18,.4,.96,.22,.15,.14,.22,.87,.61,
+  .12,.22,.69,.08,.24,.31,.90,.25,.08,.06,.08,.04][season]
  const florida=style==='sawgrass',augusta=style==='augusta',sandbelt=style==='melbourne'
- const cypress=style==='pebble',coastalPine=style==='kawana'||style==='torrey'
+ const cypress=style==='pebble',coastalPine=style==='kawana'||style==='torrey'||style==='pinehurst'
  // Long, clear pine trunks give way to high, loose crowns in Georgia.
  // Silvery gums fork lower, and the Pacific trees lean into the breeze.
  // Each cluster uses the same cutout and branch batches as New England.
@@ -312,7 +315,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  // Prefer mapped tree positions in the playing corridor. Pebble Beach 18
  // is the exception to the normal rule of keeping the fairway clear.
  const mapped=[]
- if(style&&!open)for(const [x,v] of trees){
+ if(style&&!open&&!palms)for(const [x,v] of trees){
   if(v< -10||v>pin+34||x< -offset+3||x>coastAt(v)-3||isSea(x,v))continue
   const lie=surface(x,v),lone=cypress&&hole===17&&lie==='Fairway'
   if(!lone&&(lie!=='Rough'||abs(x-axis(v))<11))continue
@@ -406,6 +409,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    if(!inland&&side===1&&(v>pin-95||v>111&&v<220||sin(v*.065)+cos(v*.048)<.21))continue
    const mid=axis(v),edge=24+sin(v*.037+season+side)*4+sin(v*.092)*2
    const dense=.5+.5*cos(v*.066+season*1.27+side)
+   if(palms&&(v>pin-12||r()>(style==='emirates'?.09:hole===17?.044:.17)))continue
    if((cypress&&r()>.16+.24*dense)||(sandbelt&&r()>.42+.30*dense))continue
    if(r()<.48+dense*.5)tree(mid+side*(edge+r()*7),v,7+11*r(),true)
    for(let j=1;j<=(cypress||sandbelt?1:2);j++){
@@ -413,10 +417,10 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    }
   }
  }
- if(inland&&!open&&!cypress)for(let j=0;j<16;j++) tree(-29+58*r(),pin+21+14*r(),8+r()*8,j%4===0)
+ if(inland&&!open&&!cypress&&!palms)for(let j=0;j<16;j++) tree(-29+58*r(),pin+21+14*r(),8+r()*8,j%4===0)
  // A staggered belt beyond the back of inland greens catches the low
  // afternoon light. Keep its roots below the playing surface.
- if(inland&&!open&&!cypress&&!coastalPine){
+ if(inland&&!open&&!cypress&&!coastalPine&&!palms){
   let seed=3526+season*89+hole*48
   const drift=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let row=0;row<3;row++)for(let j=-17;j<=17;j++){

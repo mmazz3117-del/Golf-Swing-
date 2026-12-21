@@ -1,7 +1,7 @@
 // Two moored sloops off the headland.
 // World coordinates in yards. All distant silhouettes share one draw call.
-export function createHorizon({T,scene,inland,hole,sunset}){
- if(inland)return ()=>{}
+export function createHorizon({T,scene,inland,hole,sunset,slug,isSea,pin,seaLevel=-4}){
+ if(inland&&slug!=='montaup')return ()=>{}
  const {sin,cos}=Math
  const xyz=[],colors=[],indices=[],paint=new T.Color()
  function point(x,y,z,color){
@@ -17,7 +17,21 @@ export function createHorizon({T,scene,inland,hole,sunset}){
  const boats=[]
  // Place both outside the playable shoreline. Each hull rides at sea level.
  const fleet=[[[76,505,1.12],[121,300,.69]],[[62,434,.89],[98,229,.58]],[[68,478,1],[110,659,.78]]]
- for(const [i,[u,v,size]] of fleet[hole].entries()){
+ // Use the projected coast to moor boats on open water off Portsmouth.
+ const anchorage=inland?[]:fleet[hole]
+ if(inland){
+  for(let v=pin+70;v<pin+380&&anchorage.length<2;v+=37){
+   for(const u of [34,-49,83,-105,144,-170]){
+    if(anchorage.some(([x,z])=>Math.abs(x-u)<92))continue
+    if(isSea(u,v)&&isSea(u-26,v)&&isSea(u+26,v)&&isSea(u,v+24)&&isSea(u,v-24)){
+     anchorage.push([u,v,anchorage.length?.79:1.12])
+     break
+    }
+   }
+  }
+  if(!anchorage.length)return ()=>{}
+ }
+ for(const [i,[u,v,size]] of anchorage.entries()){
   const start=xyz.length
   const salt=sunset?0xffe7bf:0xfffef8,blue=0x153449,copper=0xc45136
   const canvas=i?0xdb6032:salt,hemp=i?0xa5432b:sunset?0xf2b478:0xb7cdd8
@@ -55,7 +69,7 @@ export function createHorizon({T,scene,inland,hole,sunset}){
   for(const {u,v,size,start,end,phase} of boats){
    const angle=.45+.21*sin(t*.12+phase),heel=.10+.04*sin(t*1.51+phase)
    const a=cos(angle),b=sin(angle),c=cos(heel),d=sin(heel)
-   const sea=-4+.09*sin(t*1.51+phase)
+   const sea=seaLevel+.09*sin(t*1.51+phase)
    for(let i=start;i<end;i+=3){
     const x=xyz[i],y=xyz[i+1]*c-xyz[i+2]*d,z=xyz[i+1]*d+xyz[i+2]*c
     pos.setXYZ(i/3,u+size*(x*a-z*b),sea+size*y,-v+size*(x*b+z*a))

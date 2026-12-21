@@ -52,7 +52,7 @@ export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeadi
  const original=slug==='triggs'&&hole===5,coast=slug==='ocean'
  softenEdge(T,land,turf,axis,atMap,pin,coast,original)
  const {sin,cos,hypot}=Math
- const open=style==='links'||style==='cape'
+ const open=['links','cape','orchard','sakonnet','emirates','kapalua'].includes(style)
  let seed=original?13841:3677+hole*11369+season*3253+slug.charCodeAt(0)*109
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const roots=[],pos=[],rgb=[],faces=[],foliage=[],color=new T.Color()

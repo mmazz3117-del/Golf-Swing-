@@ -1,12 +1,12 @@
-import {longHoles} from './long-holes.js?v=11.3'
-import {careerHome} from './career-home.js?v=11.5.2'
-import {confirmNewRound} from './round-menu.js?v=11.1'
-import {clubhouse} from './clubhouse.js?v=11.5.2'
-import {welcomeDaily} from './daily.js?v=11.5.2'
-import {catalog} from './courses.js?v=11.1'
+import {longHoles} from './long-holes.js?v=11.6'
+import {careerHome} from './career-home.js?v=11.6'
+import {confirmNewRound} from './round-menu.js?v=11.6'
+import {clubhouse} from './clubhouse.js?v=11.6'
+import {welcomeDaily} from './daily.js?v=11.6'
+import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.5.2').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.6').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -26,7 +26,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.5.2')
+  dest.searchParams.set('v','11.6')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -67,8 +67,8 @@ if(document.documentElement.hasAttribute('data-playing')){
   }
   const label=add(b,'span')
   const name=add(label,'b',course.name)
-  if(course.season>=11)add(name,'i','New','newCourse')
-  const location=[course.town,course.country].filter(Boolean).join(' · ')
+  if(course.season>=19)add(name,'i','New','newCourse')
+  const location=[course.town,course.state||course.country].filter(Boolean).join(' · ')
   add(label,'span',location+(course.yards&&course.count!==18?' · '+course.count+' holes':''))
   if(mode==='play'&&progressed(slot(course)))add(label,'span','Resume hole '+hole(course),'resume')
   const metrics=add(b,'span','','metrics')
@@ -146,6 +146,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   note.hidden=false
   note.textContent='+'+club.catchup.total.toLocaleString('en-US')+' pts from '+club.catchup.events+' completed tournament'+(club.catchup.events===1?'':'s')
  }
+ by('welcome').inert=false
  const query=new URLSearchParams(location.search)
  if(query.has('choose'))show('play')
  else if(!by('careerHub').open&&['upgrades','characters'].includes(query.get('club')))openClub(query.get('club'))

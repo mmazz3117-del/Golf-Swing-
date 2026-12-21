@@ -1,10 +1,10 @@
 // The editor owns a temporary copy until the entire golfer is saved.
 import {outfits,previewLook} from './looks.js?v=11.5.2'
-import {changeStyle,escapeText} from './studio.js?v=11.5.2'
+import {changeStyle,escapeText} from './studio.js?v=11.6'
 import {sponsorChoices,signSponsor} from './sponsors.js?v=11.3'
 
 import {cast} from './cast.js?v=11.5'
-import {castChoices} from './shop-floor.js?v=11.5'
+import {castChoices} from './shop-floor.js?v=11.6'
 const free=new Set(['tide','coral','pine','iris','watchhill','newport','wickford','bristol'])
 const tones={'':'Original','#f7d1b1':'Light','#e6ae7e':'Warm','#b5754f':'Tan','#875039':'Deep','#573327':'Rich'}
 const shades={'#302018':'Espresso','#4a291d':'Chestnut','#a14e2e':'Copper','#d9b871':'Blond','#998d82':'Silver','#e0ddcf':'White'}

@@ -1,4 +1,4 @@
-import {catalog} from './courses.js?v=11.1'
+import {catalog} from './courses.js?v=11.6'
 
 // Preserve original IDs, holes and ordering for archived 11.0 / 11.1
 // results. The original holes also seed the field on a saved short card.
@@ -54,11 +54,23 @@ for(const e of [
  stop('national','Paris Open','World',[],'Leave a comfortable approach for the 471-yard final hole.'),
  stop('valderrama','Andalucía Cup','World',[],'Find the fairway on the 454-yard closing hole.'),
  stop('birkdale','Lancashire Open','World',[],'You’ll need two solid strikes on the long par 4 at 18.'),
- stop('carnoustie','Angus Championship','Major',[],'Check your carry on the 245-yard par 3 at No. 16.')
+ stop('carnoustie','Angus Championship','Major',[],'Check your carry on the 245-yard par 3 at No. 16.'),
+ stop('cranston','Cranston Classic','Local',[],'Give yourself a clear third shot into the 625-yard 17th.'),
+ stop('northkingstown','Quonset Cup','Local',[],'Lay up for a full wedge or chase the green on the 290-yard ninth.'),
+ stop('meadow','Richmond Open','Regional',[],'Follow the bend at the 649-yard 15th. Aim left of the sand by the flag.'),
+ stop('montaup','Sakonnet Cup','Regional',[],'The 312-yard finish invites a bold drive. Leave room for the bunker on the right.'),
+ stop('greenvalley','Aquidneck Classic','Regional',[],'After the long par 5 at No. 10, switch gears for back-to-back par threes.'),
+ stop('newport','Orchard Open','Regional',[],'Favor the right side on the 253-yard 16th to avoid the left bunker.'),
+ stop('bethpage','Long Island Open','World',[],'Check your landing area on the sharp dogleg at the 524-yard seventh.'),
+ stop('pinehurst','Sandhills Cup','World',[],'Check your carry over water before driving the 528-yard par 4 at No. 16.'),
+ stop('kapalua','Maui Invitational','World',[],'Leave room for the ball to run on the long downhill finish.'),
+ stop('emirates','Desert Cup','World',[],'Check your carry over the water before attacking the final green.'),
+ stop('oldhead','Kinsale Classic','World',[],'Play the 623-yard 17th in three to leave a short approach.'),
+ stop('troon','Ayrshire Open','World',[],'Watch the wind on the Postage Stamp. The eighth is just 123 yards.')
 ])events.set(e.id,e)
 const eventAt=id=>full(events.get(id))
-// A new season visits every 18-hole course exactly once.
-export const tour=[
+// Keep the original 23-event sequence for saved scorecards and finals.
+const previous=[
  'triggs','swansea','fall-river','hazelton','ledgemont','segregansett',
  'harbour','augusta','torrey','pebble','banff','cabot',
  'melbourne','cape','kawana','valderrama','national','down','portrush',
@@ -68,6 +80,20 @@ export const tour=[
  if(id==='triggs')return {...e,stage:'Local',note:'Open the season in Providence. Watch the pond on the 511-yard sixth.'}
  if(id==='swansea')return {...e,name:'Bay State Open'}
  return e
+})
+export const tourFormat='tour35'
+const after={
+ 'fall-river':['cranston','northkingstown'],
+ segregansett:['meadow','montaup','greenvalley','newport','bethpage','pinehurst'],
+ cabot:['kapalua'],kawana:['emirates'],national:['oldhead'],birkdale:['troon']
+}
+export const tour=previous.flatMap(e=>[e,...(after[e.id]||[]).map(eventAt)])
+// A returning player keeps the same tournament numbers for all completed
+// events and the active card. Only the unplayed part of the season changes.
+const schedules=previous.map((_,keep)=>{
+ if(!keep)return tour
+ const played=previous.slice(0,keep)
+ return played.concat(tour.filter(e=>!played.includes(e)))
 })
 export const courseAt=(event,step)=>event.venues?.[step]??event.id
 const posted=(e,format)=>{
@@ -99,7 +125,8 @@ function legacyEvent(e,i,s){
  return i<2?eventAt(finishes[i]):full(e)
 }
 export function tourFor(s){
- if(!s||s.format==='tour18')return tour
+ if(!s||s.format===tourFormat)return schedules[s?.preserved??0]
+ if(s.format==='tour18')return previous
  return original.map((e,i)=>legacyEvent(e,i,s))
 }
 export function route(index,season){
@@ -137,13 +164,22 @@ function draw(label){
  return ((x^(x>>>16))>>>0)/4294967296
 }
 
-function rivalCard(seed,index,ability,holes,pars,schedule,difficulty){
+// Opponent scores are recomputed when reading a card. Preserve the old
+// difficulty curve through the last saved event, then ramp up to the final.
+function tourProgress(season,index,schedule){
+ const last=(season.preserved||0)-1
+ if(last<=0)return index/(schedule.length-1)
+ if(index<=last)return index/(previous.length-1)
+ const start=last/(previous.length-1)
+ return start+(1-start)*(index-last)/(schedule.length-1-last)
+}
+function rivalCard(seed,index,ability,holes,pars,schedule,difficulty,progress){
  const event=schedule[index],week=seed+'/'+event.id
  const form=(draw(seed)-.5)*.14+(draw(week)-.5)*.28
  // Move the scoring thresholds, never the draws. Pros convert more
  // birdie chances even at the top of the field on the closing stretch.
  const skill=difficulty==='pro' ? .28 : difficulty==='amateur' ? -.25 : 0
- const level=.20+.53*(index/(schedule.length-1))**.75+ability+form+skill
+ const level=.20+.53*progress**.75+ability+form+skill
  return holes.map((number,i)=>{
   const par=pars[i],hole=courseAt(event,i)+'/'+number
   // Everyone faces the same hole difficulty. Par fives offer more
@@ -186,9 +222,9 @@ function roster(playerName){
 
 export function leaderboard(season,index,pars,scores,playerName){
  const schedule=tourFor(season),holes=schedule[index].holes.slice(0,scores.length)
- const difficulty=levelFor(season,index).id
+ const difficulty=levelFor(season,index).id,progress=tourProgress(season,index,schedule)
  const rows=roster(playerName).map(({id,name},i)=>{
-  const card=i?rivalCard(season.number+'/'+id,index,field[i-1][1],holes,pars,schedule,difficulty):scores.slice()
+  const card=i?rivalCard(season.number+'/'+id,index,field[i-1][1],holes,pars,schedule,difficulty,progress):scores.slice()
   return {id,name,scores:card,relative:card.reduce((n,s,h)=>n+s-pars[h],0),points:0}
  })
  return rank(rows,r=>r.relative,scores.length?prize(schedule[index]):0)

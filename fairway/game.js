@@ -1,11 +1,11 @@
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.5.2'
-import {levelFor} from './tour.js?v=11.4'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.5.2'
-import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
-import {courseEdges} from './triggs.js?v=10.5'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.6'
+import {levelFor} from './tour.js?v=11.6'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.6'
+import {roundMenu,confirmNewRound} from './round-menu.js?v=11.6'
+import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {finishCamera} from './player-camera.js?v=11.5.2'
@@ -14,20 +14,21 @@ import {equipLook,showLookFrame} from './looks.js?v=11.5.2'
 import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.5.2'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.6'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
-import {recordRound} from './records.js?v=11.1'
+import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=11.5'
-import {createWoods} from './woods.js?v=11.1'
+import {createWoods} from './woods.js?v=11.6'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
-import {createHorizon} from './horizon.js?v=9.8'
+import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
 import {createGolfAudio} from './audio.js?v=10.6'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
-import {worldTerrain} from './terrain.js?v=11.1'
+import {worldTerrain} from './terrain.js?v=11.6'
+import {courseViews} from './course-views.js?v=11.6'
 import {landmarks} from './landmarks.js?v=9.5'
 import * as T from './three.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
@@ -40,8 +41,8 @@ const coast=[
 import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
-import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.5.2'
+import {catalog} from './courses.js?v=11.6'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.6'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -111,6 +112,8 @@ const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slic
 const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
 const lastHole=hole===course.length-1
+// New regional courses also carry measured elevation grids and per-hole tips.
+const hasTerrain=!!layout.terrain
 // Reproducible practice reads. The short pair starts on opposite
 // sides of the same cup so the sideways motion is easy to compare.
 // Distances are yards, direction is measured clockwise from the tee line.
@@ -227,7 +230,7 @@ const advice=({
  cliffs:'Lay up before the cliff. Check your carry over the inlet on the second shot.',
  pond:'Follow the fairway left. The long way around the bend opens up the green.'
 })[signature]||layout.tip
-if(world||signature){
+if(hasTerrain||signature){
  const delta=layout.terrain?.deltaFt||0
  const caption=[title,layout.name,layout.yards+' yd'].filter(Boolean).join(' · ')
  const elevation=Math.abs(delta)<3?'':(' · '+(delta>0?'Uphill ≈':'Downhill ≈')+Math.abs(delta)+' ft')
@@ -258,7 +261,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.5.2')
+ u.searchParams.set('v','11.6')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -470,7 +473,7 @@ let seed=831+hole*379+season*811
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const mix=(a,b,t)=>a+(b-a)*t,sat=t=>clamp(t,0,1),ease=t=>t*t*(3-2*t)
 // World coordinates are yards, positive course distance runs along negative Z.
-const relief=world?worldTerrain({layout,overview,hole,grade,atMap,banks,style:selected.style}):null
+const relief=hasTerrain?worldTerrain({layout,overview,hole,grade,atMap,banks,style:selected.style}):null
 const isSea=relief?.isSea||(()=>false)
 // Shape the mesh to the exact same surface the putter reads. Use the
 // mapped outline, including shared greens, and fade into the surrounding
@@ -484,7 +487,7 @@ function height(u,v){
  if(dist>10)return baseHeight(u,v)
  const zone=surface(u,v)
  if(zone==='Sand'||zone==='Water'||zone==='Out')return baseHeight(u,v)
- const bed=(world?7.2:1.4)+green.level(u,v)
+ const bed=(hasTerrain?7.2:1.4)+green.level(u,v)
  if(zone==='Green'||dist<=1)return bed
  return mix(bed,baseHeight(u,v),ease((dist-1)/9))
 }
@@ -581,7 +584,10 @@ skyDome.frustumCulled=false;skyDome.renderOrder=-100
 // Parallax ridgelines close the gaps behind the canopy at ground level.
 // A layered silhouette south-west of the Newcastle links. Keep the
 // Florida treeline low, and leave sea-facing views open to the horizon.
-const skyline=({harbour:.12,torrey:.22,cabot:.34,birkdale:.21,carnoustie:.19,national:.28,valderrama:.62,banff:.70,andrews:.16,melbourne:.28,cape:.43,sawgrass:.10,portrush:.24,down:.19})[slug]??.71
+const skyline=({
+ newport:.22,cranston:.39,meadow:.57,montaup:.17,northkingstown:.20,greenvalley:.31,
+ pinehurst:.30,bethpage:.46,troon:.16,oldhead:.26,kapalua:.41,emirates:.16,
+ harbour:.12,torrey:.22,cabot:.34,birkdale:.21,carnoustie:.19,national:.28,valderrama:.62,banff:.70,andrews:.16,melbourne:.28,cape:.43,sawgrass:.10,portrush:.24,down:.19})[slug]??.71
 const mournes=slug==='down'?atan2(layout.transform[3],layout.transform[2])-3.82:null
 const ridges=new T.Group();scene.add(ridges)
 for(let layer=0;layer<3;layer++){
@@ -594,11 +600,11 @@ for(let layer=0;layer<3;layer++){
   const t=a+season*.79+layer*3
   const summit=13+layer*12+6*sin(9*t)+8*cos(5*t)+2.5*cos(t*24)+.86*sin(47*t)+.45*cos(91*t)
   const treetops=.43*cos(691*a+2*sin(223*t))+.34*sin(161*t+6*cos(201*a))
-  const openSky=world&&isSea(r*sin(a),pin*.5+r*cos(a))
+  const openSky=hasTerrain&&isSea(r*sin(a),pin*.5+r*cos(a))
   const bearing=(mournes??0)+a
   const peaks=mournes===null?0:max(0,cos(bearing))**5*(
    11+18*layer+summit*.65+layer*(6*sin(21*bearing+layer*2)+3*cos(38*bearing)+.8*sin(95*bearing)))
-  const top=openSky?-6:world?(summit*skyline+peaks+treetops):(inland?summit:mix(summit*.68,-17,ease(sat((sin(a)+.22)*3.5))))+treetops
+  const top=openSky?-6:hasTerrain?(summit*skyline+peaks+treetops):(inland?summit:mix(summit*.68,-17,ease(sat((sin(a)+.22)*3.5))))+treetops
   // Cool blue haze in the valleys, with sunlit faces along the skyline.
   const face=.92+.17*sin(t*15+sin(32*a))+.07*cos(43*a)
   const base=tint.clone().lerp(mist,.37),crown=tint.clone().multiplyScalar(face)
@@ -608,7 +614,7 @@ for(let layer=0;layer<3;layer++){
   if(i){const j=i*2;indices.push(j-2,j-1,j,j,j-1,j+1)}
  }
  // Ease the skyline into open water rather than ending it in a vertical wall.
- if(world){
+ if(hasTerrain){
   const fade=mournes===null?52:133
   const falloff=new Uint8Array(3072).fill(fade)
   for(let i=0;i<3072;i++)if(pts[6*i+4]===-6){
@@ -656,7 +662,10 @@ for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
 }
 // Keep the tee approach sunlit, but only mow stripes inside the fairway.
-const tone=({harbour:[-6,6,1],banff:[-6,3,8],torrey:[3,5,2],valderrama:[10,2,-4],cabot:[11,7,1],birkdale:[12,4,-2],carnoustie:[8,6,1],national:[-3,7,4],andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1],sawgrass:[-5,7,1],portrush:[11,5,1],down:[6,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]||[0,0,0]
+const tone=({
+ newport:[9,6,2],cranston:[-4,4,3],meadow:[-8,5,5],montaup:[2,6,4],northkingstown:[-4,5,4],greenvalley:[6,3,0],
+ pinehurst:[9,4,-4],bethpage:[-7,3,3],troon:[16,5,-3],oldhead:[-4,7,1],kapalua:[-6,8,2],emirates:[5,8,1],
+ harbour:[-6,6,1],banff:[-6,3,8],torrey:[3,5,2],valderrama:[10,2,-4],cabot:[11,7,1],birkdale:[12,4,-2],carnoustie:[8,6,1],national:[-3,7,4],andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1],sawgrass:[-5,7,1],portrush:[11,5,1],down:[6,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]||[0,0,0]
 if(slug==='banff')rockies({T,scene:ridges,layout,hole,pin,sunset})
 const decor=groundPlan({overview,layout,hole,span,depth,offset,local:localPoint,heading:teeHeading})
 function scenerySurface(u,v){
@@ -666,7 +675,8 @@ function scenerySurface(u,v){
 // Read the simulated surface only when painting the cut. The existing
 // ball, wind and collision code has no dependency on these colors.
 const readSlope=green.slope
-const linksTurf=selected.style==='links'||selected.style==='cape'
+const linksTurf=['links','cape','orchard','sakonnet'].includes(selected.style)
+const roughDryness=({pinehurst:1.3,emirates:.5,newport:.77,montaup:.36,oldhead:.39,melbourne:.67})[slug]??(selected.style==='links'||slug==='cape'?1:0)
 const shadowLength=sun.position.x/sun.position.y
 const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),(g,W,H)=>{
  const im=g.createImageData(W,H)
@@ -760,8 +770,8 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     }
    }
    if(zone!==2&&zone!==3&&!sand){
-    if(world&&!green&&!fair&&!cut){
-     const dry=selected.style==='links'||slug==='cape'?1:slug==='melbourne'?.67:0
+    if(hasTerrain&&!green&&!fair&&!cut){
+     const dry=roughDryness
      const patch=clamp(.41+.28*sin(v*.15+sin(u*.2))+.19*cos(u*.29)+noise*.017,0,1)
      r+=dry*patch*62;gc+=dry*patch*19;b+=dry*patch*13
     }
@@ -1317,7 +1327,7 @@ if(!inland)scatter(outcrop,530,i=>{
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
 const woods=createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
-const horizon=createHorizon({T,scene,inland,hole,sunset})
+const horizon=createHorizon({T,scene,inland,hole,sunset,slug,isSea,pin,seaLevel:relief?.seaLevel})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
   // The keeper's house sits inland from the light. Everything shares one draw call
@@ -1672,8 +1682,9 @@ function parkLandmarks(){
   ctx.restore();grass.needsUpdate=true
 }
 
-if(world){
+if(hasTerrain){
  landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
+ if(season>=19)courseViews({T,scene,ridges,slug,hole,pin,layout,meshFloor,surface:scenerySurface,axis,sunset,isSea,seaLevel:relief.seaLevel})
  if(slug==='harbour'&&hole===17)harbourLight({T,scene,layout,pin,sunset,seaLevel:relief.seaLevel})
  if(slug==='sawgrass'&&hole===16)islandGreen({T,scene,pin,layout,meshFloor,sunset})
 }else if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
@@ -3424,7 +3435,7 @@ function hit(){
     const cx=X-b*sin(dir),cv=Z-b*cos(dir)
     if(!splashed)Y=contact(t,X,Z,flightY)
     const look=followPoint(X,Z,Y,t)
-    if(splashed)look.y=world?max(-2.75,height(X,Z)):inland?waterLevel:-4
+    if(splashed)look.y=hasTerrain?max(-2.75,height(X,Z)):inland?waterLevel:-4
     const follow=new V(cx,max(height(cx,cv)+1.35,look.y+b*(.54+.20*sin(PI*t))),-cv)
     cam.position.copy(begin).lerp(follow,blend)
     cam.lookAt(look.add(new V(0,b*.117,0)));cam.quaternion.slerp(q,1-ease(sat(t*14)))
@@ -3747,14 +3758,14 @@ $('view').onclick=()=>{
  if(timing||won||drag||planTouches.size)return
  if(busy){if(review){cancelAnimationFrame(frame);finish()}return}
  function finish(){document.body.classList.remove('touring');busy=review=false;$('view').textContent='Flyover';update()}
- if(world||signature)document.body.classList.add('touring')
+ if(hasTerrain||signature)document.body.classList.add('touring')
  busy=review=true;$('view').textContent='Skip';player.visible=false;flag.visible=pennantShadow.visible=true;flag.scale.setScalar(1)
- $('guide').textContent=world||signature?($('holeNote').textContent+'\n'+advice):title+' · '+(layout.yards||pin)+' yards'
+ $('guide').textContent=hasTerrain||signature?($('holeNote').textContent+'\n'+advice):title+' · '+(layout.yards||pin)+' yards'
  animate(7000,t=>{
   const v=(pin-2)*ease(t),u=axis(v)+10*sin(t*6.28)
   const next=min(pin,v+44)
-  cam.position.set(u,(world?meshFloor(u,v)+15:14)+28*sin(t*PI),25-v)
-  cam.lookAt(axis(next),world?meshFloor(axis(next),next):1,-next)
+  cam.position.set(u,(hasTerrain?meshFloor(u,v)+15:14)+28*sin(t*PI),25-v)
+  cam.lookAt(axis(next),hasTerrain?meshFloor(axis(next),next):1,-next)
  },finish)
 }
 // The camera is fixed during a one-finger drag. Redraw the HUD at most
@@ -4050,14 +4061,14 @@ $('menu').onclick=()=>{
   const b=document.createElement('button');b.className='venue';b.id=id
   if(current)b.setAttribute('aria-current','true')
   const action=current?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play'
-  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+(entry.season>=11?'<i class="newCourse">New</i>':'')+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
+  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+(entry.season>=19?'<i class="newCourse">New</i>':'')+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
   b.onclick=()=>{
    if(current)return $('courses').close()
    if(!progress)return nav(id)
    confirmNewRound({venue:entry.name,paired:config.mode!=='solo',hole:Math.min(entry.count,(data.scores?.length||0)+1),
     startOver:()=>startNew(id),resume:()=>nav(id)})
   }
-  $(entry.world?'world':entry.season?'mass':'coast').append(b)
+  $(entry.world?'world':entry.season&&entry.state!=='RI'?'mass':'coast').append(b)
  }
  $('practice').replaceChildren()
  course.forEach((o,i)=>{
@@ -4066,13 +4077,13 @@ $('menu').onclick=()=>{
   b.onclick=()=>nav(slug,i+1);$('practice').append(b)
  })
  showLedger()
- $('region').textContent=selected.town+(inland&&!world?season?' · Massachusetts':' · Rhode Island':'')
+ $('region').textContent=selected.town+(inland&&!world?season&&selected.state!=='RI'?' · Massachusetts':' · Rhode Island':'')
  $('courseName').textContent=local?.course||venue
  $('courseStats').textContent=(inland?(local.tee||'Blue')+' tees · ':'')+course.reduce((n,o)=>n+(o.yards||o.pin),0).toLocaleString('en-US')+' yd · Par '+parSum
  $('mapBox').hidden=!inland
  if(inland){
-  $('viaGeofabrik').hidden=world
-  if(world){
+  $('viaGeofabrik').hidden=hasTerrain
+  if(hasTerrain){
    $('mappingNote').textContent=local.note+' Mapped routes use adjusted tee positions to match each hole’s published yardage. The distance to the pin is a straight line. Elevation changes are estimates. The game compresses the slopes for visibility. Pin locations, breaks, buildings and vegetation are approximate. This is an independent recreation. Elevation data '+local.terrain.source
   }
   const src=local.scorecard||'https://triggs.us/the-course/'
@@ -4085,7 +4096,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.5.2')
+ home.searchParams.set('v','11.6')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

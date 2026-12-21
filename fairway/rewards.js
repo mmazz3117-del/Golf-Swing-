@@ -1,6 +1,6 @@
 // Clubhouse currency is independent of the points that determine tour rank.
 // Only posted scorecards count, including those from earlier versions.
-import {tourFor,levelFor,leaderboard,standings} from './tour.js?v=11.4'
+import {tourFor,levelFor,leaderboard,standings} from './tour.js?v=11.6'
 
 const positive=n=>Number.isSafeInteger(n)&&n>0
 const player=rows=>rows.find(r=>r.id==='you')
