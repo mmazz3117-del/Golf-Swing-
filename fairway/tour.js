@@ -106,6 +106,19 @@ export function route(index,season){
  return tourFor(season)[index].holes.slice()
 }
 
+export const levels=[
+ {id:'amateur',name:'Amateur',wind:.55},
+ {id:'club',name:'Club',wind:1},
+ {id:'pro',name:'Pro',wind:1.45}
+]
+// Only unstarted tournaments use the player's current preference.
+// A saved card without a level always has the original Club conditions.
+export function levelFor(season,index=season?.results?.length??0){
+ const card=season?.results?.[index]??(index===season?.results?.length?season.active:null)
+ const id=card?card.level:season?.level
+ return levels.find(l=>l.id===id)??levels[1]
+}
+
 // Fifteen recurring opponents. The spread in ability is stable, while
 // individual players can have a hot season, a cold week or a great hole.
 const field=[
@@ -124,10 +137,13 @@ function draw(label){
  return ((x^(x>>>16))>>>0)/4294967296
 }
 
-function rivalCard(seed,index,ability,holes,pars,schedule){
+function rivalCard(seed,index,ability,holes,pars,schedule,difficulty){
  const event=schedule[index],week=seed+'/'+event.id
  const form=(draw(seed)-.5)*.14+(draw(week)-.5)*.28
- const level=.20+.53*(index/(schedule.length-1))**.75+ability+form
+ // Move the scoring thresholds, never the draws. Pros convert more
+ // birdie chances even at the top of the field on the closing stretch.
+ const skill=difficulty==='pro' ? .28 : difficulty==='amateur' ? -.25 : 0
+ const level=.20+.53*(index/(schedule.length-1))**.75+ability+form+skill
  return holes.map((number,i)=>{
   const par=pars[i],hole=courseAt(event,i)+'/'+number
   // Everyone faces the same hole difficulty. Par fives offer more
@@ -135,7 +151,7 @@ function rivalCard(seed,index,ability,holes,pars,schedule){
   const ease=Math.min(1,Math.max(0,level+(draw(hole)-.5)*.2+(par-4)*.10))
   const miss=1-ease
   const eagle=par===5?.004+.035*ease*ease:par===4?.002*ease:.0003
-  const birdie=.025+.265*ease
+  const birdie=.025+.265*ease+(difficulty==='pro' ? .065 : 0)
   const triple=.031*miss*miss
   const double=.011+.15*miss*miss
   const bogey=.075+.355*miss
@@ -170,8 +186,9 @@ function roster(playerName){
 
 export function leaderboard(season,index,pars,scores,playerName){
  const schedule=tourFor(season),holes=schedule[index].holes.slice(0,scores.length)
+ const difficulty=levelFor(season,index).id
  const rows=roster(playerName).map(({id,name},i)=>{
-  const card=i?rivalCard(season.number+'/'+id,index,field[i-1][1],holes,pars,schedule):scores.slice()
+  const card=i?rivalCard(season.number+'/'+id,index,field[i-1][1],holes,pars,schedule,difficulty):scores.slice()
   return {id,name,scores:card,relative:card.reduce((n,s,h)=>n+s-pars[h],0),points:0}
  })
  return rank(rows,r=>r.relative,scores.length?prize(schedule[index]):0)

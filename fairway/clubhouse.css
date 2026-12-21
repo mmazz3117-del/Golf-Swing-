@@ -364,3 +364,37 @@
 .priorGolfers summary{color:#ffdf9f;font-weight:700;cursor:pointer;padding:12px 0}
 .priorGolfers button{width:100%;font-size:14px;margin:5px 0}
 @media(max-width:360px){#clubhouse .identity canvas{width:35px;height:35px}#clubhouse .identity #rename{padding:0 7px}}
+
+/* The previous shot’s distance is stale once the ball stops. */
+.striking.settled #stats{display:none}
+/* Post-shot score ribbon */
+#nextLie{pointer-events:auto}
+#recapHoles{display:none}
+.striking.settled.drained #flightReadout{
+ width:min(358px,92%);padding:12px 14px 10px;border-radius:15px;column-gap:8px;
+ background:radial-gradient(ellipse at 0 0,#216053f7,transparent 78%),linear-gradient(110deg,#092f35fa,#031e28fa);
+ border-top:2px solid #f6d391
+}
+.settled.drained #phase{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:750}
+.settled.drained #travel{font-size:clamp(21px,6vw,26px);color:#fff8e9}
+.settled.drained #recapHoles{
+ grid-column:1/-1;display:flex;border-top:1px solid #d1f2de42;margin-top:6px;padding-top:7px;
+ text-align:center;align-items:center;font:600 13px/1.22 system-ui;color:#def5e9;justify-content:center
+}
+#recapHoles span{flex:1;min-width:0}
+#recapHoles span+span{border-left:1px solid #b4dcda2e}
+#recapHoles small{font:650 10px/1.2 system-ui;color:#bbd9d3;margin:0 0 3px;letter-spacing:0}
+#recapHoles b{display:block;margin:auto;line-height:20px;width:21px;font-size:13px}
+#recapHoles b.under{box-shadow:inset 0 0 0 1px #84ecd2;border-radius:50%}
+#recapHoles span[aria-current] b{background:#ffe1a0;color:#0e3231;border-radius:50%;text-shadow:none;box-shadow:none}
+#recapHoles span[aria-current] small{color:#ffe1a0}
+@media(max-height:530px){
+ .striking.settled.drained #flightReadout{left:3%;transform:none;width:min(325px,60%);padding:6px 10px 6px 13px;bottom:max(3%,var(--safe-bottom))}
+ .settled.drained #recapHoles{margin-top:2px;padding-top:4px}
+ .settled.drained #travel{font-size:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .striking.settled #flightReadout{animation:showRecap .36s cubic-bezier(.16,.77,.42,1) both}
+ .drained.settled #recapHoles{animation:showRecap .34s .22s ease-out both}
+ @keyframes showRecap{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+}

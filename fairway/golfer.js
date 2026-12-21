@@ -142,7 +142,7 @@ export function createGolfer(T,scene,kitColors={}){
    section(.91,.13,.101,blue,0,-.014),section(.992,.138,.105,blue,-.015),section(1.048,.098,.086,blue,-.02)
   ],20)
  }
- function arm(a,b,c,side,grip){
+ function arm(a,b,c,side,grip,relax=0){
   const upper=b.clone().sub(a),fore=c.clone().sub(b),L=upper.length(),M=fore.length()
   const sleeve=fit(frame(a,upper),sleeveFit),wrist=fit(frame(b,fore),mix(1,sleeveFit,.64))
   loft(sleeve,[
@@ -162,8 +162,11 @@ export function createGolfer(T,scene,kitColors={}){
   ])
   const color=glove?gloveColor:tan
   oval(grip,.047,.056,.038,color,12,glove&&plaid)
-  for(let i=0;i<4;i++)oval(offset(grip,.031,i*.018-.028,.012*side),.021,.011,.027,glove?trim:skin,8)
-  oval(offset(grip,-.024,-.013,-.018*side),.019,.04,.022,color,8)
+  for(let i=0;i<4;i++){
+   const reach=relax*(1-.14*abs(2-i))
+   oval(offset(grip,.031+.031*reach,i*.018-.028,.012*side-.035*relax),.021+.029*reach,.011,.027-.014*relax,glove?trim:skin,8)
+  }
+  oval(offset(grip,-.024+.041*relax,-.013+.055*relax,-.018*side),.019+.019*relax,.04-.024*relax,.022,color,8)
  }
  // A single translucent texture holds all silhouettes so overlapping limbs
  // don't double-darken the grass. Its grid follows the ground around both feet.
@@ -195,7 +198,88 @@ export function createGolfer(T,scene,kitColors={}){
   const a=i?keys[i-1]:[c[0],c[1],b[2]+(back?-.32:.46),back?-.95:-1.36]
   return b.map((n,k)=>n+.5*s*((c[k]-a[k])+s*((2*a[k]-5*n+4*c[k]-d[k])+s*(3*(n-c[k])+d[k]-a[k]))))
  }
- group.pose=function(amount,name,clock,ground,sun,ballRadius,settled=1,release=0,strength=1){
+ // A post-shot gesture uses the same body and grip mesh as the replay.
+ // Turn through the hips and shoulders at different speeds. A good score
+ // gets a quick pull of the trail fist, with the club in the gloved hand.
+ function response({t,relative,putt}){
+  const good=relative<0,bad=relative>0
+  const rise=smooth((t+.04)/.36),turn=smooth((t+.06)/.75)
+  const nod=sin(PI*smooth((t-.26)/.38)),drop=bad?smooth((t-.14)/.38):0
+  const lift=good?smooth((t-.04)/.29)-smooth((t-.33)/.15):0
+  const pull=good?smooth((t-.32)/.18)-smooth((t-.54)/.36):0
+  const release=smooth((t-.48)/.51)
+  return {
+   shift:.14,hips:.24+.49*turn+.065*pull,
+   settle:.02+.025*rise-.014*pull,weight:.055+.068*turn,
+   lean:(putt?.24:.11)*(1-rise)+.044+.053*pull+.042*drop,
+   chest:.42+.62*turn-.17*pull+.054*lift+.11*release,
+   gaze:1.18+.20*rise-(good?.24:.14)*release-.32*drop,
+   pitch:(putt?-.28:-.13)*(1-rise)-.052-.135*nod-.28*drop+.09*lift+(good?.067:-.09)*release,
+   rise,turn,lift,pull,drop,release,extra:relative<=-2?1:0
+  }
+ }
+ let putter
+ function reactArms(chest,motion,name,ground){
+  const {rise,turn,lift,pull,drop,release,extra}=motion
+  // Angles from vertical in the rotating shoulder frame. The forearm
+  // carries the hand, keeping both segments at their fitted lengths.
+  const axis=basis(v(),motion.chest)
+  const limb=(angle,spread)=>at(axis,sin(angle)*cos(spread),-cos(angle)*cos(spread),sin(spread))
+  let drawClub
+  const drawArm=(side,a,b,f,k)=>{
+   const shoulder=at(chest,.013,-.061+.014*lift,.181*side)
+   const bend=shoulder.clone().addScaledVector(limb(a,b),.337*stature)
+   const along=limb(f,k)
+   const joint=bend.clone().addScaledVector(along,.318*stature)
+   const center=joint.clone().addScaledVector(along,.057)
+   let hand
+   if(side<0){
+    // The grip stays centered in the glove as the putter swings up.
+    const drive=['Driver','3 wood','Hybrid'].includes(name)
+    const length=drive?1.015:name==='Putter'?.83:.896
+    const angle=.68+.18*rise+.11*lift-.29*turn+.05*pull-.23*release
+    const dir=limb(angle,-.36-.11*rise+.49*release)
+    const tip=center.clone().addScaledVector(dir,length)
+    const minY=ground(tip.x,tip.z)+.078
+    if(tip.y<minY){
+     const fall=min(.99,max(.01,(center.y-minY)/length))
+     dir.y=0;dir.setLength(sqrt(1-fall*fall));dir.y=-fall
+     tip.copy(center).addScaledVector(dir,length)
+    }
+    hand=frame(center,dir.clone().negate(),axis.i)
+    // Preserve the replay mesh's fixed vertex order, arms then club.
+    drawClub=()=>{
+     line(at(hand,0,.125,0),at(hand,0,-.149,0),.018,0x162236,.013)
+     line(at(hand,0,.123,0),at(hand,0,.115,0),.019,0xdbbc72)
+     line(at(hand,0,-.149,0),tip,.008,drive?0x263344:0xabbac2,.005)
+     line(tip,tip.clone().addScaledVector(dir,-.075),.012,0x536174,.008)
+     dark(center,tip,.009);dark(tip,tip.clone().addScaledVector(hand.i,.074),.036)
+    }
+    if(name==='Putter'&&!putter){
+     putter=new T.Group();group.add(putter)
+     detail(putter,brick,0xcbd5dc,.05,0,-.014,.151,.031,.018)
+     detail(putter,brick,0x142333,.05,0,.016,.124,.026,.048)
+     detail(putter,brick,0xf3ce81,.05,.014,.016,.005,.002,.044)
+    }
+    wood.visible=drive;iron.visible=!drive&&name!=='Putter'
+    if(putter)putter.visible=name==='Putter'
+    const blade=drive?wood:name==='Putter'?putter:iron
+    blade.position.copy(tip)
+    blade.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(hand.i,hand.j,hand.k))
+   }else{
+    hand=frame(center,limb(f+PI/2,0),along)
+   }
+   arm(shoulder,bend,joint,side,hand,side>0?1-smooth((lift+pull)*3):0)
+   dark(shoulder,bend,.077*sleeveFit);dark(bend,hand.p,.048)
+  }
+  drawArm(-1,.15-.21*rise+.12*lift+.09*release,-.21-.075*rise+.067*release,
+   .95+.42*rise-.48*turn+.17*lift-.09*drop+.12*release,-.04-.09*turn+.22*release)
+  drawArm(1,.16-.24*rise+(.64+.21*extra)*lift-.26*pull+.10*turn-.13*release,.24+.17*lift,
+   .66-.20*rise+2.31*lift+1.34*pull+.08*turn-.14*drop+.18*release,.02-.38*lift-.27*pull-.12*release)
+  drawClub()
+ }
+ group.pose=function(amount,name,clock,ground,sun,ballRadius,settled=1,release=0,strength=1,reaction=null){
+  const motion=reaction&&response(reaction)
   const back=amount<0,t=sat(abs(amount)/(back?1.98:2.29))
   const drive=name==='Driver'||name==='3 wood'||name==='Hybrid'
   const shorter=drive?0:name==='5 iron'?.08:name==='7 iron'?.12:.17
@@ -210,7 +294,7 @@ export function createGolfer(T,scene,kitColors={}){
   const unwind=smooth((release-.31)/.69)*post
   const compress=smooth(release/.58)*(1-.68*smooth((release-.58)/.42))*post
   const lag=back?sin(PI*smooth(release))*load:0
-  const shift=.034+shorter
+  const shift=motion?motion.shift:.034+shorter
   const stance=group.rotation.y
   const key=[group.position.x,group.position.z,group.scale.x,stance].join(':')
   if(key!==lastGround){
@@ -234,10 +318,15 @@ export function createGolfer(T,scene,kitColors={}){
   const left=footing(-1),right=footing(1)
   const heightShift=(left+right)*.5
   const breathe=sin(clock*2.36)*(1-smooth(p*6))*settled*.004
-  const pelvis=windup*(back?.63:1.26)+.5*open
+  const pelvis=motion?motion.hips:windup*(back?.63:1.26)+.5*open
   const hipsBase=basis(v(-1.186+shift+.058*follow-.018*compress,
    .937*stature+.043*follow+heightShift-.025*compress,
    .029-.13*follow-.047*windup-.082*weight),pelvis)
+  if(motion){
+   hipsBase.p.x+=.043*motion.rise
+   hipsBase.p.y+=motion.settle
+   hipsBase.p.z-=motion.weight
+  }
   const hips=fit(hipsBase,build*(woman?.95:1),build)
   for(const side of [-1,1]){
    const lift=side>0?.21*open+follow:0
@@ -254,6 +343,10 @@ export function createGolfer(T,scene,kitColors={}){
    const knee=ankle.clone().lerp(hip,.45)
    knee.x+=.15-.106*follow*(side<0?1:.32)+.034*compress+(side<0?-.048*open:.055*open)
    knee.z+=side*.039+max(0,-windup)*(side<0?.103:.028)-lift*.18-(side<0?.033:.068)*weight
+   if(motion){
+    knee.x-=.05+.046*motion.rise-.022*motion.pull
+    knee.z-=motion.weight*(side===1?.92:.24)
+   }
    trousers(hip,knee,ankle)
    dark(hip,knee,.098*build);dark(knee,ankle,.077)
    dark(at(foot,-.06,.031,0),at(foot,.14,.03,0),.069)
@@ -269,11 +362,11 @@ export function createGolfer(T,scene,kitColors={}){
   for(const s of [-1,1]){
    line(at(hips,-.168,.001,s*.041),at(hips,-.136,.003,s*.136),.005,0x101d31)
   }
-  const lean=.493-.295*follow+.024*p*(back?1:0)+.025*compress
+  const lean=motion?motion.lean:.493-.295*follow+.024*p*(back?1:0)+.025*compress
   const core=frame(at(hips,.013,.082,0),v(sin(lean),cos(lean),.04+windup*.035+.083*weight))
   const reachWeight=smooth(p/.1)
   const lift=heightShift+breathe*reachWeight+.016*follow
-  const turn=windup*(back?1.51:1.92)+.105*(1-rotate)+.196*unwind
+  const turn=motion?motion.chest:windup*(back?1.51:1.92)+.105*(1-rotate)+.196*unwind
   function rotateFrame(y,t){
    const f=offset(core,0,y*stature,0)
    f.i=f.i.clone().applyAxisAngle(f.j,t);f.k=f.k.clone().applyAxisAngle(f.j,t)
@@ -308,68 +401,73 @@ export function createGolfer(T,scene,kitColors={}){
   }
   oval(offset(chest,.114,-.071,.114),.009,.023,.017,0xe3e6c9)
   const face=smooth((p-.32)/.63)*follow
-  head.position.copy(at(chest,.053,.16,.007))
+  head.position.copy(at(chest,.053,motion?.17:.16,.007))
   head.position.z+=.032*windup+.035*weight
-  head.rotation.set(.055*windup,1.25*face-.05,-.657+.55*face+.014*sin(clock*1.83)*settled*(1-rotate),'YXZ')
+  if(motion)head.rotation.set(.038*motion.pull,motion.gaze,motion.pitch,'YXZ')
+  else head.rotation.set(.055*windup,1.25*face-.05,-.657+.55*face+.014*sin(clock*1.83)*settled*(1-rotate),'YXZ')
   const neck=at(chest,0,.031,0),base=v(-.022,-.046,0).applyQuaternion(head.quaternion).add(head.position)
   line(neck,base,.068*sleeveFit,skin,.059*(woman?.9:1))
   dark(hips.p,chest.p,.167*build);dark(neck,head.position,.098)
   dark(head.position,head.position.clone().add(v(.129,-.011,0).applyQuaternion(head.quaternion)),.078)
-  // Match the relaxed, low grip in the playing view. Carry the hands
-  // toward the target as the hips open, keeping the lead arm extended.
-  const start=[-.694+shorter*.70,.808-.108*shorter-.216*(stature-1),.085-.125*unwind,0]
-  const keys=back?[start,[-.658,.937,.416,1.03],[-.714,1.224,.631,2.18],[-.86,1.55,.639,3.32],[-1.021,1.772,.507,4.36]]:
-   [start,[-.658,.93,-.395,1.14],[-.724,1.222,-.642,2.28],[-.946,1.562,-.686,3.57],[-1.327,1.772,-.389,4.63]]
-  const [hx,hy,hz,radian]=path(keys,p,back)
-  // Fit the reach and shaft from a shared address pose. Scaling the rig itself
-  // would move the feet off sloping ground and change the point of impact.
-  const wrist=v(hx+shorter*.48*rotate-.049*lag,hy*stature+lift*.81-.083*lag,hz-.06*lag)
-  // A small waggle behind the ball avoids lifting both elbows.
-  const waggle=settled*(1-smooth(p*5))*(1+.038*sin(clock*3.8))
-  const toe=v(-.035,drive?.047:.035,ballRadius+(drive?.054:.024))
-  const address=v(start[0],start[1]*stature+heightShift*.81,start[2])
-  const neutral=toe.clone().sub(address)
-  const shaftLength=neutral.length()
-  toe.x-=.009*waggle
-  toe.z+=.031*waggle
-  toe.y+=.003*waggle
-  neutral.subVectors(toe,address).setLength(shaftLength)
-  wrist.add(toe.clone().sub(neutral).sub(address))
-  const hinge=new T.Quaternion().setFromAxisAngle(v(-.814,-.58,0).normalize(),back?radian+.26*lag:-radian)
-  const shaft=neutral.normalize().applyQuaternion(hinge)
-  const dir=shaft.clone()
-  // The club wraps around the back shoulder on the finish, clear of the cap.
-  dir.x-=.25*smooth((p-.68)/.32)
-  dir.normalize()
-  const grip=frame(wrist,dir.clone().negate(),v(.74,.66,0))
-  // Keep contact fixed across all fittings. Let the elbows absorb small
-  // reach differences close to the ball, then constrain both hands together.
-  const shoulders=[-1,1].map(side=>at(chest,.013,-.021-.014*side*(1-rotate),.196*side))
-  for(let i=0;i<3&&reachWeight;i++)for(const side of [-1,1]){
-   const reach=at(grip,-.039,-side*.044,.021*side).sub(shoulders[(side+1)/2])
-   const length=reach.length()
-   if(length>.653*stature)wrist.addScaledVector(reach,reachWeight*(.653*stature/length-1))
+  if(motion)reactArms(chest,motion,name,ground)
+  else{
+   if(putter)putter.visible=false
+   // Match the relaxed, low grip in the playing view. Carry the hands
+   // toward the target as the hips open, keeping the lead arm extended.
+   const start=[-.694+shorter*.70,.808-.108*shorter-.216*(stature-1),.085-.125*unwind,0]
+   const keys=back?[start,[-.658,.937,.416,1.03],[-.714,1.224,.631,2.18],[-.86,1.55,.639,3.32],[-1.021,1.772,.507,4.36]]:
+    [start,[-.658,.93,-.395,1.14],[-.724,1.222,-.642,2.28],[-.946,1.562,-.686,3.57],[-1.327,1.772,-.389,4.63]]
+   const [hx,hy,hz,radian]=path(keys,p,back)
+   // Fit the reach and shaft from a shared address pose. Scaling the rig itself
+   // would move the feet off sloping ground and change the point of impact.
+   const wrist=v(hx+shorter*.48*rotate-.049*lag,hy*stature+lift*.81-.083*lag,hz-.06*lag)
+   // A small waggle behind the ball avoids lifting both elbows.
+   const waggle=settled*(1-smooth(p*5))*(1+.038*sin(clock*3.8))
+   const toe=v(-.035,drive?.047:.035,ballRadius+(drive?.054:.024))
+   const address=v(start[0],start[1]*stature+heightShift*.81,start[2])
+   const neutral=toe.clone().sub(address)
+   const shaftLength=neutral.length()
+   toe.x-=.009*waggle
+   toe.z+=.031*waggle
+   toe.y+=.003*waggle
+   neutral.subVectors(toe,address).setLength(shaftLength)
+   wrist.add(toe.clone().sub(neutral).sub(address))
+   const hinge=new T.Quaternion().setFromAxisAngle(v(-.814,-.58,0).normalize(),back?radian+.26*lag:-radian)
+   const shaft=neutral.normalize().applyQuaternion(hinge)
+   const dir=shaft.clone()
+   // The club wraps around the back shoulder on the finish, clear of the cap.
+   dir.x-=.25*smooth((p-.68)/.32)
+   dir.normalize()
+   const grip=frame(wrist,dir.clone().negate(),v(.74,.66,0))
+   // Keep contact fixed across all fittings. Let the elbows absorb small
+   // reach differences close to the ball, then constrain both hands together.
+   const shoulders=[-1,1].map(side=>at(chest,.013,-.021-.014*side*(1-rotate),.196*side))
+   for(let i=0;i<3&&reachWeight;i++)for(const side of [-1,1]){
+    const reach=at(grip,-.039,-side*.044,.021*side).sub(shoulders[(side+1)/2])
+    const length=reach.length()
+    if(length>.653*stature)wrist.addScaledVector(reach,reachWeight*(.653*stature/length-1))
+   }
+   for(const side of [-1,1]){
+    const shoulder=shoulders[(side+1)/2]
+    const hand=offset(grip,0,-side*.044,0)
+    const joint=hand.p.clone().addScaledVector(grip.i,-.039).addScaledVector(grip.k,side*.021)
+    const bend=elbow(shoulder,joint,v(-1,-.39-(side>0?.84*lag:0),.57*side-.55*lag))
+    arm(shoulder,bend,joint,side,hand)
+    dark(shoulder,bend,.077*sleeveFit);dark(bend,hand.p,.048)
+   }
+   const end=wrist.clone().addScaledVector(dir,shaftLength)
+   line(at(grip,0,.145,0),at(grip,0,-.125,0),.018,0x162236,.013)
+   line(at(grip,0,.143,0),at(grip,0,.134,0),.019,0xdbbc72)
+   line(at(grip,0,-.125,0),end,.008,drive?0x263344:0xabbac2,.005)
+   line(end,end.clone().addScaledVector(dir,-.084),.012,0x536174,.008)
+   dark(wrist,end,.009);dark(end,end.clone().addScaledVector(grip.i,.073),.036)
+   wood.visible=drive;iron.visible=!drive
+   const blade=drive?wood:iron
+   blade.position.copy(end)
+   // Follow the shaft through the full arc without flipping the clubface
+   // as the shaft passes through 180 degrees.
+   blade.quaternion.setFromUnitVectors(shaft,dir).multiply(hinge)
   }
-  for(const side of [-1,1]){
-   const shoulder=shoulders[(side+1)/2]
-   const hand=offset(grip,0,-side*.044,0)
-   const joint=hand.p.clone().addScaledVector(grip.i,-.039).addScaledVector(grip.k,side*.021)
-   const bend=elbow(shoulder,joint,v(-1,-.39-(side>0?.84*lag:0),.57*side-.55*lag))
-   arm(shoulder,bend,joint,side,hand)
-   dark(shoulder,bend,.077*sleeveFit);dark(bend,hand.p,.048)
-  }
-  const end=wrist.clone().addScaledVector(dir,shaftLength)
-  line(at(grip,0,.145,0),at(grip,0,-.125,0),.018,0x162236,.013)
-  line(at(grip,0,.143,0),at(grip,0,.134,0),.019,0xdbbc72)
-  line(at(grip,0,-.125,0),end,.008,drive?0x263344:0xabbac2,.005)
-  line(end,end.clone().addScaledVector(dir,-.084),.012,0x536174,.008)
-  dark(wrist,end,.009);dark(end,end.clone().addScaledVector(grip.i,.073),.036)
-  wood.visible=drive;iron.visible=!drive
-  const blade=drive?wood:iron
-  blade.position.copy(end)
-  // Follow the shaft through the full arc without flipping the clubface
-  // as the shaft passes through 180 degrees.
-  blade.quaternion.setFromUnitVectors(shaft,dir).multiply(hinge)
   if(init){
    if(cursor>pos.length)throw Error('Golfer mesh exceeds allocation')
    body.setAttribute('position',new T.BufferAttribute(pos.subarray(0,cursor),3).setUsage(T.DynamicDrawUsage))
@@ -382,4 +480,52 @@ export function createGolfer(T,scene,kitColors={}){
  }
  group.shadow=shadow
  return group
+}
+
+
+// A separate rig keeps the replay clock and swing pose intact. Use local
+// metres for the camera and convert to course yards alongside the golfer.
+export function golferReaction({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club}){
+ const rig=createGolfer(T,scene,golfer)
+ const hand=golfer.left?-1:1,scale=1/.9144,base=meshFloor(x,z)
+ const stature=1+.16*(Math.max(0,Math.min(1,(golfer.height??50)/100))-.5)
+ rig.rotation.y=-dir;rig.position.set(x,base,-z);rig.scale.set(scale*hand,scale,scale)
+ rig.updateMatrixWorld(true)
+ const world=(u,y,v)=>new T.Vector3(u,y,v).applyMatrix4(rig.matrixWorld)
+ const ground=(u,v)=>{
+  const p=world(u,0,v)
+  return (meshFloor(p.x,-p.z)-base)/scale
+ }
+ const feet=(ground(-.995,-.213)+ground(-.995,.213))*.5
+ const lens=cam.fov,eyeBefore=cam.position.clone(),aimBefore=cam.quaternion.clone(),relative=score-par
+ const nodes=[rig,rig.shadow]
+ return {
+  frame(t){
+   rig.pose(0,putt?'Putter':club,t*2.45,ground,sun.position,.021,1,0,1,{t,relative,putt})
+   // Track a short arc with an easing push-in. Keep the head above the
+   // lower third and leave room for a raised elbow on portrait phones.
+   const progress=t*(2-t),yaw=-.97+.56*progress
+   const span=Math.max(1.76,Math.min(2.97,1.245/cam.aspect))*(1.05-.096*progress)
+   const distance=3.88-.34*progress
+   const center=-.89-.071*progress,along=-.19-.10*progress
+   const eye=world(center+distance*Math.cos(yaw),feet+1.46*stature,along-distance*Math.sin(yaw))
+   eye.y=Math.max(eye.y,meshFloor(eye.x,-eye.z)+.68)
+   cam.fov=2*Math.atan(span*stature/(2*distance))*180/Math.PI
+   cam.updateProjectionMatrix()
+   cam.position.copy(eye)
+   cam.lookAt(world(center,feet+1.201*stature,along))
+  },
+  dispose(){
+   cam.position.copy(eyeBefore);cam.quaternion.copy(aimBefore)
+   cam.fov=lens;cam.updateProjectionMatrix()
+   scene.remove(...nodes)
+   const resources=new Set()
+   for(const node of nodes)node.traverse(o=>{
+    if(o.geometry)resources.add(o.geometry)
+    if(o.material)resources.add(o.material)
+    if(o.material?.map)resources.add(o.material.map)
+   })
+   for(const resource of resources)resource.dispose()
+  }
+ }
 }

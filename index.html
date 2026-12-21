@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.3">
-<link rel="modulepreload" href="./clubhouse.js?v=11.3">
+<link rel="modulepreload" href="./launch.js?v=11.4">
+<link rel="modulepreload" href="./clubhouse.js?v=11.4">
 <link rel="modulepreload" href="./studio.js?v=10.6.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.3">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.4">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/on-par-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/on-par.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/on-par-32.png">
@@ -326,7 +326,7 @@ html:not([data-playing]) #welcome{background:
 .touring #controls,.touring #bar{display:none}
 @media(max-width:440px){header small{letter-spacing:1px;font-size:9px}}
 </style>
-<link rel="stylesheet" href="./clubhouse.css?v=11.3">
+<link rel="stylesheet" href="./clubhouse.css?v=11.4">
 <link rel="stylesheet" href="./range.css?v=10.0">
 <link rel="stylesheet" href="./records.css?v=9.7">
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
@@ -335,7 +335,7 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
 <link rel="stylesheet" href="./round-menu.css?v=11.0">
-<link rel="stylesheet" href="./career.css?v=11.3">
+<link rel="stylesheet" href="./career.css?v=11.4">
 <link rel="stylesheet" href="./my-golfer.css?v=11.3">
 <link rel="stylesheet" href="./sponsors.css?v=11.3">
 <link rel="stylesheet" href="./long-holes.css?v=11.3"><style>
@@ -388,7 +388,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 </section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
 <div id="tools"><div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
-<span class="slopeKey" role="img" aria-label="Arrows point downhill. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
+<span class="slopeKey" role="img" aria-label="Marks flow downhill along the grid. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
 <span id="aimHint">Drag to aim · Pinch to zoom</span>
 <button hidden id="lieAim" aria-haspopup="dialog" aria-controls="lieBook"></button>
 <button hidden id="traceAim"></button>
@@ -433,7 +433,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
   <span id="scorer"></span>
  </div>
 </div>
-<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span>
+<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span><div id="recapHoles"></div>
  <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
 </div>
 <div id="passTurn" hidden>
@@ -470,7 +470,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
-<span class="slopeKey" role="img" aria-label="Arrows point downhill. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
+<span class="slopeKey" role="img" aria-label="Marks flow downhill along the grid. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
 <div id="guide"></div>
 <section id="controls">
 <button id="bag"><span id="lie"></span><span id="club"></span></button>
@@ -527,7 +527,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.3</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.4</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -575,7 +575,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  </div>
  <details><summary>How to play</summary>
  <p>Open Courses during a round. Restart hole returns you to the current tee. New game lets you start from hole 1, choose a course or go home. Switching courses keeps your saved round.</p>
- <p>New Career Mode seasons feature 23 tournaments of 18 holes each. Resume tournament returns you to your ball or to the next tee after a completed hole. Tap the tournament name during play to check the leaderboard. Restart event clears only your unfinished tournament.</p>
+ <p>New Career Mode seasons feature 23 tournaments of 18 holes each. Choose Amateur for lighter winds and easier opponents, Club for standard play or Pro for stronger winds and tougher opponents. Once you start a tournament, changes apply to the next one. Resume tournament returns you to your ball or to the next tee after a completed hole. Tap the tournament name during play to check the leaderboard. Restart event clears only your unfinished tournament.</p>
  <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players, then tap the course name to pick a course. Find your last 10 rounds and best scores under Records. Each course saves each matchup separately on this device.</p>
  <p>Tap Surprise me on the Play tab to pick another course at random. You can still change it before you start.</p>
  <p>Use My Golfer to customize a player. In Locker, pick a shirt and accessories, then tap Save look. Open Saved to wear that combination again. Each golfer can keep 12 looks. For a different ball color, open Pro Shop and tap Colors.</p>
@@ -590,8 +590,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <p>Carry is how far the ball flies before it first lands at the gold diamond. The dotted line shows how far it could roll from there. The ring marks where it would stop before wind and hazards. To clear water, aim for the diamond to land on the far bank with room to spare.</p>
  <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
- <p>On the green, the straight line ends at your chosen distance on level ground. Arrows point downhill in both views. Blue means a gentle slope under 1%, gold means 1% to under 2%, and coral means 2% or more. The steeper the slope, the longer the arrows and the faster the white marks move. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
- <p>Turn on Reduce Motion on your device for still arrows.</p>
+ <p>On the green, the straight line ends at your chosen distance on level ground. Watch the white marks move downhill along the grid in both views. Movement across your line shows which way the putt will break. Arrows show the overall slope. Blue means a gentle slope under 1%, gold means 1% to under 2%, and coral means 2% or more. Faster marks mean a steeper slope in that direction. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
+ <p>Tap Next to skip a cutaway after a shot. Turn on Reduce Motion on your device for a still grid and fewer camera moves.</p>
  <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
@@ -642,8 +642,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.3</div>
+  <div class="welcome-version">V11.4</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.3"></script></body></html>
+<script type="module" src="./launch.js?v=11.4"></script></body></html>

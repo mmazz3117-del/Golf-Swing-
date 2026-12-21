@@ -131,3 +131,15 @@
  #myProfile.newGolfer span{display:none}
 }
 @media(max-height:740px){#welcomeActions{gap:7px}.welcome-inner{gap:10px}.welcome-brand{padding-top:0}}
+
+/* The next tournament can be set up without changing a score in play. */
+#careerHub .tourLevel{display:block;margin:14px 0}
+#careerHub .tourLevel>div:first-child{display:flex;align-items:baseline;gap:4px 9px;justify-content:space-between;flex-wrap:wrap;margin:0 1px 7px}
+#careerHub .tourLevel small{margin:0;color:#ffe0a4;letter-spacing:.8px}
+#careerHub .tourLevel span{color:#d0e6e0;font-size:12px;line-height:1.35;font-weight:500}
+#careerHub .tourLevel [role=group]{display:grid;grid-template-columns:repeat(3,1fr);border-radius:14px;border:1px solid #b1dcc53b;background:#011d24b5;padding:3px;gap:2px}
+#careerHub .tourLevel button{height:40px;min-width:0;border:1px solid transparent;border-radius:11px;background:none;color:#cbe2d9;font-size:14px;padding:0 2px}
+#careerHub .tourLevel [aria-pressed=true]{color:#082e30;font-weight:780;background:linear-gradient(155deg,#a8f6d8,#71dfc8);border-color:#bcfaea;box-shadow:0 2px 6px #001b2070}
+#careerHub .tourLevel [aria-pressed=true]:focus-visible{outline-color:#042932}
+#careerHub .tourPlay+.tourLevel>div:first-child{display:grid;gap:3px}
+@media(max-width:370px){#careerHub .tourLevel>div:first-child{display:grid;gap:3px}}

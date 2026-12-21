@@ -1,9 +1,9 @@
 import {previewLook} from './looks.js?v=10.6.1'
 import {sponsorStrip} from './sponsors.js?v=11.3'
 import {catalog} from './courses.js?v=11.1'
-import {tour,tourFor,route,courseAt,purse,standings} from './tour.js?v=11.2'
-import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.3'
-import {esc,table,prizeKind} from './career-board.js?v=11.3'
+import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.4'
+import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.4'
+import {esc,table,prizeKind} from './career-board.js?v=11.4'
 import {relative} from './scoreboard.js?v=11.0'
 import {venueArt} from './catalog-art.js?v=10.6'
 import {trophy} from './trophies.js?v=11.0'
@@ -34,6 +34,7 @@ function rules(s,p){
  const count=total(events.map((_,i)=>route(i,s).length))
  return `<details class="tourRules"><summary>How the tour works</summary>
  <p>Season ${s.number} covers ${holes(count)} in ${events.length} events. You compete against ${standings(s,p.name).length-1} simulated golfers on the same holes. The fewest strokes wins each event.</p>
+ <p>Choose a difficulty before teeing off. It sets wind speed and how well your opponents score. The choice stays fixed for the whole event, even if you restart. Change it here any time for the next tournament.</p>
  <p>First place earns ${prize(e=>!e.major&&!e.final)} tour points, ${prize(e=>e.major)} at a major and ${prize(e=>e.final)} at the final. Everyone earns points. Tied golfers split the points for those places.</p>
  <p>Tour points decide the season title. Completing holes also earns Clubhouse points to spend on your golfer.</p>
  <p>Shots save on this device. You can restart an unfinished event from Courses. Posted results are final.</p>
@@ -44,6 +45,19 @@ function banner(e,meta,step=0){
  return `<div class="tourBanner ${c.id==='ocean'?'originalOcean':''}">${venueArt(c)}
  <div><small>${esc(meta)}</small><h3>${esc(e.name)}</h3><span>${venues(e)}</span></div></div>`
 }
+const levelNotes={
+ amateur:'Lighter wind · Easier opponents',
+ club:'Standard wind · Regular opponents',
+ pro:'Stronger wind · Tougher opponents'
+}
+function difficulty(s,i){
+ const chosen=levelFor(s,i+Number(!!s.active))
+ const label=!s.active?'Difficulty':i+1===tourFor(s).length?'Next season difficulty':'Next event difficulty'
+ return `<section class="tourLevel" aria-label="${label}">
+  <div><small>${label}</small><span aria-live="polite">${levelNotes[chosen.id]}</span></div>
+  <div role="group" aria-label="${label}">${levels.map(l=>`<button data-level="${l.id}" aria-pressed="${l.id===chosen.id}">${l.name}</button>`).join('')}</div>
+ </section>`
+}
 function startButton(s,i){
  const a=s.active,numbers=route(i,s),event=tourFor(s)[i]
  let label='Tee off · '+holes(numbers.length),info=''
@@ -51,9 +65,10 @@ function startButton(s,i){
   const step=currentStep(event,a),remaining=numbers.length-played(a)
   label='Resume tournament · '+(remaining?'Hole '+numbers[step]:'Results')
   const name=event.venues?esc(venue(event,step).name)+' · ':''
-  info=`<div class="tourRemaining">${name}${remaining?holes(remaining)+' left':'Round complete'}</div>`
+  info=`<div class="tourRemaining">${name}${levelFor(s,i).name} · ${remaining?holes(remaining)+' left':'Round complete'}</div>`
  }
- return info+`<button class="tourPlay" data-start>${label}<span aria-hidden="true">→</span></button>`
+ const play=info+`<button class="tourPlay" data-start>${label}<span aria-hidden="true">→</span></button>`
+ return a?play+difficulty(s,i):difficulty(s,i)+play
 }
 function seasonStats(s,player){
  const r=me(standings(s,player.name))
@@ -115,7 +130,7 @@ function holeList(event,numbers,card){
 function eventDetails(s,i,p){
  const events=tourFor(s),e=events[i],numbers=route(i,s),current=s.results.length===i,r=readEvent(s,i,p.name)
  const card=r||(current?s.active:null)
- return back+banner(e,e.stage+' · Event '+two(i+1)+' / '+events.length,current?currentStep(e,s.active):0)+
+ return back+banner(e,e.stage+' · Event '+two(i+1)+' / '+events.length+(r?' · '+levelFor(s,i).name:''),current?currentStep(e,s.active):0)+
  metrics([numbers.length,'Holes'],[r?total(r.pars):e.par,'Par'],[purse(i,s),'Win pts'])+
  (current?startButton(s,i):'')+
  `<p class="tourDescription">${esc(e.note)}</p>`+holeList(e,numbers,card)+
@@ -212,6 +227,14 @@ export function careerHome(club){
   const data=b.dataset
   try{
    if('sponsor'in data)return change(3)
+   if('level'in data){
+    if(b.getAttribute('aria-pressed')==='true')return
+    book.setLevel(data.level)
+    for(const choice of panel.querySelectorAll('[data-level]'))choice.setAttribute('aria-pressed',String(choice===b))
+    panel.querySelector('.tourLevel span').textContent=levelNotes[data.level]
+    $('careerNotice').textContent=''
+    return
+   }
    if('start'in data){
     const active=book.season?.active?book.resume():book.start()
     remember();location.assign(eventURL(id,active));return

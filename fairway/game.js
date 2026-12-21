@@ -1,16 +1,18 @@
-import {breakFlow} from './break-flow.js?v=11.2'
+import {breakFlow} from './break-flow.js?v=11.4'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.3'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.3'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.4'
+import {levelFor} from './tour.js?v=11.4'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.4'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
+import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
-import {createGolfer} from './golfer.js?v=10.6.1'
+import {createGolfer,golferReaction} from './golfer.js?v=11.4'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.3'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.4'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -37,7 +39,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.3'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.4'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -124,7 +126,9 @@ const sunset=inland?hole>=Math.floor(course.length*.78):hole===2
 const grade=layout.grade||(inland?[.009*cos(hole*3.8+season),.007*sin(2.3*hole+.5+season)]:[-.009,.004])
 const green=createGreen({slug,hole,pin,grade})
 const windDir=[1.21,-.85,2.39][hole%3]+hole*.36+season*.79
-const windMph=+(3.2+(hole*1.7+season*.93)%5).toFixed(1)
+// Both the flag and the flight model use the speed shown to the player.
+const windScale=career?levelFor(career.season,career.index).wind:1
+const windMph=+((3.2+(hole*1.7+season*.93)%5)*windScale).toFixed(1)
 const wind=[sin(windDir)*windMph,cos(windDir)*windMph]
 const coastAt=v=>inland?right:34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/40)**4)):0)
 const offset=inland?Math.ceil(69-Math.min(...layout.line.map(a=>a[0]))):76
@@ -248,7 +252,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.3')
+ u.searchParams.set('v','11.4')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -265,6 +269,35 @@ function lead(a,b,final=false){
 const hasProgress=record=>record.scores?.length||record.shots||record.posted||record.balls?.some(b=>b.shots)
 function distanceLabel(yards){
  return yards<1/3?Math.round(yards*36)+' in':yards<12?(yards*3).toFixed(1)+' ft':Math.round(yards)+' yd'
+}
+function scoreLabel(score,par){
+ const diff=score-par
+ return score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+}
+// A compact score strip for the cut back to the golfer. Use the holes
+// actually played, including daily routes and split-venue tournaments.
+function recapScore({name,score,par,card}){
+ const holes=isPractice?[layout]:tourHoles||daily?.holes||course
+ const posted=isPractice?[score]:card
+ const last=posted.length-1,start=Math.floor(last/9)*9
+ $('phase').textContent=name+' · '+relative(vsPar(holes,posted))
+ $('travel').textContent=scoreLabel(score,par)
+ const strip=$('recapHoles')
+ strip.replaceChildren()
+ if(isPractice){
+  strip.textContent='Hole '+number+' · Par '+par+' · '+score+(score===1?' stroke':' strokes')
+  return
+ }
+ holes.slice(start,start+9).forEach((hole,k)=>{
+  const j=start+k,n=posted[j]
+  const col=document.createElement('span'),label=document.createElement('small'),value=document.createElement('b')
+  label.textContent=hole.tourHole??hole.number??(j+1)
+  value.textContent=n??'–'
+  if(n!=null&&n<hole.par)value.className='under'
+  if(j===last)col.setAttribute('aria-current','step')
+  col.append(label,value)
+  strip.append(col)
+ })
 }
 function roundMark(){
  const mark=$('roundMark')
@@ -322,15 +355,14 @@ function frameGallery(){
 }
 function finishHole(moment,u,v){
  if(!isPractice)storeRound({complete:true})
- if(moment)return celebrate(moment,u,v,showResult)
  // A completed save opens straight to the scorecard on reload.
- if(u!=null)return landingPause('In the cup','In for '+shots,1100,showResult)
+ if(u!=null)return cupPause(moment,u,v,showResult)
  showResult()
 }
 function showResult(){
  won=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;frameGallery();draw()
  $('matchStrip').hidden=true
- const score=paired?balls[0].shots:shots,diff=score-par
+ const score=paired?balls[0].shots:shots
  const card=isPractice?[score]:scores.concat(score)
  const rivalCard=paired?opponents.concat(balls[1].shots):opponents
  const sum=totalOf(card)
@@ -347,7 +379,7 @@ function showResult(){
  offerClip($('highlight'),clips[0])
  offerClip($('highlightOther'),clips[1])
  $('highlights').hidden=!clips.length
- const holeResult=score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+ const holeResult=scoreLabel(score,par)
  if(career){
   $('tourHome').hidden=career.final
   try{
@@ -2285,26 +2317,112 @@ function puttLine(f){
  ink.restore()
 }
 
-// The gradient points uphill. Project two points on the same surface so an
-// arrow always shows downhill in the current camera, including after a turn.
+// Square cells on the actual putting surface. Work along the camera axes
+// in course yards, not pixels, so the far rows recede toward the cup.
 function slopeMap(px,py){
- const [bx,by]=project(x,z,.014)
+ const [bx,by,ballInFront]=project(x,z,.014)
  const compact=h<=530
- const top=compact?72:(planning?.202:.205)*h
+ const safeTop=compact?72:(planning?.202:.205)*h
  const bottom=planning?(compact?.70:.766)*h:(compact?.73:.755)*h
  const dir=planning?angle:angle+aim,c=cos(dir),s=sin(dir)
- const step=holeDistance()/(2**zoom*12)
  const focal=h/(2*Math.tan(cam.fov*PI/360))
- const span=min(w,650)
- const spacing=clamp(span/6.5,44,81)
- const cols=clamp(Math.floor(span/(spacing*2)),2,5)
  const ballDepth=-ball.position.clone().applyMatrix4(cam.matrixWorldInverse).z
  const back=hypot(cam.position.x-x,cam.position.z+z)
+ const dist=planning?holeDistance()/2**zoom:ballDepth
+ const forward=cam.getWorldDirection(new V())
+ const u=planning?cam.position.x+forward.x*dist:x
+ const v=planning?-cam.position.z-forward.z*dist:z
+ const pitch=planning?clamp(w/8,36,min(72,h/8)):clamp(w/4.8,60,min(100,h/8))
+ const cell=pitch*dist/focal
+ const low=planning?-Math.ceil(h*.53/pitch):-3
+ const high=planning?Math.ceil(h*.74/pitch):min(42,Math.ceil(max(d*1.35,back*2.8)/cell))
+ const endX=x+high*cell*s,endZ=z+high*cell*c
+ const top=planning?safeTop:max(safeTop,project(endX,endZ,height(x,z)-height(endX,endZ))[1]-10)
+ if(top>=bottom)return
+ const tracks=[]
  const drawn=[]
+ const cupEdge=project(cupRadius*c,pin-cupRadius*s,.003)
+ const lip=cupEdge[2]?max(planning?16:8,hypot(cupEdge[0]-px,cupEdge[1]-py)+4):0
+ const clearance=max(10,ball.scale.x*focal/max(ballDepth,.01)+5)
+ const cuts=[]
+ if(!planning&&mallet.visible){
+  const local=(a,b,e)=>{
+   const p=new V(a,b,e).applyMatrix4(mallet.matrixWorld).project(cam)
+   return [(p.x+1)*w*.5,(1-p.y)*h*.5]
+  }
+  cuts.push([local(-.065,.04,-.014),local(-.55,.96,.023),max(3,clearance*.32)])
+  cuts.push([local(-.078,.016,.01),local(.078,.016,.01),max(5,clearance)])
+ }
+ function cut(pen,[a,b],[e,f],size){
+  const scale=size/max(.01,hypot(e-a,f-b)),dx=(f-b)*scale,dy=(a-e)*scale
+  pen.beginPath();pen.rect(0,0,w,h)
+  pen.moveTo(a-dx,b-dy);pen.lineTo(e-dx,f-dy)
+  pen.lineTo(e+dx,f+dy);pen.lineTo(a+dx,b+dy);pen.clip('evenodd')
+ }
+ // The same cutouts apply to the lines and to the independent animation.
+ function mask(pen){
+  pen.beginPath()
+  pen.rect(0,top,w,bottom-top)
+  pen.clip()
+  for(const edge of cuts)cut(pen,...edge)
+  for(const [a,b,r] of [[px,py,lip],[bx,by,ballInFront?clearance:0]]){
+   if(!r||a+r<0||a-r>w||b+r<top||b-r>bottom)continue
+   pen.beginPath();pen.rect(0,0,w,h)
+   pen.moveTo(a+r,b);pen.arc(a,b,r,0,PI*2);pen.clip('evenodd')
+  }
+ }
+ function link(p,q,across,along,row){
+  if(!p||!q)return
+  const [a,b,U,Z]=p,[e,f,X,Y]=q
+  if(max(a,e)<0||min(a,e)>w||max(b,f)<top||min(b,f)>bottom)return
+  const A=(U+X)*.5,B=(Z+Y)*.5
+  if(surface(A,B)!=='Green')return
+  ink.moveTo(a,b);ink.lineTo(e,f)
+  // A positive derivative is uphill. Each track reads its own component
+  // so a diagonal fall moves along both axes and a level axis stays still.
+  const [gx,gz]=green.slope(A,B)
+  const fall=across?gz*s-gx*c:-gx*s-gz*c
+  if(abs(fall)<.0008||hypot(e-a,f-b)<8)return
+  const phase=(fall>0?-along:along)+sin(row*2.4+(across?0:1.4))
+  if(fall>0)tracks.push([a,b,e,f,fall,phase])
+  else tracks.push([e,f,a,b,-fall,phase])
+ }
+ ink.save()
+ mask(ink)
+ const fade=ink.createLinearGradient(0,top,0,bottom)
+ const opacity=preview?.20:.49
+ for(const [k,t] of [[0,0],[.18,.8],[.62,1],[.87,1],[1,0]]){
+  fade.addColorStop(k,'rgba(248,255,245,'+opacity*t+')')
+ }
+ ink.strokeStyle=fade;ink.lineWidth=.85;ink.lineCap='round';ink.setLineDash([])
+ ink.beginPath()
+ let prev=[]
+ for(let j=low;j<=high;j++){
+  const along=cell*(j+.5)
+  const depth=dist+along*hypot(forward.x,forward.z)
+  const count=min(38,Math.ceil(w*.52*depth/(cell*focal))+1)
+  const row=[]
+  for(let i=-count;i<count;i++){
+   const side=cell*(i+.5)
+   const U=u+along*s+side*c,Z=v+along*c-side*s
+   if(surface(U,Z)!=='Green')continue
+   const [a,b,show]=project(U,Z,meshFloor(U,Z)-height(U,Z)+.003)
+   if(!show)continue
+   const node=row[i+38]=[a,b,U,Z]
+   link(row[i+37],node,true,i,j)
+   link(prev[i+38],node,false,j,i)
+  }
+  prev=row
+ }
+ ink.stroke();ink.restore()
+ // Sparse arrows summarize the full downhill vector, including with
+ // Reduce Motion enabled. Keep the space between them for the moving grid.
+ const spacing=clamp(w/2.65,95,min(195,h*.34))
+ const cols=clamp(Math.floor(w/(spacing*2)),1,5)
  const occupied=(a,b)=>drawn.some(([p,q])=>(a-p)**2+(b-q)**2<32**2)
  function sample(U,Z,scale){
   const [a,b,show]=project(U,Z,.003)
-  if(!show||a<17||a>w-17||b<top||b>bottom||surface(U,Z)!=='Green')return
+  if(!show||a<17||a>w-17||b<safeTop||b>bottom||surface(U,Z)!=='Green')return
   if(hypot(a-px,b-py)<30||hypot(a-bx,b-by)<(planning?28:42)||occupied(a,b))return
   if(!planning&&(abs(a-w/2)<19||b>by-12))return
   const [gx,gz]=green.slope(U,Z),steep=hypot(gx,gz)
@@ -2319,7 +2437,7 @@ function slopeMap(px,py){
   const dx=qx-a,dy=qy-b
   ink.save()
   ink.translate(a,b);ink.rotate(atan2(dy,dx))
-  ink.globalAlpha=(planning?.98:.94)*clamp(min(b-top,bottom-b)/22,.55,1)
+  ink.globalAlpha=(planning?.98:.94)*clamp(min(b-safeTop,bottom-b)/22,.55,1)
   ink.lineCap=ink.lineJoin='round';ink.setLineDash([])
   ink.beginPath()
   ink.moveTo(-half,0);ink.lineTo(half,0)
@@ -2331,15 +2449,15 @@ function slopeMap(px,py){
   drawn.push([a,b])
  }
  if(planning){
-  const u=zoom?anchor[0]:x*.5,v=zoom?anchor[1]:(z+pin)*.5
-  for(let i=-6;i<6;i++)for(let j=-7;j<=7;j++){
+  const step=spacing*dist/focal
+  for(let i=-cols;i<cols;i++)for(let j=-5;j<=5;j++){
    sample(u+step*((i+.5)*c+j*s),v+step*(j*c-(i+.5)*s),step)
   }
  }else{
   // Sample in perspective so distant arrows do not stack at the cup.
   // Leave the putter, ball, lip and centre of the sightline unobstructed.
   const reach=max(1.08,d*1.22)
-  const rows=compact?4:clamp(Math.round(h/132),4,8)
+  const rows=compact?2:clamp(Math.round(h/280),3,6)
   for(let j=0;j<rows;j++){
    const q=(j+.48)/rows
    const along=back*reach*q/(back+reach*(1-q))
@@ -2350,6 +2468,12 @@ function slopeMap(px,py){
    }
   }
  }
+ if(!preview&&ballInFront){
+  const [a,b]=sight().end
+  const target=project(a,b,meshFloor(a,b)-height(a,b)+.003)
+  if(target[2])cuts.push([[bx,by],target,planning?3:2])
+ }
+ slopeFlow.grid(tracks,w,h,mask,top,bottom,preview?.44:1)
 }
 
 // Local crossfall along the selected start line, in travel order. A
@@ -2852,8 +2976,8 @@ function recordStroke(b){
  handoff=localPair&&next>=0&&next!==active
  storeRound()
 }
-// Hold the actual landing camera until the next view is ready. Use the
-// shot clock so switching apps can't skip the readout or pass the phone.
+// Let impact settle before cutting to a second angle. Keep both views on
+// the shot clock so switching apps can't skip the readout or pass the phone.
 const nextLie=document.createElement('button')
 nextLie.id='nextLie'
 nextLie.textContent='Next'
@@ -2862,22 +2986,57 @@ $('flightReadout').append(nextLie)
 function fadeAtCut(msLeft){
  if(!reducedMotion&&msLeft<220)document.body.classList.add('changingView')
 }
-function landingPause(title,detail,ms,next){
+function cupPause(moment,u,v,next){
+ const recap=()=>landingPause('In the cup','In for '+shots,{u,v,holed:true,moment},next)
+ if(moment)return celebrate(moment,u,v,recap)
+ recap()
+}
+function ballCut(u,v){
+ player.visible=false
+ flag.visible=pennantShadow.visible=!putt&&hypot(u,v-pin)>11
+ const move=landingCamera({cam,meshFloor,pin,u,v,side:(hole+shots)%2?1:-1})
+ return {frame(t){move(t);place(u,v)}}
+}
+function landingPause(title,detail,{u,v,holed,penalty,moment},next){
+ const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
+ const ms=reducedMotion?2350:moment?2930:tap?2460:holed?3850:penalty?3290:putt?3020:3970
+ const hold=moment?0:tap?510:holed?940:690
+ let cut
+ busy=true
+ document.body.classList.add('busy','striking','settled')
  $('phase').textContent=title
  $('travel').textContent=detail
+ if(holed){
+  document.body.classList.add('drained')
+  const card=(paired&&active===1?opponents:scores).concat(shots)
+  recapScore({name:golfer.name,score:shots,par,card})
+ }
  nextLie.hidden=false
  nextLie.onclick=advance
- document.body.classList.add('settled')
  function advance(){
   if(nextLie.onclick!==advance)return
   nextLie.onclick=null
   nextLie.hidden=true
   cancelAnimationFrame(frame)
+  cut?.dispose?.()
   busy=false
-  document.body.classList.remove('busy','striking','settled','changingView')
+  document.body.classList.remove('busy','striking','settled','changingView','drained','cutaway')
   next()
  }
- animate(ms,t=>fadeAtCut((1-t)*ms),advance)
+ animate(ms,t=>{
+  const elapsed=t*ms
+  if(reducedMotion||elapsed<hold)return
+  if(!cut){
+   document.body.classList.add('cutaway')
+   if(holed||penalty){
+    player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
+    cut=golferReaction({T,scene,score:penalty?par+1:shots,par,x,z,dir:angle+aim,
+     golfer:{...golfer,...outfitFor(golfer)},cam,meshFloor,putt,sun,club:bag[club][1]})
+   }else cut=ballCut(u,v)
+  }
+  cut.frame((elapsed-hold)/(ms-hold))
+  fadeAtCut(ms-elapsed)
+ },advance)
 }
 function finishTurn(X,Z,holed,penalty,moment){
  if(!paired&&holed)return finishHole(moment,X,Z)
@@ -2887,14 +3046,14 @@ function finishTurn(X,Z,holed,penalty,moment){
  if(paired){
   priorSwings[active]=lastSwing
   recordStroke(b)
-  if(moment)return celebrate(moment,X,Z,startTurn)
+  if(holed)return cupPause(moment,X,Z,startTurn)
  }else storeRound({x:b.x,z:b.z,shots:b.shots})
- const landed=holed?'In the cup':penalty==='Out'?'Out of bounds':penalty||surface(X,Z)
+ const landed=penalty==='Out'?'Out of bounds':penalty||surface(X,Z)
  const label=landed==='Green'&&!putt&&shots<=par-2?'Green in regulation':landed
- const title=paired?golfer.name+' · '+landed:holed||penalty?landed:
+ const title=paired?golfer.name+' · '+landed:penalty?landed:
   (putt&&landed==='Green'?'Putt':label)+' · '+distanceLabel(hypot(X-x,Z-z))
- const detail=holed?'In for '+shots:penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
- landingPause(title,detail,penalty?1750:paired?1550:putt?1150:1550,()=>{
+ const detail=penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
+ landingPause(title,detail,{u:X,v:Z,penalty},()=>{
   if(paired)return startTurn()
   ;({x,z,shots}=b)
   ball.visible=shadow.visible=true
@@ -2966,8 +3125,10 @@ function touchdown(path,spin,power){
 function followPoint(u,v,lift,t){
  return new V(u,meshFloor(u,v)+lift*ease(sat((.75-t)/.043)),-v)
 }
-// On the featured holes the camera eases sideways to show the carry,
-// then closes on the green. The lens tracks the ground during a bounce.
+// Follow long putts all the way to the lip. Keep the address view for
+// short taps. Featured holes also ease sideways to show the carry.
+function chasePutt(){return putt&&d>1&&!reducedMotion}
+// The lens tracks the ground during a bounce.
 // This pass is shared by the player, the opponent and the landing replay.
 function followFeature(path,t,dir,start,orientation,putting,u,v,lift){
  const sweep=reducedMotion?0:(({island:.19,cliffs:-.24,pond:.16})[signature]??0)
@@ -3005,7 +3166,7 @@ function followFeature(path,t,dir,start,orientation,putting,u,v,lift){
 let wake
 function finishEffect(u,v,water,ms,waterY=-2.75){
  shadow.visible=ball.visible=false
- if((!signature&&!replaying?.broadcast)||reducedMotion)return
+ if(reducedMotion||(!signature&&!replaying?.broadcast&&(water||!chasePutt())))return
  const t=ms*.001
  if(!water){
   if(ms<98){
@@ -3066,12 +3227,14 @@ function watchRival(){
  distanceTravelled=0
  setCamera();place(x,z);swing(0);draw()
  const start=cam.position.clone(),orientation=cam.quaternion.clone()
+ const track=signature||chasePutt()
  // Use the same real-time flight clock as the human player, including
  // time to address the ball, swing, and see the lie after the shot.
  const addressMs=1250,backMs=putt?485:780,downMs=putt?160:285
  const impact=addressMs+backMs+downMs,ms=shot.ms*action.t
- const duration=impact+ms+1550
- let sound=false,finished=false,downswing=false
+ const hold=action.holed||action.penalty||reducedMotion?1850:putt?2270:2820
+ const duration=impact+ms+hold
+ let sound=false,finished=false,downswing=false,cut
  const [stopX,stopZ]=shot.at(action.t)
  const moment=action.holed?specialScore(action.stroke):null
  const contact=putt?null:touchdown(shot,spin,power)
@@ -3108,7 +3271,12 @@ function watchRival(){
   }
   if(finished){
    fadeAtCut((1-t)*duration)
-   if(signature&&(action.holed||action.penalty==='Water'))finishEffect(stopX,stopZ,!action.holed,elapsed-impact-ms)
+   const after=elapsed-impact-ms
+   if(track&&(action.holed||action.penalty==='Water'))finishEffect(stopX,stopZ,!action.holed,after)
+   if(!action.holed&&!action.penalty&&!reducedMotion&&after>=590){
+    cut??=ballCut(stopX,stopZ)
+    cut.frame((after-590)/(hold-590))
+   }
    return
   }
   const progress=sat((elapsed-impact)/ms)
@@ -3117,7 +3285,7 @@ function watchRival(){
   const lift=putt?0:contact(distanceTravelled,a,b,y)
   player.visible=!putt&&progress<.115
   swing((.7+power*1.59)*(1-(1-sat((elapsed-impact)/425))**2),1)
-  if(signature)followFeature(shot,distanceTravelled,angle,start,orientation,putt,a,b,lift)
+  if(track)followFeature(shot,distanceTravelled,angle,start,orientation,putt,a,b,lift)
   else if(!putt){
    const back=clamp(shot.total*.12,4.5,26)*(1-.58*ease(progress))
    const look=followPoint(a,b,lift,distanceTravelled)
@@ -3130,7 +3298,7 @@ function watchRival(){
   if(progress>=1){
    finished=true
    ball.visible=shadow.visible=!action.holed&&!action.penalty
-   if(signature&&(action.holed||action.penalty==='Water'))finishEffect(a,b,!action.holed,0)
+   if(track&&(action.holed||action.penalty==='Water'))finishEffect(a,b,!action.holed,0)
    if(action.penalty==='Water')audio.water()
    if(action.holed)audio.cup({under:par-rival.score,putt})
    reaction({...action,under:par-rival.score,yards:action.path.total},moment)
@@ -3182,6 +3350,7 @@ function hit(){
  const swingData={club:bag[club][1],putt,power,lie,quality}
  let riskTime=1
  const cupTime=putt?puttCupTime(shot,pin):null
+ const track=signature||chasePutt()
  const penalty=cupTime==null?hazard(shot,t=>riskTime=t):null,contact=putt?null:touchdown(shot,spin,power)
  lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:golferScale(),swing:swingData,path:shot,spin,dirHit:dir,penalty,riskTime}
  $('replay').hidden=!lastSwing
@@ -3210,7 +3379,7 @@ function hit(){
    caught=true
    ;[X,Z]=shot.at(t)
    impactAt=t*shot.ms
-   if(signature)followFeature(shot,t,dir,begin,q,putt,X,Z,0)
+   if(track)followFeature(shot,t,dir,begin,q,putt,X,Z,0)
    finishEffect(X,Z,false,0)
    audio.cup({under:par-shots,putt})
    moment=specialScore(shots)
@@ -3220,15 +3389,15 @@ function hit(){
   }
   // Let the splash finish even when the ball rolls into water at rest.
   const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
-  const playMs=shot.ms+(signature?hold:0)
+  const playMs=shot.ms+(signature||track&&cupTime!=null?hold:0)
   animate(playMs,progress=>{
-   const elapsed=progress*playMs,t=signature?min(1,elapsed/shot.ms):progress
+   const elapsed=progress*playMs,t=track?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
    if(drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
    const finish=min(1,t*shot.ms/435)
    swing((.7+power*1.59)*(1-(1-finish)**2),1)
    if(caught||splashed){
-    if(signature)finishEffect(X,Z,splashed,elapsed-impactAt)
+    if(track)finishEffect(X,Z,splashed,elapsed-impactAt)
     return
    }
    if(last===1)return
@@ -3248,7 +3417,7 @@ function hit(){
     audio.water();finishEffect(X,Z,true,0)
    }
    last=t
-   if(signature){
+   if(track){
     Y=splashed||putt?0:contact(t,X,Z,flightY)
     followFeature(shot,stamp,dir,begin,q,putt,X,Z,Y)
     player.visible=!putt&&t<.115
@@ -3363,7 +3532,7 @@ function previewControls(){
  button.textContent=preview?'Hide curve':previewUsed?'Used':'Preview · 1'
  button.setAttribute('aria-pressed',String(!!preview))
  button.setAttribute('aria-label',preview?'Hide curve':previewUsed?'Preview used':'Preview putt once')
- $('aimHint').textContent=preview?'Gold curve · Re-aim to clear':'Arrows point downhill'
+ $('aimHint').textContent=preview?'Gold curve · Re-aim to clear':'Grid flows downhill'
 }
 function endPreview(){
  if(!preview)return
@@ -3906,7 +4075,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.3')
+ home.searchParams.set('v','11.4')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

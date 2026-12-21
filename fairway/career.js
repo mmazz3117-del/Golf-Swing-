@@ -1,9 +1,9 @@
 // A career belongs to one golfer, independent of their current match settings.
 // Progress and completed cards share a single write so an interrupted final
 // hole cannot advance the schedule twice or remove the preceding events.
-import {tourFor,route,leaderboard,standings,courseAt} from './tour.js?v=11.2'
+import {tourFor,route,leaderboard,standings,courseAt,levelFor,levels} from './tour.js?v=11.4'
 const keyFor=id=>'links.career.v1.p'+id
-const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.3';return u}
+const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.4';return u}
 export function tourURL(id){
  const u=prefix();u.searchParams.set('tour',id);return u.href
 }
@@ -30,9 +30,9 @@ function validSeason(s){
   r.scores.length===schedule[i].holes.length&&r.scores.every(validStroke)&&
   Array.isArray(r.pars)&&r.pars.length===r.scores.length&&r.pars.every(validStroke))
 }
-function newSeason(number,history=[]){return {number,format:'tour18',results:[],history,active:null}}
-function tee(run=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),scores=[]){
- return {run,scores,x:0,z:0,shots:0,complete:false}
+function newSeason(number,history=[],level='club'){return {number,format:'tour18',level,results:[],history,active:null}}
+function tee(level,run=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),scores=[]){
+ return {run,level,scores,x:0,z:0,shots:0,complete:false}
 }
 export function careerBook(id,storage){
  if(!validPlayer(id))throw Error('Open your golfer from Career Mode.')
@@ -63,11 +63,15 @@ export function careerBook(id,storage){
  }
  return {
   id,key,get season(){return value},
+  setLevel(level){
+   if(!levels.some(l=>l.id===level))throw Error('Choose a career difficulty.')
+   return write({...(value||newSeason(1)),level})
+  },
   start(){
    if(value?.active)return value.active
    if(value?.results.length===tourFor(value).length)throw Error('Start a new season first.')
    const season=value||newSeason(1)
-   return write({...season,active:tee()}).active
+   return write({...season,active:tee(levelFor(season).id)}).active
   },
   // The ball is saved in the cup before the results panel is shown.
   // Resuming from the hub commits that hole exactly once. An interrupted
@@ -82,12 +86,13 @@ export function careerBook(id,storage){
   nextSeason(){
    if(value?.results.length!==tourFor(value).length)throw Error('Finish this season first.')
    const {history,active,...archive}=value
-   return write(newSeason(value.number+1,[...history,archive]))
+   return write(newSeason(value.number+1,[...history,archive],levelFor(value).id))
   },
   round(run){
    if(!value?.active||value.active.run!==run)return null
    const season=value,index=season.results.length,event=tourFor(season)[index],numbers=route(index,season)
    const saved=season.active,step=saved.scores.length,final=step===numbers.length-1
+   const level=levelFor(season,index).id
    const ensure=()=>{
     if(value.active?.run!==run||value.active.scores.length!==step)throw Error('Reopen Career Mode for the latest hole.')
    }
@@ -100,26 +105,26 @@ export function careerBook(id,storage){
     save(state){
      if(posted)return
      ensure()
-     const a={...state,run,scores:saved.scores}
+     const a={...state,run,level,scores:saved.scores}
      if(!validActive(a,index,season))throw Error('Invalid hole score. Reopen Career Mode to continue.')
      write({...value,active:a})
     },
     restart(){
      ensure()
-     return write({...value,active:tee()}).active
+     return write({...value,active:tee(level)}).active
     },
     advance(){
      ensure()
      const a=value.active
      if(!a.complete||final)throw Error('Finish the current hole first.')
-     return write({...value,active:tee(run,a.scores.concat(a.shots))}).active
+     return write({...value,active:tee(level,run,a.scores.concat(a.shots))}).active
     },
     post(pars){
      if(posted)return posted
      ensure()
      const a=value.active
      if(!final||!a.complete||pars.length!==numbers.length||!pars.every(validStroke))throw Error('Finish every hole to post this event.')
-     const result={pars:pars.slice(),scores:a.scores.concat(a.shots)}
+     const result={level,pars:pars.slice(),scores:a.scores.concat(a.shots)}
      write({...value,active:null,results:[...value.results,result]})
      posted=result
      return posted

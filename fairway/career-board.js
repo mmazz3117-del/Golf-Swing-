@@ -1,7 +1,7 @@
 import {catalog} from './courses.js?v=11.1'
-import {tourFor,leaderboard,standings,courseAt} from './tour.js?v=11.2'
+import {tourFor,leaderboard,standings,courseAt,levelFor} from './tour.js?v=11.4'
 import {deals} from './sponsors.js?v=11.3'
-import {tourURL,me,placeLabel,total} from './career.js?v=11.3'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.4'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
 import {trophy} from './trophies.js?v=11.0'
 
@@ -26,13 +26,13 @@ const parList=holes=>holes.map(h=>h.par)
 const fieldFor=(c,holes,scores,name)=>leaderboard(c.season,c.index,parList(holes),scores,name)
 export function tourStrip(c,holes,scores,p){
  const field=fieldFor(c,holes,scores,p.name),you=me(field)
- return c.event.name+' · '+(scores.length?placeLabel(you)+' of 16':'Event '+(c.index+1)+' of '+tourFor(c.season).length)
+ return c.event.name+' · '+levelFor(c.season,c.index).name+' · '+(scores.length?placeLabel(you)+' of 16':'Event '+(c.index+1)+' of '+tourFor(c.season).length)
 }
 export function tourLedger(c,holes,scores,p,shots,won){
  const list=won?scores.concat(shots):scores
  const field=fieldFor(c,holes,list,p.name),you=me(field),done=list.length===holes.length
  const board=cardState(holes,[{name:p.name,scores:list,current:won?null:{shots}}])
- $('boardName').textContent=c.event.name
+ $('boardName').textContent=c.event.name+' · '+levelFor(c.season,c.index).name
  $('tally').textContent=list.length?placeLabel(you)+' · '+relative(you.relative):'16 golfers'
  $('rivalTally').hidden=false
  $('rivalTally').textContent='Season '+c.season.number+' · Event '+(c.index+1)+' of '+tourFor(c.season).length+' · '+board.label
