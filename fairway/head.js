@@ -1,4 +1,4 @@
-import {skinMap} from './celebration-face.js?v=11.8'
+import {skinMap} from './celebration-face.js?v=11.9'
 // Right-handed profile. Model the small details in millimetres, then emit a
 // single indexed mesh in metres so the whole head costs one draw call.
 export function createHead(T,kit={}) {
@@ -6,11 +6,16 @@ export function createHead(T,kit={}) {
  const xyz=[],rgb=[],indices=[],palette=new Map()
  const {sin,cos,exp,abs,sqrt,PI}=Math
  const clamp=x=>Math.min(1,Math.max(0,x))
- function vertex([x,y,z,tint,light=1]){
+ const guest=kit.character,accent=kit.accent
+ // The right half of a Classic's atlas holds the matching 512 px portrait.
+ // Its lenses and cloth are wrapped onto the independent equipment meshes.
+ const detail=(p,x,y,k=1)=>[...p,0xffffff,k,.5+x/1024,1-y/512]
+ function vertex([x,y,z,tint,light=1,s=.035,t=.96]){
   if(!palette.has(tint))palette.set(tint,new T.Color(tint))
   const c=palette.get(tint)
   xyz.push(x*.001,y*.001,z*.001)
   rgb.push(c.r*light,c.g*light,c.b*light)
+  if(photo&&uv.length<xyz.length/3*2)uv.push(s,t)
  }
  function patch(m,n,point,loop=false,reverse=false,startPole=false,endPole=false){
   const stride=loop?n:n+1
@@ -109,12 +114,14 @@ export function createHead(T,kit={}) {
  },true,false,true,true)
  // The cap and bucket cover the crown, while the visor leaves the scalp visible.
  const open=hat==='none'||visor,waves=style==='waves',buzz=style==='buzz'
- const rows=open?(photo?24:17):8
- patch(rows,photo&&open?96:56,(u,v,i)=>{
+ // Keep the hidden hair under a hard shell low-poly even in close-ups.
+ const enclosed=guest==='riptide'||guest==='orbit'||guest==='blitz'
+ const rows=enclosed?9:open?(photo?24:17):8
+ patch(rows,enclosed?32:photo&&open?96:56,(u,v,i)=>{
   const a=v*2*PI,c=cos(a),s=sin(a)
   const edge=27+39*clamp((c-.53)/.37)-(buzz?69:86)*clamp((-c+.24)/1.17)
    -(buzz?26:42)*exp(-(((c-.39)/.13)**2))+1.5*sin(a*37)
-  const t=Math.max(0,i-1)/(rows-1),b=clamp((t-.55)/.45)*PI/2
+  const t=Math.max(0,i-1)/(rows-1),b=guest==='slugger'?0:clamp((t-.55)/.45)*PI/2
   const y=open?(t<.55?edge+(68-edge)*t/.55:68+(buzz?50:waves?65:57)*sin(b)):edge+(57-edge)*t
   const wave=photo?sin(10*a+1.4*sin(2*PI*u)+.45*cos(a*4-6*u)):sin(16*a+1.9*sin(3*PI*u))
   const fullness=waves?.057+.045*wave:buzz?0:.022
@@ -130,9 +137,21 @@ export function createHead(T,kit={}) {
   }
   return [-4+97*c*r,y,76*s*r,hair,.85+.12*sin(39*a+u)+.21*u+(waves?.26*wave:0)]
  },true,false,false,open)
- if(style==='bun'){
+ if(guest==='solstice'){
+  // Pinned-up curls with a swept contour at the nape.
+  patch(14,48,(u,v)=>{
+   const a=2*PI*v,b=PI*(u-.5),r=cos(b)*(1+.056*sin(13*a-5*b))
+   return [-42+58*r*cos(a),103+44*sin(b),58*r*sin(a),hair,.92+.36*sin(21*a+2*b)]
+  },true,false,true,true)
+ }else if(style==='bun'){
   oval(-102,8,0,39,34,40,hair)
   oval(-124,10,0,36,39,42,hair,1.12,18)
+ }else if(guest==='blitz'){
+  // A short braid tucked beneath the lower edge of the padding.
+  patch(26,18,(u,v)=>{
+   const a=2*PI*v,r=(23-14*u)*(1-u**16)*(1+.12*sin(a*3+u*65))
+   return [-95-38*u+r*cos(a),-38-111*u,11*u+r*sin(a),hair,1.15+.47*sin(6*a+u*65)]
+  },true,true,false,true)
  }else if(style==='pony'){
   oval(-98,2,0,25,24,27,navy)
   patch(12,18,(u,v)=>{
@@ -166,102 +185,168 @@ export function createHead(T,kit={}) {
   }
   }else if(shades==='none')continue
   const lens=(z,y,extra)=>[97-.0061*z*z+.12*(y-10)+extra,y,z*side]
-  const outline=aviator?[[8,19],[16,25],[43,27],[57,25],[65,19],[66,8],[60,-9],[49,-16],[35,-16],[22,-9],[12,6],[8,19]]:
+  let outline=aviator?[[8,19],[16,25],[43,27],[57,25],[65,19],[66,8],[60,-9],[49,-16],[35,-16],[22,-9],[12,6],[8,19]]:
    [[8,21],[17,26],[43,28],[61,24],[72,19],[70,8],[61,-3],[44,-10],[26,-11],[16,-6],[10,3],[8,21]]
+  if(photo?.gear){
+   const ring=outline.slice(0,-1)
+   outline=ring.flatMap(([x,y],i)=>{
+    const [a,b]=ring[(i+1)%ring.length]
+    return [[.75*x+.25*a,.75*y+.25*b],[.25*x+.75*a,.25*y+.75*b]]
+   })
+   outline.push(outline[0])
+  }
   patch(3,outline.length-1,(u,v,i,j)=>{
    const z=39+(outline[j][0]-39)*u,y=9+(outline[j][1]-9)*u
+   if(photo?.gear){
+    const x=aviator?(side>0?235:327):(side>0?191:276)
+    const h=aviator?(side>0?174:182):(side>0?143:138)
+    return detail(lens(z,y,2*(1-u)),x-(z-37)*side,h-(y-6),1.26)
+   }
    const tint=aviator?(y<8?0x301c14:0xa77651):neon?(y<8?0x035cb8:0x22e4f7):y<8?0x10192a:y<16?0x13546b:0x478aa7
    return [...lens(z,y,2*(1-u)),tint]
   },true,side===-1,true)
-  cord(outline.map(([z,y])=>lens(z,y,0)),aviator?1.5:2.2,frame)
+  cord(outline.map(([z,y])=>lens(z,y,0)),aviator?guest==='solstice'?.95:1.5:2.2,frame)
   cord([[71,17,65],[49,17,74],[17,17,80],[-3,15,80],[-14,4,77]].map(([x,y,z])=>[x,y,z*side]),aviator?1.6:3.1,frame)
   cord([[53,17,76*side],[37,17,79*side]],1.3,0xc68a4a)
  }
- if(shades!=='none')cord([[97,15,-11],[98,18,0],[97,15,11]],3.4,frame)
- const guest=kit.character,accent=kit.accent
+ if(shades!=='none')cord([[97,15,-11],[98,18,0],[97,15,11]],guest==='solstice'?1.7:3.4,frame)
  if(guest==='sundown'){
   // Western felt hat. A shallow crown groove and curled brim give the hat
   // its silhouette from both the address and down-the-fairway views.
   const felt=kit.cap,leather=0x552d1f
   const rows=[
-   [45,92,81,leather],[28,149,138,leather],[22,171,156,leather],[24,174,159,felt],
-   [29,174,159,felt],[42,127,113,felt],[49,106,91,felt],[51,107,92,leather],
-   [73,105,89,leather],[75,105,90,felt],[123,100,85,felt],
-   [145,94,77,felt],[151,81,65,felt],[148,66,53,felt],[133,58,41,felt],[126,0,0,leather]]
-  patch(rows.length-1,56,(u,v,i)=>{
+   [43,92,81,leather],[40,143,147,felt],[39,166,169,felt],[42,169,172,felt],
+   [44,167,170,felt],[47,127,113,felt],[50,106,91,felt],[52,107,92,leather],
+   [67,105,89,leather],[69,105,90,felt],[108,95,81,felt],
+   [135,83,73,felt],[140,76,69,felt],[137,66,53,felt],[114,58,41,felt],[109,0,0,leather]]
+  const feltRing=(i,v,crown)=>{
    const [y,x,z,tint]=rows[i],a=2*PI*v,c=cos(a),s=sin(a)
-   const curl=i<6?(z-80)/79*(32*s**4-12*c):i>10?12*s*s-4*c:0
-   return [x*c-5,y+curl,z*s,tint,i<4?.82:1]
-  },true,false,false,true)
-  for(const s of [-1,1])oval(-4,62,92*s,11,10,3,0xefba64)
+   const curl=i<6?(z-80)/90*(47*s**4-5*c):i>10?12*s*s-4*c:0
+   const p=[x*c-5,y+curl,z*s]
+   if(photo?.gear&&crown)return detail(p,270-41*s,66-43*clamp((y-69)/66),1.03+.12*c)
+   return [...p,tint,i<3?.32+.18*abs(s):i===3?1.16:i===7?.38:.85]
+  }
+  patch(9,56,(u,v,i)=>feltRing(i,v,false),true)
+  patch(rows.length-10,56,(u,v,i)=>feltRing(i+9,v,true),true,false,false,true)
+  for(const s of [-1,1])oval(-4,60,92*s,7,6,2,0xca9d5a)
  }else if(guest==='solstice'){
-  const band=[[23,94,82],[26,107,89],[31,107,89],[49,106,89],[52,103,87],[54,93,76]]
+  const band=[[43,88,75],[44,100,83],[47,101,84],[52,100,83],[54,99,82],[55,89,74]]
   patch(band.length-1,56,(u,v,i)=>{
    const [y,x,z]=band[i],a=2*PI*v
-   return [x*cos(a)-4,y+10*sin(a)**2+20*Math.max(0,cos(a))**18*u,z*sin(a),i===1?0xa85b17:kit.cap]
+   return [x*cos(a)-4,y-18*sin(a)**2,z*sin(a),i===1?0x714222:i===3?0xffedb3:kit.cap,
+    .78+.38*sin(7*a)**8]
   },true)
-  oval(104,44,0,5,15,11,0x5a0f86)
+  oval(95,49,0,4,10,8,0xffde91)
+  oval(97,49,0,4,8,6,0x542068)
+  oval(101,53,2,1,2,1,white)
   for(const s of [-1,1]){
-   for(let r=0;r<3;r++)cord([[31,44,86],[0,60+r*5,91],[-56+r*12,64+r*18,80]].map(([x,y,z])=>[x,y,z*s]),5,accent)
-   oval(-4,-29,s*80,6,12,5,accent)
+   oval(-4,-28,s*82,5,5,5,accent)
   }
  }else if(guest==='orbit'||guest==='riptide'||guest==='blitz'){
   const flight=guest==='orbit',sport=guest==='blitz',shell=kit.cap
-  const steel=0x506179,black=0x0b192d,sideWall=flight?130:sport?112:98
+  const steel=0x78818d,black=0x0b111d,sideWall=flight?130:sport?110:98
   const rows=flight?
-   [[-118,64,69],[-111,98,99],[-80,125,124],[-42,137,130],
-    [16,140,130],[62,129,121],[105,105,104],[140,69,72],[151,0,0]]:
+   [[-126,64,69],[-120,98,99],[-96,124,118],[-42,137,130],
+    [16,140,130],[62,129,121],[101,104,101],[127,80,79],[144,46,44],[151,0,0]]:
    [[-61,80,72],[-55,111,sideWall-6],[-24,116,sideWall],[17,116,sideWall],
-    [58,111,sideWall-3],[92,94,sideWall-17],[122,66,sideWall-38],[141,0,0]]
+    [58,111,sideWall-5],[85,99,sideWall-17],[109,79,sideWall*.68],
+    [126,55,sideWall*.46],[134,31,sideWall*.25],[138,0,0]]
   const point=(i,a,depth=0)=>{
    const [y,x,z]=rows[i],c=cos(a),s=sin(a)
    // Rise above the eyebrows, retaining cheek guards beside the opening.
-   const cut=flight?0:Math.min(1,Math.max(0,(c-.19)/.45))*[90,92,70,35,9,3,0,0][i]
+   const cut=flight?0:clamp((c-.19)/.45)*([94,94,65,27,2][i]||0)
    return [-7+(x+depth)*c,y+cut,(z+depth)*s]
   }
-  patch(rows.length-1,64,(u,v,i)=>{
+  const helmet=(i,v,crown)=>{
    const a=2*PI*v,c=cos(a),s=sin(a)
-   const stripe=sport&&abs(s)<.2?abs(s)<.15?kit.shirt:white:null
-   const panel=!sport&&!flight&&abs(s)>.6&&abs(s)<.73?accent:null
-   const color=i===0?black:flight&&i===2?steel:stripe||panel||shell
-   return [...point(i,a),color,.82+.18*u]
-  },true,false,false,true)
+   const p=point(i,a),u=i/(rows.length-1)
+   const color=i===0?black:flight&&i===2?steel:shell
+   const glint=exp(-(((s-.62)/.15)**2+((u-.6)/.31)**2))
+   const tint=.46+.55*u+.39*glint+.16*Math.pow(abs(c),14)
+   if(photo?.gear&&crown&&!flight&&!sport)
+    return detail(p,244-96*s*(1-.62*clamp((p[1]-58)/80)),95-77*clamp((p[1]-58)/80),1.02+.23*c)
+   return [...p,color,tint]
+  }
+  if(flight||sport||!photo?.gear)patch(rows.length-1,64,(u,v,i)=>helmet(i,v,false),true,false,false,true)
+  else{
+   patch(4,64,(u,v,i)=>helmet(i,v,false),true)
+   patch(rows.length-5,64,(u,v,i)=>helmet(i+4,v,true),true,false,false,true)
+  }
+  // Rolled rubber welt, a narrow rim highlight and a pair of shell vents.
+  const perimeter=Array.from({length:65},(_,i)=>point(1,i*PI/32,1))
+  cord(perimeter,3.4,black)
+  if(!flight){
+   cord(Array.from({length:23},(_,i)=>point(2,(i-11)*.088,1)),2.4,sport?kit.shirt:steel)
+   for(const side of [-1,1]){
+    for(const offset of [1.49,1.73])
+     cord([5,6,7].map(i=>point(i,offset*side,.25)),2.4,black)
+    for(const offset of [1.17,1.68]){
+     const [x,y,z]=point(3,offset*side,1.5)
+     oval(x,y,z,4,4,3,steel,1,6);oval(x,y,z+side*3,2,2,1,black,1,6)
+    }
+   }
+  }
   if(sport){
+   // Continuous vinyl stripe with parallel edges across the crown.
+   for(const side of [-1,1]){
+    const start=side===1?2:1
+    patch(rows.length-start-1,8,(u,v,j)=>{
+     const i=start+j,z=(2*v-1)*13
+     const a=side===1?0:PI,theta=Math.asin(z/Math.max(rows[i][2],14))
+     const p=point(i,a+side*theta,1.4)
+     if(i===rows.length-1){p[0]=-7;p[1]=139-Math.abs(z)/14;p[2]=z}
+     return [...p,kit.shirt,.82+.3*u]
+    },false,side===-1)
+   }
    // Faceguard centered around the mouth, leaving eyes and nose visible.
-   for(const y of [-44,-77])cord(Array.from({length:21},(_,i)=>{
+   for(const y of [-26,-104])cord(Array.from({length:21},(_,i)=>{
     const a=(i/20-.5)*2.57
-    return [133*cos(a),y+20*sin(a)**2,105*sin(a)]
-   }),5,kit.shirt)
+    return [(y===-26?142:126)*cos(a),y+(y===-26?13:52)*sin(a)**2,108*sin(a)]
+   }),3.8,kit.shirt)
    for(const s of [-1,1]){
-    cord([[65,-19,98],[100,-18,83],[120,-37,54],[120,-71,54]].map(([x,y,z])=>[x,y,z*s]),5,kit.shirt)
-    oval(27,-7,s*108,21,28,5,kit.shirt)
-    oval(27,-7,s*113,12,17,4,black)
-    cord([[-80,54,80],[-30,70,108],[3,57,110],[43,73,95]].map(([x,y,z])=>[x,y,z*s]),6,kit.shirt)
+    cord([[126,-23,48],[121,-49,43],[117,-76,37],[120,-99,32]].map(([x,y,z])=>[x,y,z*s]),3.8,kit.shirt)
+    cord([[66,41,93],[51,37,105],[47,-12,103],[40,-53,104]].map(([x,y,z])=>[x,y,z*s]),4,kit.shirt)
+    oval(5,-7,s*110,15,21,4,0x885520)
+    oval(5,-7,s*113,11,16,3,black)
+    for(const y of [24,-16]){
+     oval(48,y,s*104,8,9,5,0xd3dbdf)
+     oval(48,y,s*109,4,4,3,steel)
+    }
    }
   }else{
    // Curved tinted face shield with a horizon reflection and raised gasket.
    const glass=(u,v)=>{
-    const a=(v-.5)*(flight?2.86:2.88),s=sin(a),c=cos(a)
-    const y=flight?-19+91*(2*u-1)*(1-.22*s*s):-1+43*(2*u-1)*(1-.4*s*s)
-    const radius=flight?1-.22*((y+11)/112)**2:1-.07*(2*u-1)**2
-    return [-2+(flight?165:130)*radius*c,y+(flight?9:6)*s*s,(flight?144:112)*radius*s]
+    const a=(v-.5)*(flight?2.64:2.88),s=sin(a),c=cos(a)
+    const y=flight?-14+102*(2*u-1)*sqrt(1-.94*s*s):
+     10+34*(2*u-1)*(1-.39*s*s)+27*exp(-((s/.19)**2))*(1-u)
+    const radius=flight?1-.245*((y+11)/112)**2:1-.07*(2*u-1)**2
+    return [-2+(flight?166:130)*radius*c,y+(flight?9:6)*s*s,(flight?141:112)*radius*s]
    }
    patch(16,44,(u,v)=>{
+    if(photo?.gear){
+     const p=glass(u,v),s=sin((v-.5)*2.88)
+     if(flight)return detail(p,261-.84*p[2],173-1.01*p[1],1.10+.26*sin(v*PI))
+     return detail(p,250-107*s,133+(1-u)*(58-32*exp(-((s/.24)**2))-16*s*s),1.27)
+    }
     const tint=u<.4?0x09192a:u<.5?0x142d47:u<.55?flight?0x88542e:0x27818e:u<.7?flight?0xc78344:0x217582:u<.85?flight?0x684422:0x17546f:0x163145
     return [...glass(u,v),tint,.74+.3*sin(v*PI)]
    })
    for(const k of [0,1]){
-    cord(Array.from({length:33},(_,i)=>glass(k,i/32)),flight?8:5,flight?black:accent)
+    cord(Array.from({length:33},(_,i)=>glass(k,i/32)),flight?5.5:k?4:2.2,flight||k?black:accent)
     cord(Array.from({length:13},(_,i)=>glass(i/12,k)),6,black)
    }
-   cord(Array.from({length:9},(_,i)=>glass(.79-.002*i*i,.25+i*.029)),2.2,white)
+   if(!photo?.gear)cord(Array.from({length:9},(_,i)=>glass(.79-.002*i*i,.25+i*.029)),2.2,white)
    for(const s of [-1,1]){
     const z=flight?130:99
     oval(-7,-2,z*s,flight?47:34,flight?50:36,13,black)
-    oval(-7,-2,(z+7)*s,flight?38:28,flight?40:30,12,shell)
-    oval(-7,-2,(z+16)*s,20,21,6,accent)
-    oval(-7,-2,(z+21)*s,11,12,4,black)
-    cord([[-112,52,49],[-84,72,76],[-34,66,95]].map(([x,y,w])=>[x,y,w*s*(flight?1.22:1)]),6,accent)
+    oval(-7,-2,(z+7)*s,flight?43:28,flight?45:30,12,flight?steel:shell)
+    oval(-7,-2,(z+16)*s,28,29,6,flight?white:black)
+    oval(-7,-2,(z+21)*s,23,24,4,flight?steel:shell)
+    for(let i=0;i<6;i++){
+     const a=i*PI/3
+     oval(-7+21*cos(a),-2+21*sin(a),(z+22)*s,3,3,2,flight?black:steel,1,6)
+    }
+    if(flight)cord([[-112,52,60],[-84,72,96],[-34,66,117]].map(([x,y,w])=>[x,y,w*s]),4,accent)
    }
    if(flight){
     // Lock ring at the lower edge of the helmet.
@@ -299,16 +384,12 @@ export function createHead(T,kit={}) {
   }
   patch(visor?3:crown.length-1,48,(u,v,i)=>panel(i,2*PI*v),true)
   if(!visor){
-   for(let n=0;n<6;n++)cord(crown.map((_,i)=>panel(i,(n+.5)*PI/3,.38).slice(0,3)),.74,0xdce4e6)
+   for(let n=0;n<6;n++)cord(crown.map((_,i)=>panel(i,(n+.5)*PI/3,.38).slice(0,3)),.74,guest==='slugger'?0x831830:0xdce4e6)
    oval(-4,132,0,8,4,8,navy)
    for(const side of [-1,1]){
     oval(-4,98,side*74,3,3,1.1,0x91a6b2)
     oval(-4,98,side*75,1.7,1.7,.8,navy)
-    if(guest==='slugger'){
-     oval(-4,67,side*83,18,18,2,white)
-     cord([[-12,71],[0,77],[6,71],[-10,58],[8,58]].map(([x,y])=>[x,y,side*86]),2.8,kit.cap)
-     continue
-    }
+    if(guest==='slugger')continue
     // Ocean crest stitched on the visible side panel.
     const crest=(x,y)=>[x,y,side*(84-.003*(x+4)**2)]
     oval(-5,65,side*84,7,7,1.3,0xce7d39,1.25)
@@ -332,10 +413,7 @@ export function createHead(T,kit={}) {
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- if(photo){
-  while(uv.length<xyz.length/3*2)uv.push(.04,.96)
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- }
+ if(photo)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geo.setIndex(indices)
  geo.computeVertexNormals()
  const head=new T.Group()

@@ -1,5 +1,5 @@
-// Diffuse face atlas. Only the front camera uses it. The hairstyle, ears,
-// hats and glasses remain geometry, lit from the same sun as the course.
+// The photo-based golfers need a 3D face only on the celebration camera.
+// The six Classics carry the same mapped face through address and replay.
 let faces,loading
 export function prepareFaces(){
  if(loading||typeof Image==='undefined')return
@@ -9,6 +9,28 @@ export function prepareFaces(){
  img.onerror=()=>{loading=false}
  img.src=new URL('./art/cheers-v118.webp',import.meta.url).href
 }
+const classics=['solstice','riptide','sundown','orbit','slugger','blitz']
+let heads,gear,pending,lastKit
+export function prepareClassics(){
+ if(typeof Image==='undefined')return Promise.resolve()
+ if(pending)return pending
+ const load=name=>new Promise(resolve=>{
+  const img=new Image()
+  img.onload=()=>resolve(img)
+  img.onerror=()=>resolve(null)
+  img.src=new URL('./art/'+name+'-v119.webp',import.meta.url).href
+ }).catch(()=>null)
+ pending=Promise.all([load('classic-faces'),load('classics')]).then(([a,b])=>{
+  heads=a;gear=b
+  if(!a||!b)pending=null
+ })
+ return pending
+}
+// Landmarks use the same normalized tile coordinates as the original cast.
+const classicMarks=[
+ [167,133,226,295,47],[164,115,209,296,50],[172,120,215,297,43],
+ [169,132,226,304,46],[165,110,204,299,48],[173,124,222,295,48]
+]
 const ids=['malik','mina','graham','imani','dev','maeve','marco','luz','ren','knox','west','raven','vesper','zara','cruz']
 // Center, eye level, smile, chin and half interpupillary distance within a tile.
 const landmarks=[
@@ -20,7 +42,7 @@ const landmarks=[
 const limit=t=>Math.min(1,Math.max(0,t))
 const rgb=hex=>[hex>>16,(hex>>8)&255,hex&255]
 function complexion(kit){
- const id=ids.indexOf(kit.character)
+ const id=ids.indexOf(kit.character||kit.face)
  if(id>=0)return id
  const dark=['#875039','#573327','#875338','#815037'].includes(kit.skin)
  if(kit.preset==='woman'){
@@ -36,16 +58,25 @@ function complexion(kit){
 }
 
 export function skinMap(T,kit){
- if(!kit.celebrating||!faces||kit.character==='orbit'||kit.character==='riptide')return null
+ const slot=classics.indexOf(kit.character),classic=slot>=0
+ if(classic&&!heads&&!pending)prepareClassics()
+ const useKit=classic&&heads
+ if(!useKit&&(!kit.celebrating||!faces||kit.character==='orbit'||kit.character==='riptide'))return null
  try{
-  const cell=complexion(kit),[center,eyes,mouth,chin,span]=landmarks[cell]
+  // Reuse the current Classic's swatch across shot cameras. Each camera
+  // owns and disposes its own texture handle, sharing only immutable pixels.
+  const packed=useKit&&gear
+  if(packed&&lastKit?.slot===slot&&lastKit.skin===kit.skin)
+   return {map:texture(T,lastKit.tile),uv:lastKit.uv,mask:false,gear:true}
+  const cell=useKit?slot:complexion(kit),sheet=useKit?heads:faces,cols=useKit?3:4
+  const [center,eyes,mouth,chin,span]=useKit?classicMarks[cell]:landmarks[cell]
   const color=rgb(new T.Color(kit.skin||0xbb754b).getHex())
   const tile=document.createElement('canvas')
-  const width=256
-  tile.width=tile.height=width
+  const width=256,scale=packed ? .5 : 1
+  tile.width=width/scale;tile.height=width
   const ctx=tile.getContext('2d')
-  const step=faces.width/4
-  ctx.drawImage(faces,cell%4*step,Math.floor(cell/4)*step,step,step,0,0,width,width)
+  const step=sheet.width/cols
+  ctx.drawImage(sheet,cell%cols*step,Math.floor(cell/cols)*step,step,step,0,0,width,width)
   const texels=ctx.getImageData(0,0,width,width),pixels=texels.data
   const from=(x,y)=>4*(Math.floor(x*width/314)+width*Math.floor(y*width/314))
   const spots=[from(center-56,eyes+33),from(center+56,eyes+33),from(center,eyes-46)]
@@ -68,17 +99,27 @@ export function skinMap(T,kit){
   }
   // Sample the unused white corner for all vertex-colored details.
   ctx.putImageData(texels,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,22,22)
-  const map=new T.CanvasTexture(tile)
-  map.colorSpace=T.SRGBColorSpace
-  map.generateMipmaps=false;map.minFilter=T.LinearFilter
+  // Adjacent material swatch for the curved glass, hat and helmet panels.
+  // The entire head still takes one material, one draw call, no extra pass.
+  if(scale<1){
+   const size=gear.width/3
+   ctx.drawImage(gear,cell%3*size,Math.floor(cell/3)*size,size,size,width,0,width,width)
+  }
   function uv(y,z,angle){
    const lower=limit((7-y)/75),end=limit((-68-y)/47)
    const py=y>7?eyes-(y-7)*1.24:eyes+(mouth-eyes)*lower+(chin-mouth)*end
    // Project from the front along +X, wrap out to the ears. Push the
    // back seam below the chin so the face never repeats on the neck.
    const px=center-z*span/31
-   return [limit(px/314),1-limit((py+(313-py)*limit((Math.abs(angle)-1.63)/.85))/314)]
+   return [scale*limit(px/314),1-limit((py+(313-py)*limit((Math.abs(angle)-1.63)/.85))/314)]
   }
-  return {map,uv,mask}
+  if(packed)lastKit={tile,uv,slot,skin:kit.skin}
+  return {map:texture(T,tile),uv,mask,gear:scale<1}
  }catch{return null}
+}
+function texture(T,tile){
+ const map=new T.CanvasTexture(tile)
+ map.colorSpace=T.SRGBColorSpace
+ map.generateMipmaps=false;map.minFilter=T.LinearFilter
+ return map
 }

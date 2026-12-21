@@ -1,15 +1,15 @@
-import {previewLook} from './looks.js?v=11.7'
+import {previewLook} from './looks.js?v=11.9'
 import {sponsorPanel} from './sponsors.js?v=11.6.1'
 import {catalog} from './courses.js?v=11.6'
 import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.6'
-import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.8'
-import {esc,table,prizeKind} from './career-board.js?v=11.8'
+import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.9'
+import {esc,table,prizeKind} from './career-board.js?v=11.9'
 import {relative} from './scoreboard.js?v=11.0'
 import {venueArt,productArt} from './catalog-art.js?v=11.7'
 import {trophy} from './trophies.js?v=11.0'
 
-import {bonusCard} from './bonus-card.js?v=11.6'
-import {cast} from './cast.js?v=11.7'
+import {bonusCard} from './bonus-card.js?v=11.9'
+import {cast} from './cast.js?v=11.9'
 const $=id=>document.getElementById(id)
 const channels=['Schedule','Standings','Rewards','Trophies']
 const two=n=>String(n).padStart(2,'0')
@@ -123,9 +123,12 @@ function schedule(s,p,archived=false){
    startButton(s,current)+'</section>'
  }
  const fold=!archived&&!done&&current>2
+ const restart=!archived&&(current||s.active||s.history.length)
+ const hint=archived||done?'Tap an event for its scorecard.':restart?'Tap an event for details.':'Play in order. Tap a tournament for course details.'
  content+=`<div class="tourHeading"><b>Tournaments</b><span>${current} of ${events.length} complete</span></div>
   <div class="tourProgress"><i style="width:${100*current/events.length}%"></i></div>
-  <p class="careerHint">${archived||done?'Select a tournament to see your scorecard.':current||s.active?'Tap an event for your scorecard or course details.':'Play in order. Tap a tournament for course details.'}</p>`
+  <div class="careerHint${restart?' tourActions':''}"><span>${hint}</span>
+  ${restart?'<button type="button" data-restart-career aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6 M4 10a8.5 8.5 0 1 1 .7 6"/></svg>Restart career</button>':''}</div>`
  const rows=events.map((e,i)=>{
   const r=readEvent(s,i,p.name),on=current===i,medal=r?.you.rank===1,numbers=route(i,s)
   let meta=e.stage
@@ -198,6 +201,7 @@ export function careerHome(club){
   previewLook(canvas,p,'head')
  }
  let book,view=0,detail=null,archive=null,next=false,returnTop=0,archiveTop=null,resultsOpen=false,levelOpen=false
+ let restartDialog
  function remember(){try{localStorage.setItem('links.career.last',id)}catch{}}
  function refreshButton(){
   let s
@@ -217,6 +221,7 @@ export function careerHome(club){
  $('homeCup').innerHTML=trophy('champion')
  refreshButton()
  function update(scroll=0){
+  restartDialog?.close()
   const s=next?preview(book.season.number+1):archive||book.season||preview(1)
   player.querySelector('span').textContent=p.created?p.name:'Edit'
   portrait(player)
@@ -232,9 +237,13 @@ export function careerHome(club){
    if(level)level.open=levelOpen
   }
   panel.scrollTop=scroll
+  $('careerNotice').classList.toggle('resetDone',false)
   $('careerNotice').textContent=''
  }
- function error(e){$('careerNotice').textContent=e.message}
+ function error(e){
+  $('careerNotice').classList.toggle('resetDone',false)
+  $('careerNotice').textContent=e.message
+ }
  function reset(channel=0){
   view=channel;detail=archive=archiveTop=null;next=resultsOpen=levelOpen=false
  }
@@ -247,6 +256,58 @@ export function careerHome(club){
   if(!p.created&&!careersInPlay())return club.edit({done:open})
   remember();load()
   if(!modal.open)modal.showModal()
+ }
+ function askRestart(){
+  if(restartDialog||!modal.open||!book?.season)return
+  const current=book,s=current.season
+  const count=s.history.reduce((n,past)=>n+past.results.length,s.results.length)
+  const summary=[count&&count+' completed '+(count===1?'event':'events'),s.active&&'the current tournament'].filter(Boolean).join(' and ')
+  const d=document.createElement('dialog')
+  d.id='careerRestart'
+  d.setAttribute('role','alertdialog')
+  d.setAttribute('aria-labelledby','restartTitle')
+  d.setAttribute('aria-describedby','restartText')
+  let timer
+  const cancel='<button type="button" data-restart-cancel autofocus>Cancel</button>'
+  function show(final){
+   const title=final?'Erase all seasons?':'Restart career?'
+   const message=final?
+    `<p>Erase ${summary} for <b>${esc(p.name)}</b>, along with all Tour points and trophies?</p><p><b>This cannot be undone.</b></p>`:
+    `<p>Start Season 1 again at the ${esc(tour[0].name)}.</p>
+     <p><b>You’ll lose</b> all career scorecards${s.active?', the current tournament':''}, standings, Tour points and trophies on this device.</p>
+     <p><b>You’ll keep</b> your golfer, gear, Clubhouse points, sponsor progress and other saved rounds.</p>`
+   // Move the destructive control away from the previous tap, then
+   // delay activation to protect against double taps on small screens.
+   const actions=final?'<button type="button" data-restart-confirm disabled>Erase &amp; restart</button>'+cancel:
+    cancel+'<button type="button" data-restart-continue>Yes, continue</button>'
+   d.innerHTML=`<small>${esc(p.name)} · Confirmation ${final?2:1} of 2</small>
+    <h2 id="restartTitle">${title}</h2><div id="restartText">${message}</div><div class="restartActions">${actions}</div>`
+   const stop=d.querySelector('[data-restart-cancel]')
+   stop.onclick=()=>d.close()
+   if(!final){
+    d.querySelector('[data-restart-continue]').onclick=()=>show(true)
+    return
+   }
+   stop.focus({preventScroll:true})
+   d.scrollTop=0
+   const confirm=d.querySelector('[data-restart-confirm]')
+   timer=setTimeout(()=>{confirm.disabled=false},550)
+   confirm.onclick=()=>{
+    if(confirm.disabled||!d.open||!modal.open||current!==book)return
+    confirm.disabled=true
+    d.close()
+    try{current.restartCareer()}catch(e){error(e);return}
+    reset();update();refreshButton()
+    $('careerNotice').classList.toggle('resetDone',true)
+    $('careerNotice').textContent='Career restarted. Season 1 is ready to play.'
+    panel.querySelector('[data-start]').focus({preventScroll:true})
+   }
+  }
+  d.onclose=()=>{clearTimeout(timer);d.remove();restartDialog=null}
+  show(false)
+  document.body.append(d)
+  restartDialog=d
+  d.showModal()
  }
  $('seasonNav').innerHTML=channels.map((c,i)=>`<button aria-controls="seasonContent" data-channel="${i}">${c}</button>`).join('')
  function careersInPlay(){
@@ -265,6 +326,7 @@ export function careerHome(club){
   if(!b||!book)return
   const data=b.dataset
   try{
+   if('restartCareer'in data)return askRestart()
    if('proShop'in data){club.openUpgrades?.();return}
    if('sponsor'in data)return change(3)
    if('level'in data){
@@ -301,7 +363,15 @@ export function careerHome(club){
    if(detail!==null||next||archive)panel.querySelector('[data-return]').focus({preventScroll:true})
   }catch(e){error(e)}
  })
- modal.onclose=()=>{refreshButton();$('chooseCareer').focus({preventScroll:true})}
+ modal.onclose=()=>{restartDialog?.close();refreshButton();$('chooseCareer').focus({preventScroll:true})}
+ globalThis.addEventListener?.('pagehide',()=>restartDialog?.close())
+ globalThis.addEventListener?.('storage',e=>{
+  if(e.key!==null&&e.key!==(book?.key??'links.career.v1.p'+id))return
+  if(!modal.open){refreshButton();return}
+  restartDialog?.close()
+  load()
+  if(book)error(Error('Career updated in another window. Check the new schedule before continuing.'))
+ })
  $('chooseCareer').onclick=()=>open()
  if(validPlayer(linked)){
   const u=new URL(location.href);u.searchParams.delete('tour');history.replaceState(null,'',u.href)

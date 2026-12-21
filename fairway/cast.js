@@ -2,22 +2,22 @@
 // never replaces the golfer's save, equipment, custom look or swing hand.
 const classics=[
  {id:'solstice',name:'Solstice',category:'Heroes',role:'Cosmic protector',preset:'woman',
-  shirt:'#612ca2',cap:'#ffc750',accent:'#ffc750',pants:'#321951',skin:'#a56142',hairColor:'#221724',
+  shirt:'#48246f',cap:'#dfb352',accent:'#dfb352',pants:'#321951',skin:'#a56142',hairColor:'#221724',
   hat:'none',hair:'bun',shades:'aviator',glove:'black',shoes:'navy'},
  {id:'riptide',name:'Riptide',category:'Heroes',role:'Tidal guardian',preset:'man',
-  shirt:'#0d3352',cap:'#0d3352',accent:'#3bf4d3',pants:'#111e39',skin:'#875338',hairColor:'#201a1c',
+  shirt:'#162d4d',cap:'#162d4d',accent:'#3ed4cd',pants:'#111e39',skin:'#875338',hairColor:'#201a1c',
   hat:'none',hair:'buzz',shades:'none',glove:'mint',shoes:'navy'},
  {id:'sundown',name:'Sundown',category:'Cinema',role:'Western outlaw',preset:'man',
-  shirt:'#a53922',cap:'#d6984e',accent:'#ffe1a5',pants:'#344565',skin:'#cd875b',hairColor:'#482c22',
+  shirt:'#973b27',cap:'#c09160',accent:'#f1d7ad',pants:'#344565',skin:'#cd875b',hairColor:'#482c22',
   hat:'none',hair:'short',beard:'mustache',shades:'none',glove:'black',shoes:'brown'},
  {id:'orbit',name:'Orbit',category:'Cinema',role:'Lunar pilot',preset:'woman',
-  shirt:'#e4eff9',cap:'#f6f9fc',accent:'#fc692a',pants:'#c9d8e1',skin:'#e3ac8d',hairColor:'#443126',
+  shirt:'#eeeae2',cap:'#f6f9fc',accent:'#e96f27',pants:'#c9d8e1',skin:'#e3ac8d',hairColor:'#443126',
   hat:'none',hair:'buzz',shades:'none',glove:'white',shoes:'white'},
  {id:'slugger',name:'Slugger',category:'Sports',role:'Baseball ace',preset:'man',
-  shirt:'#fff4df',cap:'#ac2341',accent:'#ac2341',pants:'#e5dfce',skin:'#815037',hairColor:'#18161b',
+  shirt:'#fff4df',cap:'#a31c36',accent:'#a31c36',pants:'#e5dfce',skin:'#815037',hairColor:'#18161b',
   hat:'match',hair:'short',beard:'stubble',shades:'sport',glove:'white',shoes:'navy',number:'27'},
  {id:'blitz',name:'Blitz',category:'Sports',role:'Gridiron captain',preset:'woman',
-  shirt:'#007a77',cap:'#ffbc36',accent:'#ffbc36',pants:'#f4f3ea',skin:'#b97553',hairColor:'#392526',
+  shirt:'#056469',cap:'#f7b522',accent:'#f7b522',pants:'#f4f3ea',skin:'#b97553',hairColor:'#392526',
   hat:'none',hair:'buzz',shades:'none',glove:'white',shoes:'white',number:'8'}
 ]
 // Original players. Each wardrobe preset is also a standalone Locker outfit.
@@ -60,7 +60,7 @@ const photo=(series,items)=>items.map((item,cell)=>({
  series,cell,hat:'none',hairColor:'#302018',shades:'none',beard:'none',shoes:'white',glove:'white',
  category:'Golfers',accent:'#ffda86',...item,look:series==='links'?'kit-'+item.id:'tide'
 }))
-export const cast=[...classics.map(c=>({...c,series:'classic'})),...photo('links',everyday),...photo('stars',invitational)]
+export const cast=[...classics.map((c,cell)=>({...c,cell,series:'classic'})),...photo('links',everyday),...photo('stars',invitational)]
 export const playerKits=everyday.map(({id,role,shirt,cap,pants,pattern,accent})=>({
  id:'kit-'+id,name:role,shirt,cap,pants,pattern,accent
 }))
@@ -69,6 +69,10 @@ export function asCharacter(p){
  const selected=cast.find(c=>c.id===p?.character)
  if(!selected)return p
  const {id,name,role,category,cell,series,...uniform}=selected
+ // Choose a glove or shoes once in the Locker and wear them with any
+ // uniform. Until then use the accessories pictured with this player.
+ if(p.gloveChosen&&p.glove)uniform.glove=p.glove
+ if(p.shoesChosen&&p.shoes)uniform.shoes=p.shoes
  return {...p,beard:'none',pattern:undefined,number:undefined,...uniform}
 }
 // Copy just the editable appearance. Never copy player identity or inventory.
@@ -76,5 +80,5 @@ export function personalLook(id){
  const c=cast.find(c=>c.id===id&&c.series==='links')
  if(!c)return null
  const {preset,skin,hair,hairColor,beard,hat,shades,glove,shoes,height,build,look}=c
- return {preset,skin,hair,hairColor,beard,hat,shades,glove,shoes,height,build,look,character:''}
+ return {preset,skin,hair,hairColor,beard,hat,shades,glove,shoes,height,build,look,face:id,character:''}
 }

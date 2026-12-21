@@ -39,7 +39,7 @@
  border:1px solid #a7d5c945;box-shadow:0 3px 8px #00212321
 }
 :is(#clubhouse,#myGolfer) .rosterGrid.links button{aspect-ratio:1/1.13}
-:is(#clubhouse,#myGolfer) .rosterGrid:not(.classic) button canvas{
+:is(#clubhouse,#myGolfer) .rosterGrid button canvas{
  position:absolute;inset:0 0 auto;width:100%;height:auto;aspect-ratio:1;object-fit:cover;
  padding:0;border-radius:0;filter:none
 }
@@ -68,3 +68,29 @@
  :is(#clubhouse,#myGolfer) .rosterGrid{gap:6px}
  :is(#clubhouse,#myGolfer) .rosterGrid button span{padding-bottom:5px}
 }
+
+/* Leave the live score visible while the Clubhouse is open. */
+html body dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#clubhouse::backdrop{background:#021c24a0}
+html[data-playing] #clubhouse::backdrop{background:linear-gradient(#03182222 0 calc(var(--safe-top,0px) + 49px),#0318228c calc(var(--safe-top,0px) + 108px))}
+#clubhouse .playerStage strong{overflow-wrap:anywhere}
+#clubhouse .playerStage [data-golfer-done]{width:100%;background:#96f2d8}
+#clubhouse .playerStage [data-cast]{overflow-wrap:anywhere;line-height:1.1}
+#clubhouse .playerStage .customKit{margin-top:3px;min-height:34px}
+#clubhouse .classicStage{background:linear-gradient(120deg,#133939,#082934)}
+#clubhouse .classicStage canvas{object-fit:cover;object-position:50% center;width:44%;filter:none}
+#clubhouse .classicStage>div{padding-left:6px}
+#myGolfer .mg-card canvas.photoCard{height:100%;object-fit:cover;align-self:center}
+#myGolfer .mg-card:has(canvas.photoCard){background:#0c3639}
+#myGolfer .mg-card:has(canvas.photoCard):before{display:none}
+#myGolfer .mg-card canvas.photoCard.mg-left,.rosterGrid .photoCard.mg-left,
+#clubhouse .photoCard.mirrored,#myProfile .photoCard.mirrored,#seasonPlayer .photoCard.mirrored{transform:none}
+
+#clubhouse .gloveStage{background:linear-gradient(115deg,#3d7065,#123c42 53%,#092830)}
+#clubhouse .gloveStage:before{display:none}
+#clubhouse .gloveStage canvas{object-fit:cover;mask-image:linear-gradient(90deg,#000 80%,transparent)}
+#clubhouse .gloveStage small{font-size:10px;letter-spacing:1px}
+#clubhouse .gloveStage button{background:#0d3538;color:#a6f4df;border-color:#a6f4df70}
+#clubhouse .studioStage canvas.photoCard{object-fit:cover;filter:none;mask-image:linear-gradient(90deg,#000 78%,transparent)}
+#clubhouse .studioStage:has(.photoCard):before{display:none}
+#clubhouse .gloveStage canvas.mirrored{mask-image:linear-gradient(270deg,#000 80%,transparent)}

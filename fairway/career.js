@@ -3,7 +3,7 @@
 // hole cannot advance the schedule twice or remove the preceding events.
 import {tourFor,tourFormat,route,leaderboard,standings,courseAt,levelFor,levels} from './tour.js?v=11.6'
 const keyFor=id=>'links.career.v1.p'+id
-const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.8';return u}
+const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.9';return u}
 export function tourURL(id){
  const u=prefix();u.searchParams.set('tour',id);return u.href
 }
@@ -22,6 +22,7 @@ const validActive=(a,n,f)=>!a||(n<tourFor(f).length&&typeof a.run==='string'&&a.
  Number.isFinite(a.x)&&Number.isFinite(a.z)&&validNumber(a.shots)&&(!a.complete||a.shots>0))
 function validSeason(s){
  if(!validStroke(s?.number)||!['quick','full','tour18',tourFormat].includes(s.format)||!Array.isArray(s.results))return false
+ if(s.rewardSeason!==undefined&&(!validStroke(s.rewardSeason)||s.rewardSeason<s.number))return false
  if(s.preserved!==undefined&&(s.format!==tourFormat||!validNumber(s.preserved)||
     s.preserved>=tourFor({format:'tour18'}).length||s.preserved>s.results.length+Number(!!s.active)))return false
  const m=s.transition
@@ -61,14 +62,25 @@ export function careerBook(id,storage){
  }else if(value&&value.format!==tourFormat&&!value.transition&&value.results.length<tourFor(value).length){
   value.transition={at:value.results.length,keep:value.active?value.active.scores.length+1:0}
  }
- function write(next){
+ function assertFresh(){
   let current
   try{current=storage.getItem(key)}catch{throw Error('Storage unavailable. Allow storage and try again.')}
   if(current!==raw)throw Error('This career changed in another window. Reopen Career Mode for the latest scorecard.')
+ }
+ function write(next){
+  assertFresh()
   const data=JSON.stringify(next)
   try{storage.setItem(key,data)}catch{throw Error('Could not save the career. Check available device storage and try again.')}
   raw=data;value=next
   return next
+ }
+ // The displayed season restarts at 1. Advance the numbering used for
+ // receipts so an old payout can't block a new hole or tournament bonus.
+ function rollover(next){
+  const rewardSeason=(value.rewardSeason??value.number)+1
+  if(!validStroke(rewardSeason))throw Error('Unable to start another season.')
+  if(rewardSeason!==next.number)next.rewardSeason=rewardSeason
+  return write(next)
  }
  return {
   id,key,get season(){return value},
@@ -77,7 +89,7 @@ export function careerBook(id,storage){
    return write({...(value||newSeason(1)),level})
   },
   start(){
-   if(value?.active)return value.active
+   if(value?.active){assertFresh();return value.active}
    if(value?.results.length===tourFor(value).length)throw Error('Start a new season first.')
    const season=value||newSeason(1)
    return write({...season,active:tee(levelFor(season).id)}).active
@@ -86,6 +98,7 @@ export function careerBook(id,storage){
   // Resuming from the hub commits that hole exactly once. An interrupted
   // last hole still needs the course pars to post its final standings.
   resume(){
+   assertFresh()
    const a=value?.active
    if(!a)throw Error('Reopen Career Mode for the current tournament.')
    if(!a.complete)return a
@@ -95,7 +108,13 @@ export function careerBook(id,storage){
   nextSeason(){
    if(value?.results.length!==tourFor(value).length)throw Error('Finish this season first.')
    const {history,active,...archive}=value
-   return write(newSeason(value.number+1,[...history,archive],levelFor(value).id))
+   return rollover(newSeason(value.number+1,[...history,archive],levelFor(value).id))
+  },
+  restartCareer(){
+   if(!value?.active&&!value?.results.length&&!value?.history.length)throw Error('There is no career progress to restart.')
+   // One guarded replacement invalidates the old run and all its event
+   // links without touching any Clubhouse, other golfer or free-play save.
+   return rollover(newSeason(1,[],levelFor(value,value.results.length+1).id))
   },
   round(run){
    if(!value?.active||value.active.run!==run)return null
@@ -110,7 +129,12 @@ export function careerBook(id,storage){
     id,key,index,event,numbers,step,final,saved,venue:courseAt(event,step),get season(){return value},
     get finished(){return !!posted},
     // Keep the same reward receipt when replaying an unfinished event.
-    receipt:'season-'+season.number+'-event-'+index,
+    receipt:'season-'+(season.rewardSeason??season.number)+'-event-'+index,
+    assertCurrent(){
+     assertFresh()
+     if(!posted)ensure()
+     else if(value.results[index]!==posted)throw Error('Reopen Career Mode for the latest results.')
+    },
     save(state){
      if(posted)return
      ensure()

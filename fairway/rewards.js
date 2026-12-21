@@ -78,10 +78,11 @@ export function settleRewards(p,season){
  const receipt=restoreRewards(p.rewards)
  for(const s of [...(season.history||[]),season]){
   if(!positive(s?.number)||!Array.isArray(s.results))continue
-  for(let i=receipt.paid[s.number]||0;i<s.results.length;i++){
+  const key=s.rewardSeason??s.number
+  for(let i=receipt.paid[key]||0;i<s.results.length;i++){
    const reward=eventReward(s,i)
    if(!reward.total)break
-   receipt.paid[s.number]=i+1
+   receipt.paid[key]=i+1
    total+=reward.total
    events++
   }

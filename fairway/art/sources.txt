@@ -32,3 +32,8 @@ equipment-v117.webp — original product artwork for clubs, accessories and ball
 
 On Par Links V11.8
 cheers-v118.webp — original AI-generated face textures for the celebration camera, based on the game's fictional golfers.
+
+On Par Links V11.9
+classics-v119.webp and classic-faces-v119.webp — original AI-generated portraits and facial textures of the six fictional Classics golfers.
+pique-v119.webp — original AI-generated polo fabric texture.
+fittings-v119.webp — 36 original equipment illustrations for the Pro Shop.

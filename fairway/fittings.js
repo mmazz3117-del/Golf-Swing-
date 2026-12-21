@@ -16,6 +16,7 @@ export const fittings=[
  fitting('shoes','Stability shoes',[250,650,1350],[2,4,6],n=>'+'+n+'% range in rough and sand'),
  fitting('glove','Tour glove',[350,850,1750],[10,20,30],n=>n+'% wider timing window for woods, hybrid and irons')
 ]
+export const equipmentNames=['Standard','Marina','Ember','Monarch']
 const byId=new Map(fittings.map(item=>[item.id,item]))
 export function ownedLevel(p,id){
  const item=byId.get(id)
@@ -23,7 +24,35 @@ export function ownedLevel(p,id){
  for(let i=item.levels.length;i;i--)if(p.owned.includes(item.levels[i-1].key))return i
  return 0
 }
-export const fittedLevel=(p,id)=>p?.removed?.includes(id)?0:ownedLevel(p,id)
+// Old bags automatically wear their highest owned model. Standard gear
+// is represented by the original removal list, so older saves stay valid.
+export function fittedLevel(p,id){
+ if(Array.isArray(p?.removed)&&p.removed.includes(id))return 0
+ const highest=ownedLevel(p,id),level=p?.equipped?.[id]
+ return Number.isInteger(level)&&level>0&&level<=highest?level:highest
+}
+// Selecting a higher model buys the missing levels together. Use one
+// quote for the rack, confirmation and debit, including any prior credit.
+export function fittingOffer(p,item,level){
+ const owned=ownedLevel(p,item.id)
+ const bundle=item.levels.slice(owned,level)
+ const fee=bundle.reduce((sum,upgrade)=>sum+upgrade.fee,0)
+ const includes=bundle.length>1?'Levels '+(owned+1)+'–'+level:''
+ return {fee,includes,keys:bundle.map(upgrade=>upgrade.key)}
+}
+export function fitModel(p,id,level){
+ if(!byId.has(id)||!Number.isInteger(level)||level<0||level>ownedLevel(p,id))return false
+ p.removed=p.removed.filter(k=>k!==id)
+ if(!level)p.removed.push(id)
+ p.equipped={...p.equipped,[id]:level}
+ // A new glove or shoe includes the visible white leather accessory.
+ // Later changes to its color in the Locker are independent of its bonus.
+ if(level&&(id==='glove'||id==='shoes')){
+  p[id]='white'
+  p[id+'Chosen']=true
+ }
+ return true
+}
 
 // Resolve once per turn. Both tap and swipe use this snapshot. A missing
 // player (Daily Three) always yields a full set of zeroes.

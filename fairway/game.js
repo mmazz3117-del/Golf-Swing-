@@ -1,23 +1,23 @@
-import {greenDirector,puttObserver} from './live-green.js?v=11.8'
-import {prepareFaces} from './celebration-face.js?v=11.8'
-import {isClassic,asCharacter} from './cast.js?v=11.7'
+import {greenDirector,puttObserver} from './live-green.js?v=11.9'
+import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9'
+import {isClassic,asCharacter} from './cast.js?v=11.9'
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.8'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.8'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.9'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
-import {finishCamera} from './player-camera.js?v=11.7'
+import {finishCamera} from './player-camera.js?v=11.9'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.7'
-import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.8'
+import {equipLook,showLookFrame} from './looks.js?v=11.9'
+import {createGolfer,golferReaction,watchShot,prepareFabric} from './golfer.js?v=11.9'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.8'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.9'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.9'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -45,7 +45,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.8'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -65,6 +65,7 @@ if(daily){
 const selected=catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
+const fabricReady=prepareFabric()
 const inland=slug!=='ocean'
 const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
@@ -101,11 +102,25 @@ const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tour
 const {config,players,other}=clubRoom
 const localPair=!career&&!daily&&!isPractice&&config.mode==='local',cpu=!career&&!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
 const first=players[career?.id??config.first],roster=[first,other]
+// Start decoding in parallel with the course. Give mobile connections
+// a short grace period without holding up play on an unavailable texture.
+const needClassic=roster.some(p=>isClassic(p?.character))
+const wardrobeReady=Promise.all([fabricReady,needClassic?prepareClassics():null])
+function verifyCareer(){
+ if(!career)return
+ try{career.assertCurrent()}catch(e){saveProblem(career.id,e)}
+}
+if(career)window.addEventListener('storage',e=>{
+ if(e.key===career.key||e.key===null)verifyCareer()
+})
 // Recover points if the app was closed between holing out and showing
 // the scorecard. The same receipt protects normal resumes and restarts.
 if(career?.step>0){
  const j=career.step-1,slot=career.key+'.'+career.index
- clubRoom.award(first,slot,career.receipt,j,scores[j],tourHoles[j].par)
+ try{
+  career.assertCurrent()
+  clubRoom.award(first,slot,career.receipt,j,scores[j],tourHoles[j].par)
+ }catch(e){saveProblem(career.id,e)}
 }
 // Cosmetic choices carry over, but a daily entry always has the same equipment.
 let golfer=first,fit
@@ -272,7 +287,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.8')
+ u.searchParams.set('v','11.9')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -422,6 +437,7 @@ function showResult(){
  if(career){
   $('tourHome').hidden=career.final
   try{
+   career.assertCurrent()
    tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par),clubRoom.credit,()=>openClub({page:'upgrades'}))
   }catch(e){saveProblem(career.id,e)}
   return
@@ -4172,7 +4188,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.8')
+ home.searchParams.set('v','11.9')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4228,6 +4244,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
  if(!document.hidden&&range)draw()
 })
 window.addEventListener('pageshow',e=>{
+ if(e.persisted)verifyCareer()
  queueSize()
  if(e.persisted&&planning&&!busy){
   interruptContact()
@@ -4252,8 +4269,15 @@ function releaseRig(){
 }
 function dress(){
  clubRoom.badge(golfer)
- // Release any previous photo layers when switching to a 3D character.
- equipLook(playingCharacter()?'tide':golfer)
+ // An in-round change may be the first Classic on this device.
+ if(playingCharacter()){
+  const chosen=golfer.character
+  prepareClassics().then(()=>{
+   if(golfer.character!==chosen||!replayRig||busy||!ready())return
+   releaseRig();draw()
+  })
+ }
+ equipLook(playingCharacter()?null:golfer)
  ball.material.color.set(ballFor(golfer))
 }
 function openClub({showRecords=false,page}={}){
@@ -4300,6 +4324,7 @@ playMenu.addEventListener('click',e=>{
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playMenu.close()
 },true)
 
+await Promise.race([wardrobeReady,new Promise(resolve=>setTimeout(resolve,1200))])
 if(paired){
  storeRound()
  startTurn()

@@ -1,6 +1,32 @@
-import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.8'
-import {createHead} from './head.js?v=11.8'
-import {asCharacter} from './cast.js?v=11.7'
+import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.9'
+import {createHead} from './head.js?v=11.9'
+import {asCharacter} from './cast.js?v=11.9'
+
+// Bake a single continuous fold field into the existing UV atlas. The arms
+// and torso still deform with the skeleton. Front buttons straddle the seam.
+let weave,preparing
+export function prepareFabric(){
+ if(!preparing&&typeof Image!=='undefined')preparing=new Promise(resolve=>{
+  const texture=new Image()
+  texture.onload=()=>{weave=texture;resolve()}
+  texture.onerror=()=>{preparing=null;resolve()}
+  texture.src=new URL('./art/pique-v119.webp',import.meta.url).href
+ })
+ return preparing
+}
+function foldMap(g){
+ if(!weave)return
+ g.save()
+ // Keep the highlights of light and dark fabrics as the light changes.
+ g.globalCompositeOperation='multiply'
+ g.globalAlpha=.88
+ for(const x of [-128,128,384])g.drawImage(weave,x,0,256,225)
+ g.globalAlpha=.46
+ g.drawImage(weave,323,235,179,265)
+ g.globalAlpha=.25
+ g.drawImage(weave,8,305,300,192)
+ g.restore()
+}
 
 // Tailor the fabric once per golfer. Each graphic wraps the same animated
 // rings as the golfer's spine, avoiding floating patches or extra draw calls.
@@ -23,68 +49,109 @@ function jersey(T,look){
   g.fillStyle=c
   g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
  }
- const white='#fff8ea',dark='#14233c'
- const stripe=(a,b,c)=>{g.fillStyle=c;g.fillRect(0,a,512,b)}
- if(polo)poloFront(g,look)
- else if(character==='slugger'){
-  for(let x=0;x<=512;x+=16)line([[x,0],[x,230]],'#ac6a70',1.35)
-  stripe(208,9,accent)
- }else if(character==='blitz'){
-  stripe(14,9,accent);stripe(26,4,white)
-  for(const x of [128,384])line([[x-23,25],[x-10,220],[x+10,220],[x+23,25]],dark,0,true)
- }else if(character==='orbit'){
-  stripe(5,24,dark);stripe(16,12,accent)
-  stripe(171,28,dark);stripe(180,10,accent)
- }else if(character==='solstice'){
-  stripe(198,10,accent)
- }else if(character==='riptide'){
-  stripe(192,3,accent);stripe(201,11,'#177c91')
+ // Each front half wraps at the placket. Place embroidered badges on the
+ // correct side even when the whole player is mirrored for a lefty.
+ const white='#f9f5e9',dark='#172537',wine='#821a30'
+ const shade='#06142566',glint='#fff6e448'
+ const piping=(path,c,w)=>{
+  line(path,'#06142542',w+1.5)
+  line(path,c,w)
+  line(path.map(([x,y])=>[x-1,y-1]),glint,.72)
  }
- // Wrap the two front halves at the placket. Reverse the jersey print when
- // the golfer is mirrored, keeping numbers readable for both swing hands.
- if(!polo)for(const x of [0,256,512]){
-  g.save();g.translate(x,0)
-  if(left)g.scale(-1,1)
-  if(number){
-   g.font='900 108px Arial, sans-serif';g.textAlign='center';g.lineJoin='round'
-   g.strokeStyle=character==='slugger'?dark:accent;g.lineWidth=9;g.strokeText(number,0,132)
-   g.strokeStyle=character==='slugger'?white:dark;g.lineWidth=5;g.strokeText(number,0,132)
-   g.fillStyle=character==='slugger'?accent:white;g.fillText(number,0,132)
-  }else if(character==='solstice'){
-   for(const s of [-1,1]){
-    line([[0,127],[s*91,44],[s*125,47],[0,172]],'#46167a',0,true)
-    line([[0,133],[s*90,58],[s*123,51],[0,145]],accent,0,true)
+ const baseball=character==='slugger',gridiron=character==='blitz'
+ const spacesuit=character==='orbit',sun=character==='solstice',sea=character==='riptide'
+ if(polo)poloFront(g,look)
+ else{
+  if(baseball)for(let x=8;x<512;x+=16)line([[x,0],[x,230]],wine,1.14)
+  // Sewn numerals with chamfered corners, independent of device fonts.
+  const patch=(x,y,size)=>{
+   g.save();g.translate(x,y);g.scale(size,size)
+   if(gridiron){
+    for(const top of [0,35]){
+     g.save();g.translate(0,top)
+     piping([[-16,5],[-11,0],[11,0],[16,5],[16,30],[11,35],[-11,35],[-16,30],[-16,5]],white,10)
+     g.restore()
+    }
+   }else{
+    piping([[-38,19],[-38,6],[-33,1],[-13,1],[-8,6],[-8,23],[-38,50],[-38,67],[-7,67]],wine,11)
+    piping([[6,14],[6,1],[38,1],[38,11],[14,70]],wine,11)
    }
-   const star=Array.from({length:32},(_,i)=>{
-    const t=i*Math.PI/16,r=i%2?21:i%4?31:i%8?47:59
-    return [Math.cos(t)*r,73+Math.sin(t)*r*.9]
-   })
-   line(star,accent,0,true);disc(0,73,16,shirt);disc(0,73,12,white)
-  }else if(character==='riptide'){
-   for(const s of [-1,1]){
-    const wing=(y,c,w)=>line([[0,y],[s*47,y-47],[s*81,y-61],[s*119,y-103]],c,w)
-    wing(129,'#166487',37);wing(118,accent,12);wing(155,accent,4)
-   }
-   line([[0,39],[21,74],[0,100],[-21,74]],accent,0,true)
-   line([[0,56],[9,74],[0,84],[-9,74]],dark,0,true)
-  }else if(character==='orbit'){
-   line([[-37,0],[-55,40],[-55,161],[-41,176]],'#60778d',7)
-   line([[37,0],[55,40],[55,161],[41,176]],'#60778d',7)
-   disc(0,79,38,dark);disc(0,79,32,'#2e5884')
-   disc(2,76,20,accent)
-   g.beginPath();g.ellipse(0,79,38,8,-.34,0,Math.PI*2)
-   g.strokeStyle=white;g.lineWidth=4;g.stroke()
-   disc(18,62,4,white)
-  }else if(character==='sundown'){
-   const yoke=[[-128,0],[-128,37],[-91,68],[-58,48],[0,80],[58,48],[91,68],[128,37],[128,0]]
-   line(yoke,accent,0,true)
-   line(yoke,dark,4)
-   if(x!==256){
-    line([[0,0],[0,224]],'#6a2919',5)
-    for(let y=60;y<220;y+=24)disc(0,y,3,white)
-   }
+   g.restore()
   }
-  g.restore()
+  for(const x of [0,256,512]){
+   const front=x!==256
+   g.save();g.translate(x,0)
+   if(left)g.scale(-1,1)
+   if(baseball&&front){
+    g.fillStyle=shirt;g.fillRect(-6,0,12,230)
+    for(const s of [-1,1])piping([[6*s,0],[6*s,219]],'#d0bfa9',1)
+    for(let y=40;y<212;y+=30){
+     disc(0,y+1,3.3,shade);disc(0,y,3,white);disc(0,y,1.2,'#b8a492')
+    }
+    patch(45,49,.47)
+   }else if(number){
+    if(gridiron){
+     for(const s of [-1,1]){
+      piping([[0,31],[s*38,3]],'#07555b',6)
+      piping([[s*106,16],[s*96,67],[s*120,195]],'#00404955',3)
+     }
+    }
+    patch(0,front?58:47,front?.89:1.22)
+   }else if(sun||sea){
+    for(const s of [-1,1]){
+     piping([[s*42,0],[s*43,19],[s*79,54],[s*111,83]],accent,2.3)
+     piping([[s*59,0],[s*82,52],[s*113,79],[s*94,176],[s*72,227]],shade,2)
+    }
+    if(sun){
+     const cx=front?32:0,cy=front?47:29
+     const star=Array.from({length:24},(_,i)=>{
+      const t=i*Math.PI/12,r=i%2?6:i%6?14:18
+      return [cx+Math.cos(t)*r,cy+Math.sin(t)*r*.87]
+     })
+     line(star,accent,0,true);disc(cx,cy,5.6,'#71431e');disc(cx,cy,4.6,accent)
+     disc(cx-1.3,cy-1.3,1.8,white)
+    }else{
+     piping([[0,0],[0,221]],shade,1)
+     for(const [y,r] of [[38,19],[50,12]])piping([[-r,y-9],[0,y],[r,y-9]],accent,3.4)
+    }
+   }else if(spacesuit){
+    for(const s of [-1,1]){
+     piping([[s*70,0],[s*82,28],[s*98,32],[s*119,36]],accent,14)
+     piping([[s*55,0],[s*74,32],[s*76,137],[s*47,188]],'#c9c3b4',3)
+     piping([[s*84,122],[s*84,146],[s*92,149]],'#69717a',4)
+    }
+    piping([[0,0],[0,208]],dark,12)
+    piping([[0,0],[0,208]],'#54606b',2)
+    for(let y=16;y<204;y+=4)line([[-3,y],[3,y]],glint,1)
+    if(front){
+     disc(43,52,19,shade);disc(43,51,18,white);disc(43,51,16,dark)
+     disc(43,51,9,accent);disc(52,42,1.6,white)
+     g.beginPath();g.ellipse(43,51,14,3,-.32,0,Math.PI*2)
+     g.strokeStyle=white;g.lineWidth=1.6;g.stroke()
+    }
+   }else if(character==='sundown'){
+    const yoke=front?[[0,9],[-38,44],[-56,43],[-79,32],[-130,39],[-130,0],[130,0],[130,39],[79,32],[56,43],[38,44],[0,9]]:
+     [[-130,0],[-130,39],[-73,30],[0,59],[73,30],[130,39],[130,0]]
+    line(yoke,accent,0,true);line(yoke,dark,2.2)
+    if(front){
+     piping([[0,67],[0,225]],'#642716',2)
+     for(const s of [-1,1]){
+      const collar=[[s*15,0],[s*31,29],[s*46,2]]
+      line(collar,shirt,0,true);line(collar,shade,2)
+      piping([[s*26,0],[0,30],[s*4,62]],'#241e1e',2.7)
+     }
+     disc(0,30,8,'#be955a');disc(0,30,6,'#681520');disc(-1,28,1.7,glint)
+     for(let y=75;y<220;y+=26){disc(0,y+1,2.9,shade);disc(0,y,2.3,white)}
+    }
+   }
+   const collar=g.createRadialGradient(0,0,8,0,0,73)
+   collar.addColorStop(0,'#120e19a8');collar.addColorStop(1,'#120e1900')
+   g.fillStyle=collar;g.fillRect(-74,0,148,75)
+   g.restore()
+  }
+  const waist=g.createLinearGradient(0,140,0,218)
+  waist.addColorStop(0,'#06142300');waist.addColorStop(.74,'#0614231c');waist.addColorStop(1,'#06142381')
+  g.fillStyle=waist;g.fillRect(0,140,512,84)
  }
  // Garment shading lives in material space so that a fold follows its
  // stitched panel through the rotation, even at full swing speed.
@@ -129,6 +196,20 @@ function jersey(T,look){
   tuck(x,463,d*121,-21,6,.18);tuck(x,486,d*115,-13,6,.17)
  }
  if(polo)poloSleeve(g,look)
+ else{
+  // The cuff is at the top of this atlas patch. A physical seam follows
+  // the sleeve longitudinally and a pair of narrow hems crosses it.
+  g.fillStyle=shirt;g.fillRect(322,236,178,265)
+  if(baseball)for(let x=338;x<495;x+=16)line([[x,238],[x,500]],wine,1.05)
+  if(gridiron)for(const y of [288,330])piping([[322,y],[500,y]],accent,25)
+  if(spacesuit)piping([[322,338],[500,338]],accent,24)
+  if(sun||sea)piping([[322,268],[500,268]],accent,3)
+  for(const y of [250,256])line([[322,y],[500,y]],shade,1)
+  line([[368,243],[368,493]],'#03122a38',1.4)
+  line([[369,243],[369,493]],glint,1.1)
+  tuck(353,311,103,-54,7,.19);tuck(356,320,84,-29,5,.15)
+  tuck(490,354,-94,32,9,.16);tuck(357,409,99,-6,4,.13)
+ }
  for(const d of [-1,1]){
   const edge=d===1?328:495
   tuck(edge,271,d*72,39,10,.18);tuck(edge,383,d*123,-69,10,.18)
@@ -142,6 +223,7 @@ function jersey(T,look){
  const finish=g.createLinearGradient(0,283,0,334)
  finish.addColorStop(0,'#ffffff');finish.addColorStop(1,'rgba(255,255,255,0)')
  g.fillStyle=finish;g.fillRect(0,234,318,101)
+ foldMap(g)
  const cloth=new T.CanvasTexture(canvas)
  cloth.colorSpace=T.SRGBColorSpace
  cloth.anisotropy=2
@@ -162,7 +244,9 @@ export function createGolfer(T,scene,kitColors={}){
  const accent=guest?kitColors.accent:0xbbe4dc
  const flight=guest&&kitColors.character==='orbit'
  const hero=guest&&['riptide','solstice'].includes(kitColors.character)
- const sport=guest&&kitColors.number
+ const classic=guest&&!kitColors.polo
+ const sport=classic&&kitColors.character==='blitz'
+ const baseball=classic&&kitColors.character==='slugger'
  const {sin,cos,PI,min,max,sqrt,abs}=Math
  const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
  const X=v(1),Y=v(0,1),Z=v(0,0,1)
@@ -183,10 +267,10 @@ export function createGolfer(T,scene,kitColors={}){
   const c=faceData.color
   c.setXYZ(i,c.getX(i)*(light+.11*cheek),c.getY(i)*(light-.07*cheek),c.getZ(i)*(light-.04*cheek))
  }
- faceMesh.material.shininess=28
+ faceMesh.material.shininess=17
  faceMesh.material.specular.setHex(0x090906)
  const body=new T.BufferGeometry()
- const kit=new T.Mesh(body,new T.MeshPhongMaterial({vertexColors:true,shininess:24,specular:0x090909,side:T.DoubleSide}))
+ const kit=new T.Mesh(body,new T.MeshPhongMaterial({vertexColors:true,shininess:24,specular:0x060605,side:T.DoubleSide}))
  kit.frustumCulled=false
  group.add(kit,head);scene.add(group)
  const transform=(p,i,j,k)=>({p,i,j,k})
@@ -206,7 +290,6 @@ export function createGolfer(T,scene,kitColors={}){
  const ink=guest?new T.Color(blue).multiplyScalar(.55):0x14263e
  const seam=guest?new T.Color(blue).multiplyScalar(1.16):0x34475e
  const skin=kitColors.skin||0xbb754b,shirt=kitColors.shirt||0x009ba5
- const tan=kitColors.skin?new T.Color(skin).multiplyScalar(1.2):0xd18a5d
  const shade=kitColors.skin?new T.Color(skin).multiplyScalar(.56):0x965133
  const woman=kitColors.preset==='woman'
  const stature=1+.16*(sat((kitColors.height??50)/100)-.5)
@@ -334,7 +417,7 @@ export function createGolfer(T,scene,kitColors={}){
    line(at(foot,-.079,.048,i*.036),at(foot,-.024,.053,i*.055),.003,0xd0a35d)
   }
  }
- function trousers(hip,knee,ankle){
+ function trousers(hip,knee,ankle,side){
   const h=hip.y-ankle.y,t=(knee.y-ankle.y)/h
   // Cross sections follow the front crease around the bent knee.
   const section=(u,rx,rz,c,d=0,a=0)=>{
@@ -357,13 +440,21 @@ export function createGolfer(T,scene,kitColors={}){
    section(1.024,.101,.079,blue,-.014)
   ]
   clothUV(cursor,panels.length,20,12,286)
+  const start=cursor
   loft(basis(ankle,0),panels,20)
+  // The inner thighs shade one another above the knee. Anchor falloff
+  // in garment space to avoid popping as the legs cross in perspective.
+  if(guest&&init)for(let i=12;i<panels.length;i++)for(let q=0;q<20;q++){
+   const darken=1-.42*smooth((i-12)/8)*max(0,-side*circles[20][q][1])**2
+   const k=start+(i*20+q)*3
+   colors[k]*=darken;colors[k+1]*=darken;colors[k+2]*=darken
+  }
  }
  function arm(a,b,c,side,grip,relax=0,open=false){
   const upper=b.clone().sub(a),fore=c.clone().sub(b),L=upper.length(),M=fore.length()
   // Carry the seam through a bent elbow by parallel transport. Let the
   // central ring bisect the joint so no spherical caps poke through skin.
-  const sleeve=fit(frame(a,upper),sleeveFit)
+  const sleeve=fit(frame(a,upper),sleeveFit*(flight||sport?1:.944))
   const around=t=>{
    const j=sleeve.j.clone().lerp(fore.clone().normalize(),t).normalize()
    const axis=new T.Quaternion().setFromUnitVectors(sleeve.j,j)
@@ -372,62 +463,89 @@ export function createGolfer(T,scene,kitColors={}){
   const hinge=around(.5),wrist=around(1)
   const suit=flight||hero
   const armColor=suit?shirt:skin
-  const stripe=!kitColors.polo&&guest&&(sport||suit)
-  const band=stripe?accent:shirt
   const undershirt=flight?0x32465b:hero?blue:shade
   const wristColor=suit?blue:skin
   const cap=[
    [-.049,0,0,shirt],[-.043,.037,.04,shirt],[-.021,.062,.063,shirt],[.006,.076,.075,shirt],
    [.036,.08,.078,shirt,0,0,.003],[.078,.08,.077,shirt,0,0,.002],
-   [.092,.078,.076,shirt,.001,0,.005],[.102,.081,.078,shirt,0,0,.004],
-   ...(stripe?[[.114,.081,.079,shirt],[.117,.081,.079,band]]:[]),
-   [.131,.079,.077,band,0,0,-.006],
-   ...(stripe?[[.134,.079,.077,shirt,0,0,-.006]]:[]),
-   [.156,.076,.073,shirt,0,0,.007],[.179,.078,.075,shirt,0,0,.002],
+   [.092,.078,.076,shirt,.001,0,.008],[.102,.081,.078,shirt,0,0,.004],
+   [.131,.079,.077,shirt,0,0,-.006],
+   [.156,.076,.073,shirt,0,0,.008],[.179,.078,.075,shirt,0,0,.003],
    [.185,.078,.075,edge],[.188,.078,.075,accent],[.191,.078,.075,edge],
-   [.195,.077,.074,edge],[.195,.061,.061,undershirt]
+   [.195,.077,.074,edge],[.195,.047,.047,undershirt]
   ]
-  if(kitColors.polo&&init)for(const ring of cap)ring[3]=ring[3]===edge?0xdadada:ring[3]===undershirt?0x989898:0xffffff
-  clothUV(cursor,cap.length,20,331,159,kitColors.polo?cap:null)
+  if(guest&&init)for(const ring of cap)ring[3]=ring[3]===edge?0xdadada:ring[3]===undershirt?0x989898:0xffffff
+  clothUV(cursor,cap.length,20,331,159,guest?cap:null)
   loft(sleeve,cap,20)
   const glove=side===-1
+  // Keep the fold inside a bent elbow tight without letting the two
+  // inner surfaces turn through one another on a fist pump.
+  const bend=smooth((.72-sleeve.j.dot(wrist.j))/.96)
+  const elbowJoint=fit(hinge,1-.10*bend)
+  const knit=woman?.92:1
+  const forearm=cursor
   loft(sleeve,[
-   [.184,.06,.055,undershirt],[.202,.059,.056,undershirt],
-   [.219,.06,.055,armColor,.003],[.239,.057,.053,armColor,.004],
-   [L-.065,.052,.049,armColor],[L-.041,.048,.045,armColor,-.002],
-   [0,.046,.043,armColor,0,0,0,hinge],
-   [.041,.05,.047,armColor,0,0,0,wrist],[.071,.052,.05,armColor,0,0,0,wrist],
-   [.125,.047,.043,armColor,0,0,0,wrist],[M*.52,.041,.039,wristColor,0,0,0,wrist],
-   [M-.088,.034,.033,wristColor,0,0,0,wrist],[M-.074,.033,.032,suit?accent:skin,0,0,0,wrist],
-   [M-.064,.031,.032,suit?accent:skin,0,0,0,wrist],[M-.061,.031,.032,wristColor,0,0,0,wrist],
-   [M-.047,.031,.032,wristColor,0,0,0,wrist],[M-.044,.032,.034,glove?ink:skin,0,0,0,wrist],
-   [M-.04,glove?.033:.031,glove?.035:.032,glove?gloveColor:skin,0,0,0,wrist],
-   [M-.005,glove?.033:.028,glove?.034:.029,glove?trim:skin,0,0,0,wrist],
-   [M+.022,glove?.029:.022,glove?.029:.023,glove?trim:skin,0,0,0,wrist]
+   [.184,.062,.059,undershirt],[.202,.061,.057,undershirt],
+   [.219,.062,.058,armColor,.003],[.242,.058,.054,armColor,.004],
+   [L-.068,.053,.048,armColor],[L-.042,.046,.041,armColor,-.002],
+   [0,.042,.04,armColor,0,0,0,elbowJoint],
+   [.042,.046*knit,.042*knit,armColor,0,0,0,wrist],[.077,.051*knit,.045*knit,armColor,.003,0,0,wrist],
+   [.115,.046*knit,.043*knit,armColor,.003,0,0,wrist],[M*.52,.041*knit,.037*knit,wristColor,0,0,0,wrist],
+   [M-.104,.034,.032,wristColor,0,0,0,wrist],[M-.078,.03,.03,suit?accent:skin,0,0,0,wrist],
+   [M-.072,.03,.029,suit?accent:skin,0,0,0,wrist],[M-.063,.028,.029,wristColor,0,0,0,wrist],
+   [M-.049,.027,.03,wristColor,0,0,0,wrist],[M-.043,.027,.031,glove?ink:skin,0,0,0,wrist],
+   [M-.04,glove?.033:.026,glove?.035:.03,glove?gloveColor:skin,0,0,0,wrist],
+   [M-.006,glove?.032:.023,glove?.034:.028,glove?trim:skin,0,0,0,wrist],
+   [M+.024,glove?.029:.023,glove?.029:.027,glove?trim:skin,0,0,0,wrist]
   ])
-  const color=glove?gloveColor:kitColors.celebrating?skin:tan
-  if(open){
-   // Spread the four fingers as a fan and offset the shorter thumb
-   // from the first metacarpal. All six pieces keep the grip topology.
-   oval(offset(grip,-.006,0,0),.059,.043,.026,skin)
-   for(let i=0;i<4;i++){
-    const s=i-1.5,length=[.033,.042,.044,.039][i]
-    const finger=offset(grip,.033+length*.85,.020*s,.004)
-    finger.i=grip.i.clone().lerp(grip.j,s*.08*relax).normalize()
-    oval(finger,length,.0105,.011,skin,8)
-   }
-   const thumb=offset(grip,.012,.048,.005)
-   thumb.i=grip.i.clone().lerp(grip.j,.42).normalize()
-   oval(thumb,.039,.014,.013,skin,8)
-   return
+  // Diffuse warmth on the tendons. Soften the geometric elbow crease.
+  if(init&&!suit)for(let row=3;row<=16;row++)for(let q=0;q<16;q++){
+   const i=forearm+3*(row*16+q),[x,z]=circles[16][q]
+   const shade=1+.084*x+.056*z*side-.055*abs(x*z*2)-.062*(row===6)
+   colors[i]*=shade+.028;colors[i+1]*=shade;colors[i+2]*=shade
   }
-  oval(grip,.043,.053,.034,color,12,glove&&plaid)
+  // The palm loft runs from the carpal bones to the knuckles. The
+  // thumb sits low on the palm, with four individually curled digits.
+  // All gestures share a fixed vertex order for replay and mirroring.
+  const pad=glove?gloveColor:skin
+  const flex=1-relax
+  const fingerFrame=(hand)=>transform(hand.p,hand.j,hand.i,hand.k.clone().negate())
+  const palm=fingerFrame(grip)
+  loft(palm,[
+   [-.068,.021,.016,pad],[-.049,.031,.025,pad],[-.031,.038,.026,pad,.001],
+   [-.012,.043,open?.026:.034,pad,.002],[.014,.042,open?.022:.034,pad,.001],
+   [.033,.039,.017,pad,.002],[.043,.032,.004,pad,.004]
+  ],12,glove&&plaid)
   for(let i=0;i<4;i++){
-   const reach=relax*(1-.14*abs(2-i))
-   const finger=offset(grip,.029+.026*reach,i*.018-.027,.012*side-.022*relax)
-   oval(finger,.02+.027*reach,.01,.026-.014*relax,glove?trim:skin,8)
+   const d=i-1.5,len=[.06,.078,.085,.079][i]*(woman?.945:1)
+   const knuckle=offset(grip,.022-.0025*d*d,d*.019,.002)
+   const f=fingerFrame(knuckle)
+   const spread=d*(open?.008*relax:.0035*relax),width=[.0089,.0098,.0102,.0098][i]
+   const segment=(t,r,bend,shade)=>{
+    const x=open?len*t:len*(t*relax+flex*bend*.284)
+    const z=open?.01*t*t:side*flex*len*(.32-t*t*.62)+.02*relax*t*t
+    if(open||flex<.02)return [x,r*width,r*width,shade,t*spread,z]
+    // Turn each ring with its knuckle so the fingertips stay round
+    // even when wrapped tightly across the grip.
+    const curl=-side*flex*t*2.38
+    const axis=f.j.clone().multiplyScalar(cos(curl)).addScaledVector(f.k,sin(curl))
+    const ring=transform(at(f,t*spread,x,z),f.i,axis,v().crossVectors(f.i,axis))
+    return [0,r*width,r*width,shade,0,0,0,ring]
+   }
+   loft(f,[
+    segment(0,1.12,0,pad),segment(.22,1.12,.77,pad),segment(.4,1.08,1,pad),
+    segment(.55,1.03,1,pad),segment(.74,.94,.84,pad),
+    segment(.935,.82,.55,pad),segment(1,0,.38,pad)
+   ],8)
   }
-  oval(offset(grip,-.024+.041*relax,-.013+.055*relax,-.018*side),.019+.019*relax,.04-.024*relax,.022,color,8)
+  const thumbBase=offset(grip,-.036,.016,.003)
+  const thumb=fingerFrame(thumbBase)
+  const reach=open?.94:flex*.08+.37*relax
+  loft(thumb,[
+   [0,.012,.013,pad],[.011,.02,.019,pad,.006,-.004],[.026,.017,.018,pad,.014,-.008],
+   [.044,.014,.015,pad,.015+.011*reach,-.01],[.052,.013,.014,pad,.009+.025*reach,-.014],
+   [.066,.011,.012,pad,-.002+.044*reach,-.017],[.071,0,0,pad,-.005+.049*reach,-.017]
+  ],8)
  }
  // A single translucent texture holds all silhouettes so overlapping limbs
  // don't double-darken the grass. Its grid follows the ground around both feet.
@@ -516,7 +634,7 @@ export function createGolfer(T,scene,kitColors={}){
   const limb=(angle,spread)=>at(axis,sin(angle)*cos(spread),-cos(angle)*cos(spread),sin(spread))
   let drawClub
   const drawArm=(side,a,b,f,k)=>{
-   const shoulder=at(chest,.013,-.061+.014*lift,.181*side)
+   const shoulder=at(chest,.013,-.052+.021*lift,.17*side)
    const bend=shoulder.clone().addScaledVector(limb(a,b),.337*stature)
    const along=limb(f,k)
    const joint=bend.clone().addScaledVector(along,.318*stature)
@@ -665,7 +783,7 @@ export function createGolfer(T,scene,kitColors={}){
     knee.z-=motion.weight*(side===1?.92:.24)
    }
    const legStart=cursor
-   trousers(hip,knee,ankle)
+   trousers(hip,knee,ankle,side)
    legs.push([legStart+15*20*3,cursor])
    dark(hip,knee,.098*build);dark(knee,ankle,.077)
    dark(at(foot,-.06,.031,0),at(foot,.14,.03,0),.069)
@@ -712,11 +830,13 @@ export function createGolfer(T,scene,kitColors={}){
   const first=cursor/3,strideTop=guest?25:24
   for(let n=0;n<top.length;n++){
    const [y,...section]=top[n]
+   // Drape across the lower back and chest.
+   if(n>6&&n<16)section[5]=.005*sin(n*2.1)-.003
    // Pin the two tucked rings just inside the belt. The shirt clears
    // the buckle even when the shoulders tilt into a celebration.
-   const f=kitColors.polo&&n<2?offset(hips,-.007,n?.11:.094,0):
+   const f=guest&&n<2?offset(hips,-.007,n?.11:.094,0):
     rotateFrame(y+breathe*sat(y/.43),mix(pelvis,turn,smooth(y/.41)))
-   if(kitColors.polo&&n===2){section[5]=.003;f.p.y=max(f.p.y,hips.p.y+.121)}
+   if(guest&&n===2){section[5]=.003;f.p.y=max(f.p.y,hips.p.y+.121)}
    if(guest){
     section[2]=n<2?0xbebebe:n>=top.length-2||section[2]===edge?0xe5e5e5:0xffffff
     if(init)for(let q=0;q<25;q++){
@@ -725,31 +845,77 @@ export function createGolfer(T,scene,kitColors={}){
     }
    }
    loft(f,[[0,...section]],strideTop)
+   // Ease in the open neckline and lift the sternum slightly. The collar
+   // dips along the same chest axis as the shirt, including in the swing.
+   if(kitColors.polo&&n>9)for(let q=0;q<25;q++){
+    const k=(first+n*strideTop+q)*3,c=max(0,circles[25][q][0]),s=circles[25][q][1]
+    const clavicle=.013*smooth((n-14)/4)*c**5
+    const breast=(woman?.021:.011)*max(0,1-abs(n-11)/5)*c**2*Math.min(1,abs(s)*2.7)
+    const d=breast-clavicle*.45
+    pos[k]+=f.i.x*d;pos[k+1]+=f.i.y*d;pos[k+2]+=f.i.z*d
+   }
    if(n&&init)for(let i=0;i<24;i++){
     const a=first+n*strideTop+i,b=first+n*strideTop+(i+1)%strideTop
     index.push(a-strideTop,a,b,b,b-strideTop,a-strideTop)
    }
   }
-  loft(chest,[[-.012,.094,.12,fold],[.028,.091,.107,edge],[.057,.081,.086,fold],
+  // Keep technical crews low around the neck. Raise the flight jacket
+  // into the helmet ring, with a dark seal just inside the fabric.
+  if(classic){
+   const rim=baseball?accent:flight?0x293341:shirt
+   const rise=flight?.102:(sport||baseball)?.051:.067
+   loft(chest,[[.014,.086,.099,edge],[.033,.08,.095,shirt],[rise-.009,.073,.082,edge],
+    [rise-.007,.074,.083,rim],[rise,.073,.082,rim],[rise,.05,.05,fold]],20)
+  }else if(kitColors.polo){
+   // One continuous turned-down collar. The low front dips to the first
+   // open button and the outer leaf projects ahead of the chest.
+   const stitched=kitColors.pattern==='trim'?accent:shirt
+   const neckStart=cursor/3
+   const rings=[[.055,.058,.044,fold],[.064,.066,.073,edge],[.073,.074,.075,shirt],
+    [.078,.081,.066,shirt],[.088,.098,.038,shirt],[.085,.097,.034,stitched],
+    [.072,.076,.027,fold]]
+   const n=48
+   for(let row=0;row<rings.length;row++){
+    const [w,d,y,c]=rings[row]
+    const tone=init?new T.Color(c):null
+    for(let q=0;q<n;q++){
+     const a=2*PI*q/n,front=max(0,cos(a)),t=abs(sin(a))
+     const lapel=front>0?max(0,1-abs(t-.609)/.407):0
+     const outer=smooth(row/4)
+     const drop=.028*front**4+outer*(.034*lapel+.008*front**4)
+     const part=front**22,proj=(w+.007*front**3+outer*(.047*lapel+.016*front**4))*(1-.44*part)
+     const p=at(chest,proj*cos(a),y-drop-.014,(d+.011*lapel)*sin(a))
+     pos[cursor++]=p.x;pos[cursor++]=p.y;pos[cursor++]=p.z
+     if(init){
+      const shadow=.92-.53*part+.14*lapel-.17*outer*(row>4)
+      colors.push(tone.r*shadow,tone.g*shadow,tone.b*shadow)
+      if(row){
+       const x=neckStart+n*row+q,z=neckStart+n*row+(q+1)%n
+       index.push(x-n,x,z,z,z-n,x-n)
+      }
+     }
+    }
+   }
+  }else loft(chest,[[-.012,.094,.12,fold],[.028,.091,.107,edge],[.057,.081,.086,fold],
    [.06,.082,.087,guest?accent:0xabe2db],[.062,.081,.086,edge],[.062,.057,.057,edge]],20)
-  if(!kitColors.polo)for(const side of [-1,1]){
+  if(!guest)for(const side of [-1,1]){
    line(at(chest,.084,.031,side*.039),at(chest,.13,-.044,side*.026),.007,fold)
   }
   if(!guest)oval(offset(chest,.114,-.071,.114),.009,.023,.017,0xe3e6c9)
   const face=smooth((p-.32)/.63)*follow
   const front=!!motion?.gesture
-  const headHeight=front?.201:motion?.17:.16
-  head.position.copy(at(chest,front?.038:.053,headHeight,.007))
+  const headHeight=front?.188:motion?.17:.16
+  head.position.copy(at(chest,front?.024:.053,headHeight,.004))
   head.position.z+=.032*windup+.035*weight
   if(watch)head.rotation.set(.065-.04*settle,1.53+.047*sin(PI*lower)-.064*settle,
    .026-.105*smooth(reaction.t/.72)+.026*sin(PI*smooth((reaction.t-.65)/.35)),'YXZ')
   else if(motion)head.rotation.set(.038*motion.pull,motion.gaze,motion.pitch,'YXZ')
   else head.rotation.set(.055*windup,1.25*face-.05,-.657+.55*face+.014*sin(clock*1.83)*settled*(1-rotate),'YXZ')
-  const neck=at(chest,0,.031,0),base=v(-.022,-.046,0).applyQuaternion(head.quaternion).add(head.position)
+  const neck=at(chest,0,.014,0),base=v(-.022,-.046,0).applyQuaternion(head.quaternion).add(head.position)
   const reach=base.clone().sub(neck),h=reach.length(),r=(front?.055:.061)*sleeveFit
   loft(frame(neck,reach),[
-   [0,r*1.25,r*1.23,shade],[h*.25,r*1.1,r*1.09,skin],[h*.57,r,r,skin],
-   [h*.82,r*1.03,r*1.01,shade],[h*1.12,r,r,shade]
+   [0,r*1.25,r*1.23,flight?fold:shade],[h*.25,r*1.1,r*1.09,flight?shirt:shade],[h*.57,r,r,flight?edge:skin],
+   [h*.82,r*1.03,r*1.01,flight?fold:shade],[h*1.12,r,r,flight?fold:shade]
   ],16)
   dark(hips.p,chest.p,.167*build);dark(neck,head.position,.098)
   dark(head.position,head.position.clone().add(v(.129,-.011,0).applyQuaternion(head.quaternion)),.078)
@@ -839,7 +1005,7 @@ export function createGolfer(T,scene,kitColors={}){
   }
   body.attributes.position.needsUpdate=true
   body.computeVertexNormals()
-  if(kitColors.polo)softenPlacket(body.attributes.normal.array,first,top.length)
+  if(guest)softenPlacket(body.attributes.normal.array,first,top.length)
   softenSeat(hips.p)
   map.needsUpdate=true
  }

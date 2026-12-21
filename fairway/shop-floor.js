@@ -1,6 +1,6 @@
-import {cast} from './cast.js?v=11.7'
-import {gearArt} from './gear-art.js?v=11.7'
-import {fittings,ownedLevel,fittedLevel} from './fittings.js?v=11.5'
+import {cast} from './cast.js?v=11.9'
+import {gearArt} from './gear-art.js?v=11.9'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.9'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -15,26 +15,33 @@ export function castChoices(selected,using,series=actor(selected)?.series||'link
  return `<div class="rosterNav" role="group" aria-label="Player collections">${tabs}</div>
   <div class="castGrid rosterGrid ${series}" role="group" aria-label="${groups[series]} golfers">${grid}</div>`
 }
-export function characterStage(p,selected,editable=true){
- const live=actor(p.character)
- const c=actor(selected)||(live&&live.series!=='classic'?live:firstIn('links'))
- const on=p.character===c.id
- const edit=editable&&c.series==='links'
- return `<section class="castStage playerStage" style="${colors(c)}">
-  <canvas data-actor="${c.id}" data-full="yes" role="img" aria-label="${c.name} on the course"></canvas>
-  <div><small>${on?'In play':'On-course preview'}</small><strong>${c.name}</strong><span>${c.role}</span>
-  <button class="gold" data-cast="${on?'':c.id}">${on?'Use my golfer':'Play as '+c.name}</button>
-  ${edit?'<button class="customKit" data-custom="'+c.id+'">Customize look ›</button>':''}</div>
- </section>`+castChoices(c.id,p.character)+
- (live&&!on?`<button data-cast="" class="useBase"><span>Playing as ${live.name}</span><b>Use my golfer ›</b></button>`:'')+
- '<p class="tip">All looks are free. Changing golfers keeps your name, swing hand, equipment and career progress.</p>'
+// Browsing a collection never changes the golfer. A candidate (including
+// the empty string for the custom outfit) only becomes active on Confirm.
+export function characterStage(p,selected,editable=true,collection='',name='My look'){
+ const active=p.character||''
+ const choice=selected??active
+ const c=actor(choice),on=choice===active
+ const series=collection||c?.series||'links'
+ const label=c?.name||name
+ const edit=editable&&c?.series==='links'&&on
+ const style=c?colors(c):'--tone:#115555;--flash:#f4d491'
+ const current=actor(active)?.name||name
+ return `<section class="castStage playerStage ${c?.series==='classic'?'classicStage':''}" style="${style}">
+  <canvas data-actor="${choice}" data-full="yes" role="img" aria-label="${label}"></canvas>
+  <div aria-live="polite"><small>${on?'✓ In play':'Preview'}</small><strong>${label}</strong><span>${on?c?.role||'Your custom look':'In play · '+current}</span>
+  ${on?'<button class="gold" data-golfer-done>Done</button>':'<button class="gold" data-cast="'+choice+'">Confirm '+label+'</button>'}
+  ${edit?'<button class="customKit" data-custom="'+c.id+'">Customize look ›</button>':
+     !on?'<button class="customKit" data-keep>Cancel</button>':editable&&!c?'<button class="customKit" data-edit-look>Edit my look ›</button>':''}</div>
+ </section>`+castChoices(choice,active,series)+
+ (active?'<button data-base-look class="useBase"><span>My custom look</span><b>Preview '+name+' ›</b></button>':'')+
+ '<p class="tip">Tap a portrait to preview. Confirm your choice to play as that golfer. Your name, swing hand, gear and scores stay with you.</p>'
 }
 export function baseNotice(p){
  const guest=actor(p.character)
  if(!guest)return ''
- return `<button data-cast="" class="useBase"><span>Playing as ${guest.name}</span><b>Use my golfer ›</b></button><p class="tip">Style your regular golfer here. Switch back to see these changes on the course.</p>`
+ return `<button data-base-look class="useBase"><span>In play · ${guest.name}</span><b>Preview my look ›</b></button><p class="tip">Gloves and shoes carry over to every golfer. Other changes apply to your custom look.</p>`
 }
-const short={woods:'Woods',hybrid:'Hybrid',irons:'Irons',wedges:'Wedges',putter:'Putter',grip:'Grip',ball:'Wind ball',shoes:'Shoes',glove:'Glove'}
+const short={woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putter',grip:'Grip',ball:'Wind ball',shoes:'Shoes',glove:'Glove'}
 const tick='<i class="shopCheck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5 6.4 12 13 4"/></svg></i>'
 const price=n=>count(n)+' pts'
 const displayCase=(art,heading,title,description,actions='')=>`<div class="shopFeature" aria-live="polite">
@@ -44,7 +51,7 @@ const displayCase=(art,heading,title,description,actions='')=>`<div class="shopF
 
 // Orders apply to this catalog only. Changing the order never changes the selection.
 function catalogBar(caption,sort,colors=false){
- const orders={slot:colors?'Palette':'By slot',price:'Lowest cost',equipped:'In bag first'}
+ const orders={slot:colors?'Palette':'By slot',price:colors?'Lowest cost':'Next cost',equipped:'In bag first'}
  if(!colors)orders.level='Highest level'
  const options=Object.entries(orders).map(([id,label])=>`<option value="${id}" ${id===sort?'selected':''}>${label}</option>`)
  return `<div class="shopTools"><b>${caption}</b><label>
@@ -56,29 +63,46 @@ function catalogBar(caption,sort,colors=false){
 }
 const ordered=(rows,sort)=>rows.sort((a,b)=>sort==='price'?a.cost-b.cost:sort==='level'?b.level-a.level:sort==='equipped'?Number(b.equipped)-Number(a.equipped):0).map(r=>r.card).join('')
 const levelBar=(n,active)=>'<span class="shopLevels '+(active?'':'stored')+'" aria-hidden="true">'+[1,2,3].map(i=>'<i class="'+(i<=n?'lit':'')+'"></i>').join('')+'</span>'
+const headings={woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',grip:'Grips',ball:'Wind balls',shoes:'Shoes',glove:'Gloves'}
+const effects={woods:'Driver and 3 wood',hybrid:'Hybrid distance',irons:'5, 7 and 9 irons',wedges:'Chip, pitch and wedge timing',putter:'Putting accuracy',grip:'Swipe accuracy',ball:'Drift in the wind',shoes:'Rough and sand',glove:'Wood, hybrid and iron timing'}
+function upgradeRack(p,item){
+ const {id,levels}=item
+ const active=fittedLevel(p,id),owned=ownedLevel(p,id)
+ const models=equipmentNames.map((name,n)=>{
+  const current=active===n,locked=n>owned
+  const model=levels[n-1]
+  const {fee,includes}=fittingOffer(p,item,n)
+  const missing=fee>p.points
+  const action=current?'In bag':!locked?'Equip':missing?price(fee):'Buy'
+  const extra=missing?'Need '+price(fee-p.points):locked?price(fee):''
+  const detail=model?.detail||'No bonus'
+  const label=[name,n?'Level '+n:'',detail,includes,current?'Equipped':locked?price(fee):'Owned',missing?'':action,missing?extra:''].filter(Boolean).join(' · ')
+  const attr=locked?'data-buy="'+model.key+'" aria-haspopup="dialog"':'data-fit="'+id+'" data-level="'+n+'"'
+  return `<button class="fitCard" ${attr} aria-label="${label}" ${current||missing?'disabled':''} ${current?'aria-current="true"':''}>
+   <span class="shopPlate">${gearArt(id,n)}${current?tick:''}</span>
+   <span class="fitSpecs"><small>${n?'Level '+n:'Starter'}${!locked&&!current?' · Owned':''}</small><b>${name}</b>
+   <span>${detail}</span>${includes?'<em>Includes '+includes.toLowerCase()+'</em>':''}</span>
+   <span class="fitCost ${missing?'shortPts':locked?'buyPts':''}"><b>${action}</b>${extra?'<span>'+extra+'</span>':''}</span>
+  </button>`
+ }).join('')
+ return `<div class="rackHead"><button data-upgrades-back aria-label="Back to all upgrades"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>Back</button>
+  <h3>${headings[id]}</h3><span>${owned+1} of 4 owned</span></div>
+  <div class="fitList" role="group" aria-label="Choose equipment for ${headings[id].toLowerCase()}">${models}</div>
+  <p class="tip fitNote">${owned===3?'Switch between your models for free.':'Prices include any lower levels you still need. You can switch between owned models for free.'} Only the equipped bonus applies.</p>`
+}
 export function upgradeStore(p,selected,sort='slot'){
- const item=fittings.find(f=>f.id===selected)||fittings[0]
- const {id,levels,name}=item
- const owned=ownedLevel(p,id),active=fittedLevel(p,id),next=levels[owned]
+ const item=fittings.find(f=>f.id===selected)
+ if(item)return upgradeRack(p,item)
  const rows=fittings.map(f=>{
-  const level=ownedLevel(p,f.id),equipped=!!fittedLevel(p,f.id),offer=f.levels[level]
-  const status=level?'Lv '+level:'Base',cost=offer?price(offer.fee):'Max'
-  const label=[f.name,level?'Level '+level+(equipped?' fitted':' stored'):'Standard',offer?'Next upgrade '+cost:'Fully upgraded'].join(' · ')
-  return {level,equipped,cost:offer?.fee??Infinity,card:`<button data-fitting="${f.id}" aria-pressed="${f.id===id}" aria-label="${label}">
-   <span class="shopPlate"><b>${short[f.id]}</b>${gearArt(f.id)}${equipped?tick:''}</span>
-   ${levelBar(level,equipped)}<span class="shopCost"><span>${status}</span><b>${cost}</b></span></button>`}
+  const level=ownedLevel(p,f.id),active=fittedLevel(p,f.id),offer=f.levels[level]
+  const label=[headings[f.id],effects[f.id],equipmentNames[active]+' equipped',offer?'Next upgrade '+price(offer.fee):'All models owned'].join(' · ')
+  return {level,equipped:!!active,cost:offer?.fee??Infinity,card:`<button data-fitting="${f.id}" aria-label="${label}">
+   <span class="shopPlate"><b>${short[f.id]}</b>${gearArt(f.id,active)}${active?tick:''}</span>
+   ${levelBar(level,!!active)}<span class="shopCost"><span>${equipmentNames[active]}</span><b aria-hidden="true">›</b></span></button>`}
  })
- const parts=owned?'<button class="toggleKit" data-fit="'+id+'">'+(active?'Remove':'Refit')+'</button>':''
- const effect=owned?`<p>${active?'In play':'Stored'} · ${levels[owned-1].detail}</p>`:''
- const offer=next?`<p><b>Level ${owned+1}</b> · ${next.detail}</p>`:''
- const missing=next&&next.fee>p.points
- const buy=next?`<button class="gold" data-buy="${next.key}" ${missing?'disabled':''}>${missing?'Need '+count(next.fee-p.points)+' more pts':'Upgrade · '+price(next.fee)}</button>`:'<b class="kitMax">Fully upgraded ✓</b>'
- const preview=displayCase(gearArt(id),owned?'Level '+owned+' of '+levels.length:'Standard gear',name,effect+offer,parts+buy)
- const compare=levels.map((l,j)=>`<div><b>${j+1}</b><span>${l.detail}</span><em>${j<owned?'Owned':price(l.fee)}</em></div>`).join('')
- return preview+catalogBar('Level &amp; next price',sort)+
-  `<div class="shopTiles" role="group" aria-label="Upgrade equipment">${ordered(rows,sort)}</div>
-  <details class="kitLevels"><summary>Compare levels · ${name}</summary>${compare}
-  <p class="tip">Upgrades replace the previous level. Remove and refit any upgrade for free.</p></details>`
+ return catalogBar('Choose a category',sort)+
+  `<div class="shopTiles fitTiles" role="group" aria-label="Upgrade equipment">${ordered(rows,sort)}</div>
+  <p class="tip fitNote">Each card shows what’s in your bag. Tap a category to compare all four models.</p>`
 }
 const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll'}
 export function modelStore(p,slot,preview,list){

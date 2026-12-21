@@ -1,4 +1,4 @@
-import {asCharacter,cast,playerKits} from './cast.js?v=11.7'
+import {asCharacter,cast,playerKits} from './cast.js?v=11.9'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -26,7 +26,7 @@ function source(preset){
   const img=new Image()
   img.onload=()=>resolve(img)
   img.onerror=()=>{delete assets[preset];reject(new Error('Swing art unavailable'))}
-  const file={links:'players-v117',stars:'invitational-v117',cast:'cast-v117',woman:'woman'}[preset]||'golfer'
+  const file={links:'players-v117',stars:'invitational-v117',classic:'classics-v119',woman:'woman'}[preset]||'golfer'
   const path='./art/'+file+'.webp'
   img.src=new URL(path,import.meta.url).href
  })
@@ -34,7 +34,7 @@ function source(preset){
 const limit=x=>Math.max(0,Math.min(1,x))
 const valid=hex=>/^#[0-9a-f]{6}$/i.test(hex)
 const rgb=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16))
-const gloves={black:'#29303b',mint:'#67efbb',plaid:'#27385e'}
+const gloves={white:'#fbfcfe',black:'#29303b',mint:'#67efbb',plaid:'#27385e'}
 const shoes={brown:'#935731',navy:'#233458',neon:'#dfff5a'}
 function style(player){
  const p=typeof player==='string'?{look:player}:asCharacter(player||{})
@@ -66,6 +66,16 @@ const women=[
  [354,269,.39,19,37,69],[346,283,.4,12,36,66],[306,249,.31,10,34,66],[316,245,.13,0,0,0]
 ]
 const hands=[[275,555],[345,561],[170,275],[98,133],[296,562],[314,569],[394,438],[140,257]]
+// At address the bare trail hand covers most of the leather. Fit the
+// closure to the exposed side of the lead wrist before the swing turns.
+// Native frame coordinates: top, left, right, sides, bottom and hem tilt.
+const wristMen=[
+ [504,242,262,.59,.52,532,-.27],[511,317,357,.5,-.03,547,.06]
+]
+const wristWomen=[
+ [519,254,274,.53,.43,546,-.3],[525,326,356,.54,.01,562,.08],
+ null,null,[533,318,332,.84,.49,562,-.24]
+]
 const grips=[[323,608],[355,618],null,null,[337,610],[350,615],null,null]
 const materialCache=new Map()
 function ramp(hex){
@@ -127,7 +137,10 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
  const glove=Object.hasOwn(gloves,kit.glove)&&ramp(gloves[kit.glove])
  const shoe=Object.hasOwn(shoes,kit.shoes)&&ramp(shoes[kit.shoes])
  const fadeTone=ramp(kit.skin||'#bf8157')
- const cuff=kit.preset==='woman'?546:532
+ const woman=kit.preset==='woman'
+ const cuff=(woman?wristWomen:wristMen)[cell]
+ const [hem,start,end,dl,dr,bottom,slopeHem]=cuff||[]
+ const piping=ramp('#3d5162'),tab=ramp('#183048'),thread=ramp('#ffe5a4')
  const rearHair=cell===7&&kit.preset==='man'&&kit.hairColor!=='#302018'
  const brim=(kit.preset==='woman'?[13,11,8,10,15,14,9,11]:[13,10,9,20,14,12,6,9])[cell]
  const pants=valid(kit.pants)&&ramp(kit.pants)
@@ -166,13 +179,40 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
      color=cap
     }else if(t< -4&&u> -95&&u< -64){color=hair;light=.39+v/90}
     else continue
-   }else if(glove&&((white>68&&neutral<51&&Math.abs(sx-gx)<44&&Math.abs(sy-gy)<42)||
-     (cell===1&&sx>329&&sx<357&&r>g+5&&sy>cuff&&sy<=cuff+15&&sx>329+(sy-532)*.52))){
-    color=glove;light=Math.min(1.14,v/(neutral>51?165:225))
+   }else if(glove&&Math.abs(sx-gx)<48&&Math.abs(sy-gy)<61&&(
+     white>66&&neutral<53&&!(cell===3&&sx>107&&sy>124)||cuff&&sy<bottom&&r>=g&&
+      sx>start+dl*(sy-hem)&&sx<end+dr*(sy-hem)&&sy>=hem+slopeHem*(sx-start))){
+    color=glove;light=Math.min(1.15,v/(kit.glove==='white'?236:220))
     if(kit.glove==='plaid'){
      const a=Math.floor((sx+sy)/5)%4,d=Math.floor((sx-sy+800)/5)%4
      if(a===0||d===0)color=red
      if(a===2||d===2)color=gold
+    }
+    if(cuff&&sy<bottom&&sx>start+dl*(sy-hem)-1&&sx<end+dr*(sy-hem)+1){
+     const across=sx-start-dl*(sy-hem),depth=sy-hem-slopeHem*(sx-start)
+     const span=end-start+(dr-dl)*(sy-hem)
+     // Shade the curve, narrow binding and stitch line in the same
+     // coordinate system as the two forearms. Never tint the grip.
+     const arc=limit(across/span),edge=cell===0?span-across:across
+     light=.70+.31*Math.sin((.05+.89*arc)*Math.PI)+.023*Math.sin(depth*.5)
+     light*=.54+.46*limit(edge/5)
+     mix=limit((edge+.4)/1.65)
+     if(depth<1.6)color=piping
+     else if(depth<3||depth>6&&depth<7.2)light*=.76
+     else if(depth>4&&depth<5&&Math.floor(across/2)%2===0)light*=1.14
+     if(cell===1){
+      const u=sx-343,v=depth-17,d=u*u+v*v
+      if(d<25){color=d>17?piping:tab;light=.99}
+      if(d<17&&Math.abs(v+Math.abs(u)*.83-1.4)<1)color=thread
+     }
+    }else if(cell===7){
+     // Leather closure and stitched button on the back of the glove.
+     // The same patch is sampled by the green-side follow-through.
+     const x=sx-(woman?132:128),y=sy-(woman?261:256)
+     const u=x*.84-y*.54,d=x*.54+y*.84,r2=u*u+d*d
+     if(u< -12&&u> -14&&Math.abs(d)<15)light*=.74
+     if(r2<68){color=r2<50?tab:piping;light=.96-.018*d}
+     if(r2<45&&Math.abs(d+Math.abs(u)*.85-2.1)<1.4)color=thread
     }
    }else if(shoe&&sy>920&&sx<375&&white>89&&neutral<58){
     mix=limit((white-85)/56)
@@ -513,54 +553,42 @@ function fit(ctx,source,kit,cell,crop=[0,0,740,1110]){
  }
  ctx.restore()
 }
-const original=style('tide').key
 const requests=new WeakMap()
 let portraitKey
-// Baked from the on-course meshes with a studio light and a relaxed finish.
-// Each column holds a square portrait and the full-length golfer below it.
-// One shared image keeps the picker independent of the course's WebGL context.
-const guestColumns=['solstice','riptide','sundown','orbit','slugger','blitz']
 export async function previewLook(canvas,player,mode='full'){
  if(!canvas)return false
  const request={}
  requests.set(canvas,request)
- // The portrait is only used on player cards. The full view is the actual
- // fitted address pose, with the same kit the player will wear on the course.
+ // Use the same studio portrait in the roster, editor, HUD and active
+ // Classic card. Full swing previews are reserved for fitted outfits.
  const person=player?.character&&cast.find(c=>c.id===player.character)
- if(person&&person.series!=='classic'&&(mode==='head'||mode==='portrait')){
+ const photo=!!person&&mode!=='glove'&&(person.series==='classic'||mode==='head'||mode==='portrait')
+ if(canvas.classList?.toggle)canvas.classList.toggle('photoCard',photo)
+ if(photo){
   const sheet=await source(person.series).catch(()=>null)
   if(requests.get(canvas)!==request)return false
   if(sheet){
    const size=sheet.width/3,col=person.cell%3,row=Math.floor(person.cell/3)
-   canvas.width=canvas.height=mode==='head'?300:144
+   canvas.width=canvas.height=mode==='portrait'?144:360
    const ctx=canvas.getContext('2d')
    if(!ctx)return false
    ctx.drawImage(sheet,col*size+2,row*size+2,size-4,size-4,0,0,canvas.width,canvas.height)
    return true
   }
  }
- let column=guestColumns.indexOf(player?.character)
- if(column>=0){
-  const atlas=await source('cast').catch(()=>null)
-  if(requests.get(canvas)!==request)return false
-  if(atlas){
-   // The last two cells are printed in reverse for the southpaw CSS flip.
-   if(canvas.classList?.contains('mirrored')||canvas.classList?.contains('mg-left')){
-    if(player.character==='slugger')column=6
-    if(player.character==='orbit')column=7
-   }
-   const close=mode==='head'||mode==='portrait',h=close?320:480
-   const width=mode==='body'?240:320
-   canvas.width=width;canvas.height=h
-   const ctx=canvas.getContext('2d')
-   if(!ctx)return false
-   ctx.drawImage(atlas,column*320+(320-width)/2,close?0:320,width,h,0,0,width,h)
-   return true
-  }
- }
  const kit=style(player)
  const image=await source(kit.preset).catch(()=>null)
  if(!image||requests.get(canvas)!==request)return false
+ if(mode==='glove'){
+  // The finish shows the back of the lead hand above the right shoulder,
+  // even when the trailing hand hides it on the grip at address.
+  const ctx=canvas.getContext('2d')
+  if(!ctx)return false
+  canvas.width=canvas.height=210
+  portraitKey=undefined
+  ctx.drawImage(paint(image,kit,7,1),61,187,142,142,0,0,210,210)
+  return true
+ }
  if(kit.key!==portraitKey){
   paint(image,kit,1,1)
   portraitKey=kit.key
@@ -620,11 +648,16 @@ function layer(el,width,height){
 export async function equipLook(player,el=document.getElementById('swing')){
  const kit=style(player),token=++requestId
  if(!el)return false
- // The original Harbor teal atlas can run directly from CSS.
- if(kit.key===original&&!kit.height&&!kit.build){recycle(true);return true}
+ // Never let the previous character stand in when a new sheet loads.
+ if(el.parentElement?.style)el.parentElement.style.visibility=''
+ if(!player){recycle(true);return true}
  if(active?.el===el&&active.kit.key===kit.key&&active.kit.build===kit.build&&active.kit.height===kit.height)return true
- const image=await source(kit.preset).catch(()=>null)
- if(!image||token!==requestId)return false
+ const holder=el.parentElement
+ if(holder?.style)holder.style.visibility='hidden'
+ const image=await source(kit.preset).catch(()=>source(kit.preset).catch(()=>null))
+ if(token!==requestId)return false
+ if(!image){recycle(true);return false}
+ if(holder?.style)holder.style.visibility=''
  if(active&&active.el!==el)recycle(true)
  else if(active?.kit.key!==kit.key)recycle()
  const ctx=active?.ctx||layer(el,444,666)

@@ -1,6 +1,6 @@
 // Tailor the existing skinned mesh in material space. Both sleeve rings
 // and spine rings retain the panel coordinates when the shoulders turn.
-import {isClassic} from './cast.js?v=11.7'
+import {isClassic} from './cast.js?v=11.9'
 
 export function ceremonyKit(look){
  if(!look.shirt||isClassic(look.character))return look
@@ -13,7 +13,7 @@ export function ceremonyKit(look){
 // The two ends of the atlas meet at the front buttons. Print a second
 // half at the far edge so trim remains continuous across the wrap.
 export function poloFront(g,{shirt,pattern,accent,number,left}){
- const sport=pattern==='jersey',trim=pattern==='trim'
+ const sport=pattern==='jersey'
  const shadow='#0b1425',thread='#fff8ed'
  g.save()
  if(pattern==='stripe'){
@@ -59,14 +59,13 @@ export function poloFront(g,{shirt,pattern,accent,number,left}){
    const shoulder=[[side*24,11],[side*50,18],[side*99,25]]
    seam(shoulder,shadow,2,.24)
    seam(shoulder.map(([a,b])=>[a,b-1]),thread,1,.21)
-   seam([[side*23,7],[side*27,36],[side*4,28]],shadow,5,.29)
-   seam([[side*23,7],[side*27,35],[side*4,27]],trim?accent:thread,trim?2:1,trim?.92:.26)
+   seam([[side*16,3],[side*23,21],[side*6,25]],shadow,6,.27)
   }
   g.globalAlpha=1
   g.fillStyle=shirt;g.fillRect(-5,15,10,52)
   seam([[-5,16],[-5,67],[5,67],[5,16]],shadow,1.6,.38)
   seam([[-3,22],[-3,65],[4,65]],thread,.8,.31)
-  for(const y of [38,57]){
+  for(const y of [41,59]){
    g.globalAlpha=.6;g.fillStyle=shadow
    g.beginPath();g.arc(.6,y+1,2.5,0,2*Math.PI);g.fill()
    g.globalAlpha=.92;g.fillStyle=thread

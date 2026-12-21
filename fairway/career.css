@@ -165,6 +165,31 @@
 #careerHub .tourLevel p span{font-size:13px;color:#effff7}
 #careerHub .tourFold.tourRules{padding:0;margin:10px 0 13px;border-block:1px solid #bfe6d627}
 #careerHub .careerHint{font-size:13px;color:#c1ddd7;margin:7px 1px 10px;line-height:1.45;text-wrap:pretty}
+#careerHub .tourActions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-6px 1px 2px}
+#careerHub [data-restart-career]{
+ flex:none;gap:5px;color:#ffdfa2;background:none;border:0;border-radius:10px;height:44px;padding:0 3px;font-size:13px
+}
+#careerHub [data-restart-career] svg{width:16px;height:16px;stroke-width:2}
+#careerHub [data-restart-career]:active{background:#e0f4ec19}
+#careerNotice.resetDone:not(:empty){background:#184d42;color:#baffdd}
+#careerRestart{
+ width:min(91vw,380px);padding:21px;border-color:#dfdfb64d;
+ background:radial-gradient(ellipse 100% 80% at 0 0,#205146,transparent),#082930
+}
+#careerRestart small{margin:0 0 7px;font-size:10px;letter-spacing:1.1px;overflow-wrap:anywhere}
+#careerRestart h2{margin:0;color:#fff9e9;font:italic bold 27px/1.1 Georgia,serif;letter-spacing:-.035em}
+#careerRestart p{font-size:14px;color:#d7e6e3;margin:12px 0;overflow-wrap:anywhere}
+#careerRestart b{color:#fff9e9}
+#careerRestart .restartActions{display:flex;gap:10px;margin-top:19px}
+#careerRestart button{
+ flex:1;border-color:#ccede455;background:#03242d88;border-radius:13px;color:#e8faf3;
+ min-height:46px;height:auto;line-height:1.22;padding:9px 6px;font-size:14px;backdrop-filter:none
+}
+#careerRestart button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#careerRestart [data-restart-continue]{color:#0b3134;background:#ffdc94;flex:1.45;font-weight:740}
+#careerRestart [data-restart-confirm]{color:#421616;background:#ffb3a4;flex:1.45;font-weight:740}
+#careerRestart button:disabled{opacity:.5;cursor:default}
+#careerRestart button:active{filter:brightness(.9)}
 #careerHub .rankHint{font-size:14px}
 #careerHub .pastEvents{border-bottom:1px solid #b7dcd620}
 #careerHub .pastEvents summary{font-weight:600;color:#a1e8d5}
