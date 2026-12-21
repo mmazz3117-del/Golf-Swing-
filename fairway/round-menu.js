@@ -1,4 +1,4 @@
-import {catalog} from './courses.js?v=9.8'
+import {catalog} from './courses.js?v=11.1'
 import {venueArt} from './catalog-art.js?v=10.6'
 
 // Only the owner of a game writes its scorecard. This menu never removes a

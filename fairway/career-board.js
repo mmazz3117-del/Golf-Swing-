@@ -1,5 +1,5 @@
 import {tour,leaderboard,standings} from './tour.js?v=11.0'
-import {tourURL,me,placeLabel,total} from './career.js?v=11.0'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.1'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
 import {trophy} from './trophies.js?v=11.0'
 

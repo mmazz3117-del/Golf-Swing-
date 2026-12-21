@@ -1,7 +1,7 @@
-import {catalog} from './courses.js?v=9.8'
+import {catalog} from './courses.js?v=11.1'
 import {tour,route,purse,standings} from './tour.js?v=11.0'
-import {careerBook,formatName,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.0'
-import {esc,table,prizeKind} from './career-board.js?v=11.0'
+import {careerBook,formatName,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.1'
+import {esc,table,prizeKind} from './career-board.js?v=11.1'
 import {relative} from './scoreboard.js?v=11.0'
 import {venueArt} from './catalog-art.js?v=10.6'
 import {trophy} from './trophies.js?v=11.0'
@@ -17,7 +17,7 @@ const note=`<details class="tourRules"><summary>How the tour works</summary>
  <p>Progress saves after each shot on this device. You can restart an unfinished event from Courses. Posted results are final.</p>
 </details>`
 const formats=(selected)=>`<p class="formatNote">Choose a format for the season · ${selected==='quick'?102:282} holes</p><div class="formatChoice" role="group" aria-label="Season length">`+
- ['quick','full'].map(k=>`<button data-format="${k}" aria-pressed="${selected===k}">${formatName(k)}<span>${k==='quick'?'3, 6 or 9 holes per stop':'Every hole on every course'}</span></button>`).join('')+'</div>'
+ ['quick','full'].map(k=>`<button data-format="${k}" aria-pressed="${selected===k}">${formatName(k)}<span>${k==='quick'?'3, 6 or 9 holes per stop':'All holes at each of 17 stops'}</span></button>`).join('')+'</div>'
 const metrics=(...pairs)=>'<div class="tourMetrics">'+pairs.map(([n,label])=>`<span><b>${n}</b>${label}</span>`).join('')+'</div>'
 const banner=(i,meta)=>{const e=tour[i],c=courseOf(e)
  return `<div class="tourBanner ${e.id==='ocean'?'originalOcean':''}">${venueArt(c)}

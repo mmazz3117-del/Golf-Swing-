@@ -4,8 +4,8 @@ import {outfits, previewLook} from './looks.js?v=10.6.1'
 import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=10.6.1'
 import {venueArt} from './catalog-art.js?v=10.6'
 import {openRange} from './range.js?v=10.4'
-import {catalog} from './courses.js?v=9.8'
-import {recordsPanel} from './records.js?v=9.8'
+import {catalog} from './courses.js?v=11.1'
+import {recordsPanel} from './records.js?v=11.1'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']

@@ -264,10 +264,10 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const evergreens=[0x4c7855,0x4d7359,0x40665c,0x5a834e]
  const summer=[0x769e43,0x678c3c,0x55864e,0x879655,0x799345,0x688f5b]
  const maple=[0xcb682c,0xdca33e,0xbb4924,0xd68839,0xbd472a]
- const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04,0,0,0][season]:.012
- const needle=[.37,.33,.26,.17,.44,.19,.25,.41,.42,.14,.18][season]
+ const fall=inland?[.075,.08,.035,.33,.055,.095,.21,.04,0,0,0,0,.02,.02,.01,.015,.04,.01,0][season]:.012
+ const needle=[.37,.33,.26,.17,.44,.19,.25,.41,.42,.14,.18,.4,.96,.22,.15,.14,.22,.87,.61][season]
  const florida=style==='sawgrass',augusta=style==='augusta',sandbelt=style==='melbourne'
- const cypress=style==='pebble',coastalPine=style==='kawana'
+ const cypress=style==='pebble',coastalPine=style==='kawana'||style==='torrey'
  // Long, clear pine trunks give way to high, loose crowns in Georgia.
  // Silvery gums fork lower, and the Pacific trees lean into the breeze.
  // Each cluster uses the same cutout and branch batches as New England.
@@ -320,7 +320,10 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   mapped.push([x,v])
   crownTree(x,v,lone?14:10+9*r(),true)
  }
+ const marinaView=(x,v)=>style==='harbour'&&hole===17&&v>pin-24&&x>-9&&x<48
  function tree(x,v,h,near){
+  if(marinaView(x,v))return
+  if(style==='torrey'&&(hole===2||hole===3)&&x<axis(v)-15)return
   if(x>coastAt(v)-2.6||x< -offset+3||v>pin+36||v< -14||surface(x,v)!=='Rough')return
   if(style&&(isSea(x,v)||mapped.some(([u,z])=>(x-u)**2+(v-z)**2<36)))return
   if(!style&&inland&&(hole===8||hole===17)&&v>pin+11&&x>0&&x<38)return
@@ -418,7 +421,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   const drift=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   for(let row=0;row<3;row++)for(let j=-17;j<=17;j++){
    const x=j*6+drift()*6,v=pin+58+row*19+drift()*15
-   if(style&&isSea(x,v))continue
+   if(marinaView(x,v)||style&&isSea(x,v))continue
    const pine=drift()<(augusta?.8:sandbelt?0:needle),kind=(pine?0:3)+Math.floor(3*drift())
    const h=9+drift()*6+row*2+3*cos(x*.079+season+hole*.3)
    const w=h*(pine?.41:.78)*(.83+drift()*.4)

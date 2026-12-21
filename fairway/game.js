@@ -1,18 +1,20 @@
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.0'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.0'
-import {roundMenu,confirmNewRound} from './round-menu.js?v=11.0'
+import {harbourLight} from './harbour.js?v=11.1'
+import {rockies} from './rockies.js?v=11.1'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.1'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.1'
+import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
 import {createGolfer} from './golfer.js?v=10.6.1'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.0'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.1'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
-import {recordRound} from './records.js?v=9.8'
+import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=10.4'
-import {createWoods} from './woods.js?v=9.8'
+import {createWoods} from './woods.js?v=11.1'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=9.8'
 import {createAir} from './air.js?v=9.9'
@@ -20,7 +22,7 @@ import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
 import {createGolfAudio} from './audio.js?v=10.6'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
-import {worldTerrain} from './terrain.js?v=9.8'
+import {worldTerrain} from './terrain.js?v=11.1'
 import {landmarks} from './landmarks.js?v=9.5'
 import * as T from './three.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas')
@@ -33,8 +35,8 @@ const coast=[
 import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
-import {catalog} from './courses.js?v=9.8'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.0'
+import {catalog} from './courses.js?v=11.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.1'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -228,7 +230,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.0')
+ u.searchParams.set('v','11.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -504,7 +506,7 @@ skyDome.frustumCulled=false;skyDome.renderOrder=-100
 // Parallax ridgelines close the gaps behind the canopy at ground level.
 // A layered silhouette south-west of the Newcastle links. Keep the
 // Florida treeline low, and leave sea-facing views open to the horizon.
-const skyline=({andrews:.16,melbourne:.28,cape:.43,sawgrass:.10,portrush:.24,down:.19})[slug]??.71
+const skyline=({harbour:.12,torrey:.22,cabot:.34,birkdale:.21,carnoustie:.19,national:.28,valderrama:.62,banff:.70,andrews:.16,melbourne:.28,cape:.43,sawgrass:.10,portrush:.24,down:.19})[slug]??.71
 const mournes=slug==='down'?atan2(layout.transform[3],layout.transform[2])-3.82:null
 const ridges=new T.Group();scene.add(ridges)
 for(let layer=0;layer<3;layer++){
@@ -579,7 +581,8 @@ for(const m of [turfDetail,sandDetail]){
  m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy())
 }
 // Keep the tee approach sunlit, but only mow stripes inside the fairway.
-const tone=({andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1],sawgrass:[-5,7,1],portrush:[11,5,1],down:[6,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]||[0,0,0]
+const tone=({harbour:[-6,6,1],banff:[-6,3,8],torrey:[3,5,2],valderrama:[10,2,-4],cabot:[11,7,1],birkdale:[12,4,-2],carnoustie:[8,6,1],national:[-3,7,4],andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1],sawgrass:[-5,7,1],portrush:[11,5,1],down:[6,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]||[0,0,0]
+if(slug==='banff')rockies({T,scene:ridges,layout,hole,pin,sunset})
 const decor=groundPlan({overview,layout,hole,span,depth,offset,local:localPoint,heading:teeHeading})
 function scenerySurface(u,v){
  const cut=decor.at(u,v)
@@ -1041,7 +1044,7 @@ const waterMat=new T.ShaderMaterial({
  #include <colorspace_fragment>
  }`
 })
-const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.rotation.x=-PI/2;ocean.position.set(0,inland?-2.75:-4,-pin/2)
+const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.rotation.x=-PI/2;ocean.position.set(0,relief?.seaLevel??(inland?-2.75:-4),-pin/2)
 // Paint the other holes in quieter colors, in the same orientation as this tee.
 // The active fairway still uses the high resolution terrain and collision mask.
 {
@@ -1200,7 +1203,7 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
  for(let i=0;i<pos.count;i++)pos.setXY(i,extend(pos.getX(i)),extend(pos.getY(i)))
  const surround=mesh(backdrop,new T.MeshBasicMaterial({map:hinterland,alphaTest:.46}))
  surround.rotation.x=-PI/2;surround.position.set(0,inland?-3.66:-3.62,-pin/2)
- if(seaMap)surround.position.y=-1.9
+ if(seaMap)surround.position.y=ocean.position.y+.85
  // In Aim the flat course map sits below the surveyed terrain. Project
  // its markings up to the height of the grounds so paths and waterlines
  // meet at oblique camera angles. Sea-level artwork stays at the coast.
@@ -1596,6 +1599,7 @@ function parkLandmarks(){
 
 if(world){
  landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
+ if(slug==='harbour'&&hole===17)harbourLight({T,scene,layout,pin,sunset,seaLevel:relief.seaLevel})
  if(slug==='sawgrass'&&hole===16)islandGreen({T,scene,pin,layout,meshFloor,sunset})
 }else if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
 const faces=await galleryArt
@@ -1999,6 +2003,7 @@ function setPlanning(on){
  if(!on)endPreview()
  feedback()
  planning=on;zoom=0
+ document.body.classList.toggle('readingGreen',putt&&(d>1/3||on))
  document.body.classList.toggle('planning',on)
  $('aim').textContent=on?'Done':'Aim'
  $('center').textContent=on?'Reset':d<=1/3?'Tap in':'Swing'
@@ -2258,45 +2263,69 @@ function puttLine(f){
  ink.restore()
 }
 
-// Project downhill at each sample so foreshortening and changing camera
-// bearings never reverse the read. Only the 2D beads need to move.
+// The gradient points uphill. Project two points on the same surface so an
+// arrow always shows downhill in the current camera, including after a turn.
 function slopeMap(px,py){
+ const [bx,by]=project(x,z,.014)
+ const compact=h<=530
+ const top=compact?72:(planning?.202:.205)*h
+ const bottom=planning?(compact?.70:.766)*h:(compact?.73:.755)*h
+ const dir=planning?angle:angle+aim,c=cos(dir),s=sin(dir)
  const step=holeDistance()/(2**zoom*12)
- const u=zoom?anchor[0]:x*.5,v=zoom?anchor[1]:(z+pin)*.5
- const c=cos(angle),s=sin(angle)
- const flow=!reducedMotion&&tier<2
- const smallScreen=min(w,h)<=480
- const now=flow?performance.now()*.001:0
- for(let i=-6;i<=6;i++)for(let j=-7;j<=7;j++){
-  const U=u+step*((i+.5)*c+j*s),Z=v+step*(j*c-(i+.5)*s)
-  const [a,b,show]=project(U,Z,.005)
-  if(!show||a<7||a>w-7||b<h*.19||b>h*.8||hypot(a-px,b-py)<26||surface(U,Z)!=='Green')continue
+ const focal=h/(2*Math.tan(cam.fov*PI/360))
+ const span=min(w,650)
+ const spacing=clamp(span/6.5,44,81)
+ const cols=clamp(Math.floor(span/(spacing*2)),2,5)
+ const ballDepth=-ball.position.clone().applyMatrix4(cam.matrixWorldInverse).z
+ const back=hypot(cam.position.x-x,cam.position.z+z)
+ const drawn=[]
+ const occupied=(a,b)=>drawn.some(([p,q])=>(a-p)**2+(b-q)**2<32**2)
+ function sample(U,Z,scale){
+  const [a,b,show]=project(U,Z,.003)
+  if(!show||a<17||a>w-17||b<top||b>bottom||surface(U,Z)!=='Green')return
+  if(hypot(a-px,b-py)<30||hypot(a-bx,b-by)<(planning?28:42)||occupied(a,b))return
+  if(!planning&&(abs(a-w/2)<19||b>by-12))return
   const [gx,gz]=green.slope(U,Z),steep=hypot(gx,gz)
-  const strength=sat(steep/.03)
-  const fade=sat((b/h-.19)*11)*sat((.8-b/h)*10)
+  if(steep<.0008)return
+  const dr=clamp(scale*.14,.008,.13)/steep
+  const [qx,qy,ok]=project(U-gx*dr,Z-gz*dr,.003)
+  if(!ok||hypot(qx-a,qy-b)<.001)return
+  const tier=steep<.01?0:steep<.02?1:2
+  const color=['#88f1ff','#ffdb63','#ff846b'][tier]
+  const k=compact?.85:1
+  const half=(6.8+5.7*sat(steep/.032))*k,head=(4.1+.72*tier)*k
+  const dx=qx-a,dy=qy-b
   ink.save()
-  ink.globalAlpha=fade
-  if(steep<.0008){
-   circle(a,b,1,'#ecfff077')
-  }else{
-   const distance=.13*step/steep
-   const [endX,endY]=project(U-gx*distance,Z-gz*distance,.005)
-   const mag=max(.001,hypot(endX-a,endY-b))
-   const dx=(endX-a)/mag,dy=(endY-b)/mag
-   const len=min(2.8*mag,6+strength*12)
-   // Keep a tail uphill of each bead even between frames or on a
-   // low-power phone. Fade a moving cue before it wraps around.
-   const t=flow?(now*(.32+strength*.82)+.21*j+.13*i+4)%1:.5
-   const shift=len*(t-.5)
-   ink.globalAlpha*=.47+.53*sat(min(t,1-t)*5)
-   const X=a+dx*(shift+len*.5),Y=b+dy*(shift+len*.5)
-   const trail=[[X-dx*len,Y-dy*len],[X,Y]]
-   line(trail,'#1038278c',smallScreen?3.5:3)
-   line(trail,'#eaffefbd',smallScreen?1.6:1.3)
-   circle(X,Y,smallScreen?3.1:2.7,'#073620bc')
-   circle(X,Y,smallScreen?2.05:1.8,'#fbfff5')
-  }
+  ink.translate(a,b);ink.rotate(atan2(dy,dx))
+  ink.globalAlpha=(planning?.98:.94)*clamp(min(b-top,bottom-b)/22,.55,1)
+  ink.lineCap=ink.lineJoin='round';ink.setLineDash([])
+  ink.beginPath()
+  ink.moveTo(-half,0);ink.lineTo(half,0)
+  ink.moveTo(half-head,-head*.86);ink.lineTo(half,0);ink.lineTo(half-head,head*.86)
+  ink.strokeStyle='#062f2aef';ink.lineWidth=4.5+tier*.35;ink.stroke()
+  ink.strokeStyle=color;ink.lineWidth=2.05+tier*.32;ink.stroke()
   ink.restore()
+  drawn.push([a,b])
+ }
+ if(planning){
+  const u=zoom?anchor[0]:x*.5,v=zoom?anchor[1]:(z+pin)*.5
+  for(let i=-6;i<6;i++)for(let j=-7;j<=7;j++){
+   sample(u+step*((i+.5)*c+j*s),v+step*(j*c-(i+.5)*s),step)
+  }
+ }else{
+  // Sample in perspective so distant arrows do not stack at the cup.
+  // Leave the putter, ball, lip and centre of the sightline unobstructed.
+  const reach=max(1.08,d*1.22)
+  const rows=compact?4:clamp(Math.round(h/132),4,8)
+  for(let j=0;j<rows;j++){
+   const q=(j+.48)/rows
+   const along=back*reach*q/(back+reach*(1-q))
+   const across=spacing*(ballDepth+along*.93)/focal
+   for(let i=-cols;i<cols;i++){
+    const dx=(i+.5)*across
+    sample(x+along*s+dx*c,z+along*c-dx*s,across)
+   }
+  }
  }
 }
 
@@ -2406,8 +2435,13 @@ function guideInk(sx,sy,gap){
   aimPath(f,px,py,pok)
   return
  }
- if(putt)puttLine(f)
- else{
+ if(putt){
+  if(!power&&!timing&&!rivalTurn&&d>1/3){
+   const [px,py]=project(0,pin,.003)
+   slopeMap(px,py)
+  }
+  puttLine(f)
+ }else{
   const dir=angle+aim+(f.error||0)
   const run=min(5.5,f.total*.26)
   const a=x+run*sin(dir),b=z+run*cos(dir)
@@ -2505,7 +2539,6 @@ function ambient(){
   scheduleAmbient();return
  }
  if(planning){
-  if(putt&&!reducedMotion)overlay()
   scheduleAmbient();return
  }
  const before=performance.now()
@@ -3276,6 +3309,8 @@ $('spin').onclick=()=>{
 // A single, player-requested forecast at the selected pace. Keep the
 // sample frozen while zooming. Any new aim ends it for this stroke.
 function previewControls(){
+ document.body.classList.toggle('readingGreen',putt&&(d>1/3||planning))
+ document.body.classList.toggle('showCurve',!!preview)
  const button=$('readPutt')
  button.hidden=!putt
  if(!putt){
@@ -3286,7 +3321,7 @@ function previewControls(){
  button.textContent=preview?'Hide curve':previewUsed?'Used':'Preview · 1'
  button.setAttribute('aria-pressed',String(!!preview))
  button.setAttribute('aria-label',preview?'Hide curve':previewUsed?'Preview used':'Preview putt once')
- $('aimHint').textContent=preview?'Gold curve · Re-aim to clear':'Dots point downhill'
+ $('aimHint').textContent=preview?'Gold curve · Re-aim to clear':'Arrows point downhill'
 }
 function endPreview(){
  if(!preview)return
@@ -3794,7 +3829,7 @@ $('menu').onclick=()=>{
   const b=document.createElement('button');b.className='venue';b.id=id
   if(current)b.setAttribute('aria-current','true')
   const action=current?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play'
-  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
+  b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+(entry.season>=11?'<i class="newCourse">New</i>':'')+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
   b.onclick=()=>{
    if(current)return $('courses').close()
    if(!progress)return nav(id)
@@ -3829,7 +3864,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.0')
+ home.searchParams.set('v','11.1')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

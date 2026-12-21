@@ -9,15 +9,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Play 282 holes across 17 courses, from local favorites in Rhode Island and Massachusetts to famous courses around the world.">
+<meta name="description" content="Play 426 holes across 25 courses, from local favorites in Rhode Island and Massachusetts to famous courses around the world.">
 <!-- This page owns the game. Keep course data, graphics and modules relative to fairway/. -->
 <base href="./fairway/">
 <script>
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.0">
-<link rel="modulepreload" href="./clubhouse.js?v=11.0">
+<link rel="modulepreload" href="./launch.js?v=11.1">
+<link rel="modulepreload" href="./clubhouse.js?v=11.1">
 <link rel="modulepreload" href="./studio.js?v=10.6.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
@@ -331,7 +331,20 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
 <link rel="stylesheet" href="./round-menu.css?v=11.0">
-<link rel="stylesheet" href="./career.css?v=11.0"></head>
+<link rel="stylesheet" href="./career.css?v=11.0"><style>
+.newCourse{display:inline-block;vertical-align:middle;margin-left:6px;font:750 9px/1.45 system-ui;letter-spacing:.8px;text-transform:uppercase;color:#ffdd8e}
+.slopeKey{display:none;border-radius:18px;border:1px solid #d2f7ee45;background:#062c32ec;color:white;align-items:center;justify-content:center;padding:7px 11px;gap:9px;font:650 11px/1.25 system-ui;white-space:nowrap;pointer-events:none}
+.slopeKey i{font-style:normal;display:flex;align-items:center;gap:4px}
+.slopeKey i:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--dot,#88f1ff)}
+.slopeKey i+i{--dot:#ffdb63}.slopeKey i+i+i{--dot:#ff846b}
+.slopeKey b{font-weight:750;color:#f9fff4;border-right:1px solid #fff4;padding-right:9px}
+.readingGreen:not(.busy,.planning,.timing,.replaying,.touring,.passing,.rivalTurn) footer .slopeKey{display:flex;width:fit-content;margin:1px auto 5px}
+.readingGreen.planning:not(.touring,.busy,.showCurve) #tools .slopeKey{display:flex;align-self:center}
+body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
+@media(max-width:370px){.slopeKey{font-size:10px;gap:6px;padding:6px 8px}.slopeKey b{padding-right:6px}}
+@media(max-height:610px){.slopeKey{font-size:10px;gap:6px;padding:4px 8px}}
+@media(max-height:530px){.readingGreen footer .slopeKey,.readingGreen.planning #tools .slopeKey{position:fixed;left:12px;bottom:9px;top:auto;max-width:35vw;white-space:normal;flex-wrap:wrap}.slopeKey b{display:none}}
+</style></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -368,6 +381,7 @@ html:not([data-playing]) #welcome{background:
 </section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
 <div id="tools"><div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
+<span class="slopeKey" role="img" aria-label="Arrows point downhill. Blue indicates a gentle slope under 1 percent, gold a medium slope up to 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
 <span id="aimHint">Drag to aim · Pinch to zoom</span>
 <button hidden id="lieAim" aria-haspopup="dialog" aria-controls="lieBook"></button>
 <button hidden id="traceAim"></button>
@@ -449,6 +463,7 @@ html:not([data-playing]) #welcome{background:
  <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
+<span class="slopeKey" role="img" aria-label="Arrows point downhill. Blue indicates a gentle slope under 1 percent, gold a medium slope up to 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
 <div id="guide"></div>
 <section id="controls">
 <button id="bag"><span id="lie"></span><span id="club"></span></button>
@@ -504,7 +519,7 @@ html:not([data-playing]) #welcome{background:
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V11.0</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V11.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -567,7 +582,7 @@ html:not([data-playing]) #welcome{background:
  <p>Carry is how far the ball flies before it first lands at the gold diamond. The dotted line shows how far it could roll from there. The ring marks where it would stop before wind and hazards. To clear water, aim for the diamond to land on the far bank with room to spare.</p>
  <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
- <p>On the green, the straight line ends at your chosen distance on level ground. In Aim, dots point downhill. Longer trails mean steeper slopes. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
+ <p>On the green, the straight line ends at your chosen distance on level ground. Arrows point downhill in both views. Blue means a gentle slope under 1%, yellow means 1% to under 2%, and coral means 2% or more. Longer arrows mean a steeper slope. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
  <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
@@ -583,7 +598,7 @@ html:not([data-playing]) #welcome{background:
  <div class="welcome-inner">
   <div class="welcome-brand">
    <svg aria-hidden="true" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
-   <h1>Ocean State Links</h1><p>17 courses · 282 holes</p>
+   <h1>Ocean State Links</h1><p>25 courses · 426 holes</p>
   </div>
   <div class="welcome-actions" id="welcomeActions">
    <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
@@ -616,8 +631,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.0</div>
+  <div class="welcome-version">V11.1</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.0"></script></body></html>
+<script type="module" src="./launch.js?v=11.1"></script></body></html>

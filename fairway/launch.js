@@ -1,11 +1,11 @@
-import {careerHome} from './career-home.js?v=11.0'
-import {confirmNewRound} from './round-menu.js?v=11.0'
-import {clubhouse} from './clubhouse.js?v=11.0'
-import {welcomeDaily} from './daily.js?v=11.0'
-import {catalog} from './courses.js?v=9.8'
+import {careerHome} from './career-home.js?v=11.1'
+import {confirmNewRound} from './round-menu.js?v=11.1'
+import {clubhouse} from './clubhouse.js?v=11.1'
+import {welcomeDaily} from './daily.js?v=11.1'
+import {catalog} from './courses.js?v=11.1'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.0').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.1').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -25,7 +25,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.0')
+  dest.searchParams.set('v','11.1')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -64,7 +64,8 @@ if(document.documentElement.hasAttribute('data-playing')){
    tile.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path stroke="'+course.tint+'" d="'+course.route+'"/></svg>'
   }
   const label=add(b,'span')
-  add(label,'b',course.name)
+  const name=add(label,'b',course.name)
+  if(course.season>=11)add(name,'i','New','newCourse')
   const location=[course.town,course.country].filter(Boolean).join(' · ')
   add(label,'span',location+(course.yards&&course.count!==18?' · '+course.count+' holes':''))
   if(mode==='play'&&progressed(slot(course)))add(label,'span','Resume hole '+hole(course),'resume')

@@ -1,4 +1,4 @@
-import {catalog} from './courses.js?v=9.8'
+import {catalog} from './courses.js?v=11.1'
 
 // Completed cards belong to a golfer, independent of the active match save.
 // Keep a separate best for each course even when the card leaves the list.
