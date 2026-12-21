@@ -1,6 +1,6 @@
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.9.2'
-import {modelStore} from './shop-floor.js?v=11.11.1'
+import {modelStore} from './shop-floor.js?v=11.11.6'
 import {productArt} from './catalog-art.js?v=11.7'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
@@ -27,10 +27,12 @@ for(const [part,items] of Object.entries(pieces))choices[part]=Object.keys(items
 export const products={
  driver:[
   ['stock','Standard','Balanced carry with no correction to your swing.',0],
-  ['forgiving','Forgiving','Cuts the angle of a push or pull in half. Keeps your chosen aim and wind in play.',100],
-  ['tour','Tour','Adds up to 12 yd of carry on a clean, full drive. Off-center swings lose the bonus.',100],
-  ['highlaunch','High Launch','Higher flight with a softer landing. A little more movement in crosswinds.',160],
-  ['stinger','Low Flight','A flatter drive with less wind drift and more rollout.',180]
+  ['forgiving','Forgiving','Cuts the angle of a push or pull in half. Keeps your chosen aim and wind in play.',280],
+  ['tour','Tour','Adds up to 12 yd of carry on a clean, full drive. Off-center swings lose the bonus.',800],
+  ['highlaunch','High Launch','Higher flight with a softer landing. A little more movement in crosswinds.',475],
+  ['stinger','Low Flight','A flatter drive with less wind drift and more rollout.',625],
+  ['coastmax','Coast Max','Takes some edge off a mishit with a moderate flight and restrained rollout.',950],
+  ['tourx','Tour X','Up to 17 yd of extra carry on a clean drive, with more rollout. No mishit correction.',1450]
  ],
  ballType:[
   ['stock','Standard','Regular bounce and roll on every surface.',0],

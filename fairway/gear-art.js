@@ -11,7 +11,7 @@ export function gearArt(id,variant){
  let i=parts.indexOf(id)
  const tier=i>=0&&Number.isInteger(variant)&&variant>=0&&variant<=3
  if(id==='color')i=15+Math.max(0,swatches.indexOf(String(variant).toLowerCase()))
- else if(id==='driver'&&['highlaunch','stinger'].includes(variant))return gearArt('woods',variant==='highlaunch'?1:3)
+ else if(id==='driver'&&['highlaunch','stinger','coastmax','tourx'].includes(variant))return gearArt('woods',({highlaunch:1,stinger:3,coastmax:0,tourx:2}[variant]))
  else if(id==='driver')i=9+Math.max(0,models.driver.indexOf(variant))
  else if(!tier&&(id==='ballType'||(id==='ball'&&variant)))i=12+Math.max(0,models.ballType.indexOf(variant))
  if(i<0)return ''

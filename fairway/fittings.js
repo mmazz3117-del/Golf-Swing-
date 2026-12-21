@@ -1,4 +1,4 @@
-import {byClub} from './club-models.js?v=11.11.1'
+import {byClub} from './club-models.js?v=11.11.6'
 // Level one keeps the original ownership key. A later tier replaces the
 // effect of earlier tiers, and removing an item parks the entire family.
 function fitting(id,name,prices,values,describe){
@@ -67,7 +67,7 @@ export function fitBag(bag,lie,fit){
  return bag.map(([yards,name])=>{
   const family=byClub(name)?.family
   const extra=name==='Driver'||name==='3 wood'||family==='woods'?fit.woods:
-   name==='Hybrid'||family==='hybrid'?fit.hybrid:name.endsWith(' iron')?fit.irons:0
+   name==='Hybrid'||family==='hybrid'?fit.hybrid:family==='irons'||name.endsWith(' iron')?fit.irons:0
   return [(yards+extra)*recovery,name]
  })
 }

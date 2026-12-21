@@ -1,6 +1,6 @@
-import {clubModel} from './club-models.js?v=11.11.1'
-import {clubs,forecast} from './flight.js?v=11.11.1'
-import {performanceFor} from './fittings.js?v=11.11.1'
+import {clubModel} from './club-models.js?v=11.11.6'
+import {clubs,forecast} from './flight.js?v=11.11.6'
+import {performanceFor} from './fittings.js?v=11.11.6'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
@@ -230,7 +230,7 @@ function render(c,sky,{trial,stock,length,wedge},t){
 
 const rows=[
  ['test','Shot',{clean:'Clean',miss:'Mishit',wedge:'Wedge'}],
- ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight'}],
+ ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight',coastmax:'Coast Max',tourx:'Tour X'}],
  ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance'}]
 ]
 

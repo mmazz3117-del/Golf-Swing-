@@ -1,4 +1,4 @@
-import {extendBag,woodSwing} from './club-models.js?v=11.11.1'
+import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
 import {finishCamera} from './player-camera.js?v=11.10.4'
@@ -17,10 +17,10 @@ import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
-import {createGolfer,prepareFabric} from './golfer.js?v=11.11'
+import {createGolfer,prepareFabric} from './golfer.js?v=11.11.6'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.1'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11.4'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.6'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11.6'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -45,7 +45,7 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=10.4'
-import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.1'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.6'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.2'
@@ -2077,7 +2077,7 @@ function target(u,v,auto=true){
 function recommend(){
  manual=false
  let a=0,b=pin
- const limit=bag.at(-1)[0]+(bag.at(-1)[1]==='Driver'&&driver()==='tour'?12:0)
+ const limit=bag.at(-1)[0]+(bag.at(-1)[1]==='Driver'?({tour:12,tourx:17}[driver()]||0):0)
  if(d>limit+5){
   // On a sharp dogleg offer a layup to the corner, not a drive across trees.
   const bend=!shots&&inland&&layout.line.length>2?layout.line[1]:null
@@ -3694,7 +3694,7 @@ $('bag').onclick=()=>{
  select('Auto',ballName[ballType()],!manual,()=>{manual=false;recommend()})
  bag.forEach(([yd,name],i)=>{
   const fitted=name==='Driver'?driver():'stock'
-  const label=({forgiving:'Forgiving driver',tour:'Tour driver',highlaunch:'High Launch driver',stinger:'Low Flight driver'})[fitted]||name
+  const label=({forgiving:'Forgiving driver',tour:'Tour driver',highlaunch:'High Launch driver',stinger:'Low Flight driver',coastmax:'Coast Max driver',tourx:'Tour X driver'})[fitted]||name
   const [a,b]=yardage({...opts(),dir:angle+aim,spin:0,length:yd,clubName:name}).end
   select(label,Math.round(hypot(a-x,b-z))+' yd',i===club,()=>{manual=true;clubAt(i);goal=1})
  })

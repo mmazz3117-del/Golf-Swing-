@@ -1,7 +1,7 @@
-import {clubModels} from './club-models.js?v=11.11.1'
+import {clubModels} from './club-models.js?v=11.11.6'
 import {cast} from './cast.js?v=11.9.2'
-import {gearArt} from './gear-art.js?v=11.11.1'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.11.1'
+import {gearArt} from './gear-art.js?v=11.11.6'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.11.6'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -45,6 +45,7 @@ export function baseNotice(p){
 const short={woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putter',grip:'Grip',ball:'Wind ball',shoes:'Shoes',glove:'Glove'}
 const tick='<i class="shopCheck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5 6.4 12 13 4"/></svg></i>'
 const price=n=>count(n)+' pts'
+const tierFor=fee=>fee>=700?'Tour tier':fee>=350?'Performance':'Club tier'
 const displayCase=(art,heading,title,description,actions='')=>`<div class="shopFeature" aria-live="polite">
  <div class="shopIntro"><div class="shopPlate">${art}</div>
  <div><small>${heading}</small><strong>${title}</strong>${description}</div></div>
@@ -105,7 +106,7 @@ export function upgradeStore(p,selected,sort='slot'){
   `<div class="shopTiles fitTiles" role="group" aria-label="Upgrade equipment">${ordered(rows,sort)}</div>
   <p class="tip fitNote">Each card shows what’s in your bag. Tap a category to compare all four models.</p>`
 }
-const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll',highlaunch:'Higher · softer',stinger:'Lower · more roll'}
+const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll',highlaunch:'Higher · softer',stinger:'Lower · more roll',coastmax:'Forgiveness · control',tourx:'Up to +17 yd'}
 export function modelStore(p,slot,preview,list){
  const kind=slot==='driver'?'driver':'ball',equipped=p[slot]
  const current=list.find(([k])=>k===preview)||list.find(([k])=>k===equipped)||list[0]
@@ -120,7 +121,7 @@ export function modelStore(p,slot,preview,list){
  const trial=`<button id="testGear" data-trial="${id}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 17V3l12 4-12 4M3 21h18"/><circle cx="17" cy="16" r="2"/></svg>Try on range</button>`
  const label=id===equipped?'Equipped':owned?'Equip '+kind:missing?'Need '+price(fee-p.points):'Buy · '+price(fee)
  const buy=`<button class="gold" data-buy="${id==='stock'?slot:id}" ${missing||id===equipped?'disabled':''}>${label}</button>`
- const stage=displayCase(gearArt(slot,id),id===equipped?'In your bag':'Preview',title+' '+kind,'<p>'+detail+'</p>',trial+buy)
+ const stage=displayCase(gearArt(slot,id),id===equipped?'In your bag':kind==='driver'&&fee?tierFor(fee):'Preview',title+' '+kind,'<p>'+detail+'</p>',trial+buy)
  return stage+`<div class="shopTools"><b>Compare ${kind}s · ${list.length} models</b><span>Free range trials</span></div>
   <div class="shopTiles modelTiles" role="group" aria-label="Choose ${kind}">${grid}</div>
   <p class="tip">Tap a ${kind} to see its stats, then try a shot on the range. Your bag stays the same until you equip it.</p>`
@@ -159,7 +160,7 @@ export function clubModelStore(p,family,preview){
    (key===equipped?tick:'')+'</span><span class="shopSpec">'+(m?.name||'Stock only')+'</span><span class="shopCost"><b>'+
    (key===equipped?'In bag':!m?'Free':owned(m)?'Owned':price(m.fee))+'</b></span></button>'
  }).join('')
- return displayCase(art(model),selected?'In your bag':'Preview',model?.name||stock,'<p>'+detail+'</p>',actions)+
+ return displayCase(art(model),selected?'In your bag':model?tierFor(model.fee):'Preview',model?.name||stock,'<p>'+detail+'</p>',actions)+
   '<div class="shopTools"><b>Compare '+headings[family].toLowerCase()+' · '+variants.length+' add-ons</b><span>Free range trials</span></div>'+
   '<div class="shopTiles modelTiles">'+grid+'</div><p class="tip">Stock clubs stay available. Use the club picker during a round to find your fitted clubs.</p>'
 }

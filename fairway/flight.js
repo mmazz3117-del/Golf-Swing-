@@ -1,4 +1,4 @@
-import {byClub,driverFlights} from './club-models.js?v=11.11.1'
+import {byClub,driverFlights} from './club-models.js?v=11.11.6'
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
 // The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
@@ -105,12 +105,12 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
  const drive=!putt&&clubName==='Driver'
  const variant=drive?driverFlights[driver]:!putt&&byClub(clubName)
- if(drive&&driver==='forgiving'){error*=.5;dir-=error}
+ if(drive&&(driver==='forgiving'||variant?.forgive)){const correction=error*(1-(variant?.forgive??.5));error-=correction;dir-=correction}
  const ground=lieLab&&!putt&&surface?readLie(x,z,dir,surface,height):null
  if(ground)spin*=ground.spin
  // Extra speed adds carry on clean strikes. The original club's rollout
  // is retained, then the ball material modifies it independently.
- const boost=drive&&driver==='tour'?12*min(1,length/265)*max(0,1-abs(error)/.045):0
+ const boost=drive?(variant?.boost??(driver==='tour'?12:0))*min(1,length/265)*max(0,1-abs(error)/.045):0
  const factor=putt?1:1+spin*.055
  const lengthYd=length*factor+boost
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd

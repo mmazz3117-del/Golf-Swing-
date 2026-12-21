@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.5/)
+ assert.match(html,/V11\.11\.6/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -197,8 +197,8 @@ check('A fitted club survives reload only if owned and in the correct category',
  assert.ok(!extendBag(available('Rough',1,200),'Rough',saved).some(([,n])=>n==='7 wood'))
  for(const lie of ['Green','Sand'])assert.deepEqual(extendBag(available(lie,1,6),lie,saved),available(lie,1,6))
 })
-check('All 17 fitted-club range trials use real trajectories and unique club IDs',()=>{
- assert.equal(new Set(clubModels.map(m=>m.id)).size,17)
+check('All 24 fitted-club range trials use real trajectories and unique club IDs',()=>{
+ assert.equal(new Set(clubModels.map(m=>m.id)).size,24)
  for(const variant of clubModels){
   const shot=compare({variant,fit:performanceFor(null),test:'clean',miss:0})
   assert.notEqual(shot.trial.total,shot.stock.total)
@@ -231,8 +231,8 @@ check('After a Career hole both nines are visible without expanding details',()=
  assert.match(html,/data-hole="18" data-player="0" data-score=""/)
 })
 check('Two additional driver models restore from a save and play differently',()=>{
- assert.equal(products.driver.length,5)
- for(const driver of ['highlaunch','stinger']){
+ assert.equal(products.driver.length,7)
+ for(const driver of ['highlaunch','stinger','coastmax','tourx']){
   assert.equal(restoreKit({driver},[driver]).driver,driver)
   const trial=compare({driver,test:'clean',miss:0,fit:performanceFor(null)})
   assert.notEqual(trial.trial.total,trial.stock.total)
@@ -307,4 +307,16 @@ check('A winning Career final posts once and renders the trophy and Next tournam
   assert.equal(by('again').textContent,'Next tournament')
   assert.equal(careerBook(0,storage).season.results.length,1)
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
+})
+
+check('Premium pricing leaves prior purchases owned and gives Tour X a real tradeoff',()=>{
+ assert.equal(restoreKit({driver:'tour'},['tour']).driver,'tour')
+ assert.equal(products.driver[0][3],0)
+ assert.equal(products.driver.find(c=>c[0]==='tourx')[3],1450)
+ assert.equal(products.driver.find(c=>c[0]==='forgiving')[3],280)
+ const clean={x:0,z:0,dir:0,length:265,wind:[0,0],grade:[0,0],height:()=>0,surface:()=>'Fairway',clubName:'Driver'}
+ const plain=forecast(clean),premium=forecast({...clean,driver:'tourx'})
+ assert.ok(premium.carry-plain.carry>16.9)
+ assert.ok(premium.total-premium.carry>plain.total-plain.carry)
+ assert.equal(restoreClubChoices({owned:['wood7'],clubChoices:{woods:'wood7'}}).woods,'wood7')
 })
