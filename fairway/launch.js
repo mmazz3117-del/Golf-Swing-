@@ -6,7 +6,7 @@ import {welcomeDaily} from './daily.js?v=11.9.2'
 import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.9.6').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.10.0').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()

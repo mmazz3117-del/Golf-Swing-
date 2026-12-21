@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.9\.6/)
+ assert.match(html,/V11\.10\.0/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -93,33 +93,47 @@ check('Returning from Locker waits for the on-course golfer refresh',()=>{
  assert.match(club,/creator\(editorProfile\(p\),section,edit,view,\{guest:\!\!p\.character\}\)/)
 })
 
-import {introMs, wantsIslandIntro, islandIntroFrame} from '../fairway/course-intro.js'
-check('Flyby is scoped to Sawgrass 17, and respects motion settings',()=>{
- const base={slug:'sawgrass',hole:16,requested:true,reducedMotion:false,cutaways:true,alternateStart:false}
- assert.equal(wantsIslandIntro(base),true)
- for(const override of [{slug:'triggs'},{hole:15},{requested:false},{reducedMotion:true},{cutaways:false},{alternateStart:true}]){
-  assert.equal(wantsIslandIntro({...base,...override}),false)
- }
-})
-check('Nine-second overview stays high, fixed on the hole, without bringing in the golfer',()=>{
+import {introMs,wantsCourseIntro,courseIntroFrame} from '../fairway/course-intro.js'
+import {createCommentary,commentaryLine} from '../fairway/commentary.js'
+import {catalog} from '../fairway/courses.js'
+check('Sky views cover the opening hole of every course in portrait and landscape',()=>{
  assert.equal(introMs,9000)
- const views=Array.from({length:11},(_,i)=>islandIntroFrame(i/10,141,0))
- for(const view of views){
-  assert.ok(view.position[1]>=205 && view.position[1]<=210)
-  assert.deepEqual(view.target,[0,0,-70.5])
-  assert.equal(view.showGolfer,undefined)
+ for(const c of catalog){
+  const h=c.id==='ocean'?{pin:382,line:[[0,0]]}:JSON.parse(readFileSync(new URL('../fairway/'+c.id+'.json',import.meta.url))).holes[0]
+  assert.ok(h.pin>0,c.id)
+  const xs=h.line.map(p=>p[0])
+  for(const aspect of [.46,1.45]){
+   const setup={aspect,bounds:[Math.min(...xs),Math.max(...xs)]}
+   const start=courseIntroFrame(0,h.pin,0,setup),end=courseIntroFrame(1,h.pin,0,setup)
+   assert.ok(start.position.every(Number.isFinite) && end.position.every(Number.isFinite),c.id)
+   assert.ok(start.position[1]>=205 && start.position[1]-end.position[1]===-5,c.id)
+   assert.equal(start.target[2],-h.pin*.5)
+   assert.equal(end.titleOpacity,0)
+  }
  }
- assert.equal(views[0].titleOpacity,1)
- assert.equal(views[10].titleOpacity,0)
- const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startIslandIntro(){')[1]
- assert.match(js,/player.visible=ball.visible=shadow.visible=false/)
- assert.match(js,/ball.visible=shadow.visible=true\s+update\(\)/)
 })
-
-check('Live flyby is limited to explicit practice or an unplayed solo tee, with a separate seen marker',()=>{
- const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startIslandIntro(){')[1]
- assert.ok(js.includes("isPractice&&params.get('intro')==='1'"))
- assert.ok(js.includes('!isPractice&&!career&&!daily&&!paired&&!saved.complete&&!saved.shots'))
- assert.ok(js.includes("localStorage.setItem(viewed,'1')"))
- assert.ok(!js.includes('storeRound('))
+check('Flyover is optional, skips resumes and respects reduced motion',()=>{
+ const base={requested:true,reducedMotion:false,cutaways:true,alternateStart:false}
+ assert.equal(wantsCourseIntro(base),true)
+ for(const o of [{requested:false},{reducedMotion:true},{cutaways:false},{alternateStart:true}])assert.equal(wantsCourseIntro({...base,...o}),false)
+ const intro=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startCourseIntro(')[1]
+ assert.ok(intro.includes('career.step===0:hole===0'))
+ assert.ok(intro.includes('!saved.complete&&!saved.shots'))
+ assert.ok(!intro.includes('storeRound('))
+ assert.match(intro,/player.visible=ball.visible=shadow.visible=false/)
+})
+check('Commentary is opt-in, respects mute, and is limited to intro, ace and eagle',()=>{
+ const state=new Map(),spoken=[]
+ let allowed=true
+ const b=createCommentary({engine:{speak:u=>spoken.push(u.text),cancel:()=>spoken.push('stop')},Utterance:class{constructor(text){this.text=text}},storage:{getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)},canSpeak:()=>allowed})
+ assert.equal(b.speak(commentaryLine('ace')),false)
+ assert.equal(b.toggle(),true)
+ assert.equal(b.speak(commentaryLine('birdie')),false)
+ assert.equal(b.speak(commentaryLine('intro',{venue:'Triggs Memorial',hole:1,par:4,yards:380})),true)
+ assert.equal(b.speak(commentaryLine('eagle')),true)
+ assert.equal(b.speak(commentaryLine('ace')),true)
+ allowed=false
+ assert.equal(b.speak(commentaryLine('ace')),false)
+ assert.equal(b.toggle(),false)
+ assert.deepEqual(spoken,['Welcome to Triggs Memorial. Hole 1, par 4, 380 yards.','stop','That’s an eagle. Two under par on the hole.','stop','It’s in! A hole in one!','stop'])
 })

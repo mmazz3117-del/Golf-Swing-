@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.9.6">
+<link rel="modulepreload" href="./launch.js?v=11.10.0">
 <link rel="modulepreload" href="./clubhouse.js?v=11.9.2">
 <link rel="modulepreload" href="./studio.js?v=11.9.2">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -399,7 +399,7 @@ body.islandIntro #overlay{visibility:hidden}
 .introTitle small{font:750 11px/1.3 system-ui;letter-spacing:.18em;color:#f3d689}
 .introTitle strong{font:bold clamp(25px,7vw,43px)/1.1 Georgia,serif}
 .introTitle span{font:650 14px/1.3 system-ui}
-#skipIntro{position:absolute;pointer-events:auto;right:max(14px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 8px));min-height:44px;padding:0 16px;color:#082e38;background:#f8e5ac;border-color:#f8e5ac;font:700 14px system-ui}
+#introActions{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 8px));display:flex;gap:8px}#introActions button{pointer-events:auto;min-height:44px;padding:0 16px;color:#082e38;background:#f8e5ac;border-color:#f8e5ac;font:700 14px system-ui}
 </style>
 <link rel="stylesheet" href="./play-hud.css?v=11.9.2">
 <link rel="stylesheet" href="./pro-shop.css?v=11.9.2">
@@ -435,8 +435,8 @@ body.islandIntro #overlay{visibility:hidden}
 </svg></div>
 <canvas id="overlay"></canvas>
 <section id="islandIntro" aria-label="Course introduction" hidden>
- <div class="introTitle"><small>ON PAR LINKS</small><strong>TPC Sawgrass</strong><span>17 · The Island Green · Par 3</span></div>
- <button type="button" id="skipIntro">Skip intro</button>
+ <div class="introTitle"><small>ON PAR LINKS</small><strong id="introVenue"></strong><span id="introHole"></span></div>
+ <div id="introActions"><button type="button" aria-pressed="false" id="introVoice">Enable commentary</button><button type="button" id="skipIntro">Skip intro</button></div>
 </section><canvas id="breakFlow" hidden aria-hidden="true"></canvas><main>
 <header id="playHud">
  <button id="teeSound" hidden type="button">Tap for sound</button>
@@ -567,6 +567,8 @@ body.islandIntro #overlay{visibility:hidden}
   <button id="sound" aria-label="Mute sound" aria-pressed="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke-width="1.2"/><path id="waves" d="M15.5 8.5q3 3.5 0 7M18.7 5.5q5.8 6.5 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
 <span>Sound</span><b id="soundValue"></b></button>
+  <button type="button" id="commentary" aria-pressed="false"><span>Commentary</span><b id="commentaryValue">Off</b></button>
+  <button type="button" id="courseOverview"><span>Aerial overview</span></button>
  </div>
  <button id="backToPlay">Back to game</button>
 </dialog>
@@ -615,7 +617,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.9.6</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.10.0</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -739,8 +741,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.9.6</div>
+  <div class="welcome-version">V11.10.0</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.9.6" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.10.0" onerror="errorLoading()"></script></body></html>

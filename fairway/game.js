@@ -1,4 +1,5 @@
-import {introMs,wantsIslandIntro,islandIntroFrame} from './course-intro.js?v=11.9.6'
+import {createCommentary,commentaryLine} from './commentary.js?v=11.10.0'
+import {introMs,wantsCourseIntro,courseIntroFrame} from './course-intro.js?v=11.10.0'
 import {finishCamera} from './player-camera.js?v=11.9.2'
 import {greenDirector} from './live-green.js?v=11.9.2'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.2'
@@ -2879,6 +2880,25 @@ $('gallerySwitch').onclick=()=>{
  draw()
 }
 gallerySetting()
+const booth=createCommentary({canSpeak:()=>audio.enabled&&!document.hidden})
+const introVoice=commentaryLine('intro',{venue,hole:hole+1,par,yards:Math.round(layout.yards||pin)})
+function showCommentary(){
+ $('commentary').setAttribute('aria-pressed',String(booth.enabled))
+ $('commentaryValue').textContent=booth.supported?(booth.enabled?'On':'Off'):'Unavailable'
+ $('commentary').disabled=!booth.supported
+ $('introVoice').hidden=!booth.supported
+ $('introVoice').setAttribute('aria-pressed',String(booth.enabled))
+ $('introVoice').textContent=booth.enabled?'Hear intro':'Enable commentary'
+}
+function toggleCommentary(){
+ if(booth.toggle())booth.speak(introVoice)
+ showCommentary()
+}
+$('commentary').onclick=toggleCommentary
+$('introVoice').onclick=()=>{if(booth.enabled)booth.speak(introVoice);else toggleCommentary()}
+window.addEventListener('pagehide',booth.stop)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)booth.stop()})
+showCommentary()
 function soundOn(){audio.unlock()}
 function showSound(){
  const enabled=audio.enabled
@@ -2887,7 +2907,7 @@ function showSound(){
  $('soundValue').textContent=enabled?'On':'Off'
  $('teeSound').hidden=!enabled||!audio.waiting
 }
-$('sound').onclick=()=>{audio.toggle();showSound()}
+$('sound').onclick=()=>{audio.toggle();if(!audio.enabled)booth.stop();showSound()}
 $('teeSound').onclick=()=>{audio.unlock();showSound()}
 showSound()
 document.addEventListener('pointerdown',e=>{
@@ -2930,6 +2950,7 @@ function celebrate(kind,u,v,next){
  $('scorer').textContent=paired?roster[active].name:''
  $('accolade').textContent=ace?'HOLE IN ONE!':'EAGLE · −2'
  panel.hidden=false
+ booth.speak(commentaryLine(kind))
  // The completed stroke is already saved. Use the same pause-aware
  // clock as the shot, including the last few frames below the lip.
  animate(ms,t=>finishEffect(u,v,false,t*ms),()=>{
@@ -4305,6 +4326,7 @@ const playMenu=$('playMenu')
 $('hudMenu').onclick=()=>{
  if(timing||busy||drag||planTouches.size||review||playMenu.open)return
  $('playFly').hidden=won
+ $('courseOverview').hidden=won||planning||reducedMotion||!cutawaysOn()
  $('playLeader').hidden=!career||won
  $('playCard').hidden=!!career&&!won
  $('playCardLabel').textContent=isPractice?'Saved round':career?'Leaderboard':'Scorecard'
@@ -4315,7 +4337,7 @@ $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
 playMenu.addEventListener('click',e=>{
  const button=e.target.closest('button')
- if(button){if(button.id!=='sound')playMenu.close();return}
+ if(button){if(!['sound','commentary'].includes(button.id))playMenu.close();return}
  if(e.target!==playMenu)return
  const r=playMenu.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playMenu.close()
@@ -4356,17 +4378,24 @@ if(example&&putt){
   hit()
  }
 }
-function startIslandIntro(){
+function startCourseIntro(manual=false){
  const practiceIntro=isPractice&&params.get('intro')==='1'
- const newTee=!isPractice&&!career&&!daily&&!paired&&!saved.complete&&!saved.shots
- const viewed='links.intro.sawgrass17.'+run
+ const newTee=!isPractice&&!daily&&!paired&&!saved.complete&&!saved.shots&&
+  (career?career.step===0:hole===0||slug==='sawgrass'&&hole===16)
+ const viewed='links.intro.'+slug+'.'+hole
  let seen=false
- if(newTee)try{seen=localStorage.getItem(viewed)==='1'}catch{}
- if(!ready()||!wantsIslandIntro({slug,hole,requested:practiceIntro||newTee&&!seen,
-  reducedMotion,cutaways:cutawaysOn(),alternateStart:!!(drill||openAim||shots||x||z)}))return
- if(newTee)try{localStorage.setItem(viewed,'1')}catch{}
+ const visit=saved.run||career?.event?.name||'unplayed'
+ if(newTee)try{seen=sessionStorage.getItem(viewed)===visit}catch{}
+ if(!ready()||planning||review||!wantsCourseIntro({requested:manual||practiceIntro||newTee&&!seen,
+  reducedMotion,cutaways:cutawaysOn(),alternateStart:!manual&&!!(drill||openAim||shots||x||z)}))return
+ if(newTee)try{sessionStorage.setItem(viewed,visit)}catch{}
  const panel=$('islandIntro'),skip=$('skipIntro'),titleCard=panel.querySelector('.introTitle'),main=document.querySelector('main')
- const water=meshFloor(0,pin-34)
+ $('introVenue').textContent=venue
+ $('introHole').textContent=(signature==='island'?'17 · The Island Green':'Hole '+(hole+1))+' · Par '+par+' · '+Math.round(layout.yards||pin)+' yd'
+ const terrainY=signature==='island'?meshFloor(0,pin-34):meshFloor(axis(pin*.5),pin*.5)
+ const bends=Array.from({length:11},(_,i)=>axis(pin*i/10))
+ const bounds=[Math.min(...bends),Math.max(...bends)]
+ const oldBall=ball.visible,oldShadow=shadow.visible,oldFar=cam.far
  const end=()=>{
   if(panel.hidden)return
   cancelAnimationFrame(frame)
@@ -4375,7 +4404,9 @@ function startIslandIntro(){
   panel.hidden=true;skip.onclick=null;main.inert=false
   document.body.classList.remove('islandIntro','busy')
   busy=review=false
-  ball.visible=shadow.visible=true
+  ball.visible=oldBall;shadow.visible=oldShadow
+  booth.stop()
+  cam.far=oldFar;cam.updateProjectionMatrix()
   update()
  }
  const onMotion=e=>{if(e.matches)end()}
@@ -4385,15 +4416,18 @@ function startIslandIntro(){
  flag.visible=pennantShadow.visible=true;flag.scale.setScalar(1)
  document.body.classList.add('islandIntro','busy')
  main.inert=true
+ cam.far=3600;cam.updateProjectionMatrix()
  panel.hidden=false;skip.onclick=end
+ booth.speak(introVoice)
  window.addEventListener('keydown',onKey,true)
  motionPreference.addEventListener?.('change',onMotion)
  animate(introMs,t=>{
-  const view=islandIntroFrame(t,pin,water)
+  const view=courseIntroFrame(t,pin,terrainY,{aspect:cam.aspect,bounds})
   cam.position.set(...view.position);cam.lookAt(...view.target)
   titleCard.style.opacity=view.titleOpacity
  },end)
 }
 $('load').textContent=''
-startIslandIntro()
+$('courseOverview').onclick=()=>startCourseIntro(true)
+startCourseIntro()
 startAmbient()
