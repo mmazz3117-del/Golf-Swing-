@@ -30,7 +30,7 @@ function nine({course,through,players},start,ledger){
  const name=course.length<=9?'Scorecard':start?'Back nine':'Front nine'
  const focus=ledger?through:through-1
  const row=(title,cells,end,cls='')=>'<tr class="'+cls+'"><th scope="row">'+title+'</th>'+cells.join('')+'<td>'+end+'</td></tr>'
- const head=holes.map((h,i)=>'<th scope="col"'+(i+start===focus?' aria-current="true"':'')+'>'+(i+start+1)+'</th>')
+ const head=holes.map((h,i)=>'<th scope="col"'+(i+start===focus?' aria-current="true"':'')+'>'+(h.tourHole??(i+start+1))+'</th>')
  const grid=players.map(({name,scores,current},p)=>{
   const cells=holes.map((h,i)=>{
    const j=start+i,score=scores[j],pending=j===through&&current?.shots

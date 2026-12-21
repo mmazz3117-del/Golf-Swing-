@@ -1,0 +1,76 @@
+import {tour,leaderboard,standings} from './tour.js?v=11.0'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.0'
+import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
+import {trophy} from './trophies.js?v=11.0'
+
+export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+export const prizeKind=e=>e.stage.toLowerCase()
+const $=id=>document.getElementById(id)
+export function table(rows,type='final',subset=false){
+ const season=type==='season',live=type==='live'
+ const title=season?'Season standings':live?'Tournament leaderboard':'Tournament results'
+ const list=subset?rows.filter((r,i)=>i<3||r.id==='you'):rows
+ return `<table class="tourTable" aria-label="${title}"><thead><tr><th>Pos</th><th>Golfer</th>${season?'<th>Wins</th><th>Top 5</th>':'<th>Score</th>'}
+  <th>${live?'Strokes':'Points'}</th></tr></thead><tbody>`+
+  list.map(r=>`<tr${r.id==='you'?' class="myTourScore"':''}><td>${placeLabel(r)}</td><th scope="row">${esc(r.name)}${r.id==='you'?'<span> You</span>':''}</th>
+  ${season?`<td>${r.wins}</td><td>${r.top5}</td>`:`<td>${relative(r.relative)}</td>`}
+  <td>${live?total(r.scores):r.points}</td></tr>`).join('')+'</tbody></table>'
+}
+function fieldPanel(field,done){
+ const type=done?'final':'live'
+ return `<details class="tourField"><summary>View all 16 golfers</summary>${table(field,type)}</details>`
+}
+const parList=holes=>holes.map(h=>h.par)
+const fieldFor=(c,holes,scores,name)=>leaderboard(c.season,c.index,parList(holes),scores,name)
+export function tourStrip(c,holes,scores,p){
+ const field=fieldFor(c,holes,scores,p.name),you=me(field)
+ return c.event.name+' · '+(scores.length?placeLabel(you)+' of 16':'Event '+(c.index+1)+' of '+tour.length)
+}
+export function tourLedger(c,holes,scores,p,shots,won){
+ const list=won?scores.concat(shots):scores
+ const field=fieldFor(c,holes,list,p.name),you=me(field),done=list.length===holes.length
+ const board=cardState(holes,[{name:p.name,scores:list,current:won?null:{shots}}])
+ $('boardName').textContent=c.event.name
+ $('tally').textContent=list.length?placeLabel(you)+' · '+relative(you.relative):'16 golfers'
+ $('rivalTally').hidden=false
+ $('rivalTally').textContent='Season '+c.season.number+' · Event '+(c.index+1)+' of '+tour.length+' · '+board.label
+ $('ledger').innerHTML=scorecard(board,{ledger:true})+
+  (list.length?table(field,done?'final':'live'):'<p>Finish the first hole to see how you compare with the 15 simulated golfers.</p>')
+}
+export function tourResult(c,holes,scores,player,holeResult,award){
+ const done=scores.length===holes.length
+ if(done)c.post(parList(holes))
+ const field=fieldFor(c,holes,scores,player.name),you=me(field)
+ const board=cardState(holes,[{name:player.name,scores}])
+ const won=done&&you.rank===1
+ const behind=you.relative-field[0].relative
+ const leader=behind===0?(you.tied?'Tied for the lead':'In the lead'):behind+' back'
+ const ranked=me(standings(c.season,player.name))
+ const last=done&&c.index===tour.length-1
+ const points=award()
+ const claim=won?(you.tied?'Shared victory':'Tournament won'):'Tournament complete'
+ document.querySelector('#result small').textContent=c.event.name+' · '+(done?'Final':'Thru '+scores.length+' of '+holes.length)
+ $('score').textContent=done?claim:holeResult
+ $('matchScore').hidden=false
+ $('matchScore').textContent=placeLabel(you)+' of 16 · '+relative(you.relative)+' · '+(done?'+'+you.points+' tour pts':leader)
+ $('total').textContent=done?(last&&ranked.rank===1?'Season champion':'Season rank '+placeLabel(ranked))+' · '+ranked.points+' tour pts':
+  'Hole '+holes[c.step].tourHole+' · Par '+holes[c.step].par+' · '+scores.at(-1)+' strokes'
+ $('card').innerHTML=(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
+  '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)+
+  '<details class="tourField"><summary>My scorecard · '+total(scores)+' strokes</summary>'+scorecard(board)+'</details>'
+ $('earned').textContent=points?'+'+points+' Clubhouse pts · '+player.points+' available':''
+ $('again').textContent=done?(last?'Season results':'Next tournament'):'Next · Hole '+holes[c.step+1].tourHole
+ $('again').onclick=()=>{
+  if(done){location.replace(tourURL(c.id));return}
+  try{c.advance();location.reload()}catch(e){saveProblem(c.id,e)}
+ }
+ $('result').focus({preventScroll:true})
+}
+export function saveProblem(id,error){
+ if($('tourError'))return
+ const d=document.createElement('dialog')
+ d.id='tourError'
+ d.innerHTML='<strong>Career save paused</strong><p>'+esc(error.message)+'</p><button>Reopen Career Mode</button>'
+ d.querySelector('button').onclick=()=>location.replace(tourURL(id))
+ document.body.append(d);d.showModal()
+}

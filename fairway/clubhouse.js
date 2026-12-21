@@ -92,13 +92,14 @@ export function clubhouse(){
   $('badge').classList.toggle('mirrored',p.left)
   previewLook($('badge'),p,'portrait')
  }
- function open({slug,isPractice,atWelcome=false,showRecords=false,golfer,start,progress,changed}){
+ function open({slug,isPractice,atWelcome=false,showRecords=false,golfer,start,progress,changed,onCareer,inCareer=false}){
   const modal=$('clubhouse'),panel=$('clubPanel')
   const draft={...config}
   // Inspecting a partner's records or equipment must not swap the order
   // of the two players and accidentally select a different round save.
   let profile=golfer?.id??config.first
   let course=slug,tab=showRecords?'records':'play',id=config.first,notice='',preview='',confirm='',bag='driver'
+  if(inCareer){id=profile;choose()}
   let collection='Coast',section='body',view='',showSaved=false
   const title=modal.querySelector('form strong')
   if(!title.querySelector('svg')){
@@ -167,6 +168,7 @@ export function clubhouse(){
    let markup='<div class="lineup" role="group" aria-label="Choose player">'+players.map(q=>choice('pick',q.id,'<canvas aria-hidden="true" data-player="'+q.id+'"></canvas>'+'<span>'+esc(q.name)+'</span>',q.id===id,'avatar')).join('')+'</div>'
    panel.dataset.section=tab
    if(tab==='play')markup+=playPanel(p,slot,currentGame)
+   if(tab==='play'&&onCareer)markup+='<button id="clubCareer">'+icon('records')+'Career Mode</button>'
    if(tab==='records')markup+=recordsPanel(p)
    if(tab==='golfer')markup+=creator(p,section,edit,view)
    if(tab==='outfits')markup+=locker(p,collection,preview,prices,view,showSaved)
@@ -174,6 +176,7 @@ export function clubhouse(){
    if(tab==='outfits'||tab==='gear')markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Practice earns no points.')
    const expanded=panel.querySelector('.otherItems')?.open
    panel.innerHTML=markup
+   if($('clubCareer'))$('clubCareer').onclick=()=>{modal.close();onCareer(p.id)}
    if(expanded&&!reset&&panel.querySelector('.otherItems'))panel.querySelector('.otherItems').open=true
    panel.querySelectorAll('[data-player]').forEach(c=>{
     const q=players[+c.dataset.player]

@@ -1,0 +1,60 @@
+.roundMenu,.roundOptions{display:grid;gap:9px}
+.roundMenu{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);margin:12px 0}
+.roundMenu:has(button[hidden]){grid-template-columns:1fr}
+.roundMenu button,.roundPrompt button{
+ height:auto;min-height:45px;padding:10px 8px;border:1px solid #d3faf146;border-radius:14px;
+ font:650 14px/1.25 system-ui,sans-serif;color:#f2faf4;background:#184747;
+ gap:7px;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.roundMenu button svg,.roundOptions button svg{width:18px;height:18px;flex:none;stroke-width:1.8}
+.roundMenu .roundPrimary,.roundOptions .roundPrimary{
+ background:linear-gradient(135deg,#a5f2d8,#71debf);border-color:#b7ffe3;color:#073530;font-weight:750
+}
+.roundMenu button:active,.roundPrompt button:active{filter:brightness(.9)}
+.roundMenu button:focus-visible,.roundPrompt button:focus-visible{outline:2px solid #ffdf98;outline-offset:2px}
+
+dialog.roundPrompt{
+ width:min(380px,92vw);max-height:min(90dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px));
+ padding:16px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ background:linear-gradient(145deg,#154541,#062831 75%);border-color:#b6ebda45;
+ box-shadow:0 24px 70px #00101580
+}
+.roundPrompt::backdrop{background:#001820ba;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.roundPromptHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.roundPrompt h2{margin:0;font:italic bold clamp(23px,6.5vw,28px)/1.12 Georgia,serif;color:#fff8e8;text-wrap:balance}
+.roundPrompt .roundDismiss{
+ min-height:40px;width:40px;flex:none;border-radius:50%;font:400 22px/1 system-ui;padding:0;background:#05273080
+}
+.roundCourse{
+ position:relative;isolation:isolate;overflow:hidden;border:1px solid #d9f3ef40;border-radius:15px;
+ color:#fff9ea;background:#114039 url('./art/beacon-coast.webp') 10% 43%/115% auto;
+ padding:15px 32% 15px 14px;min-height:97px;display:grid;align-content:center;gap:5px;
+ text-shadow:0 1px 4px #00161bec;overflow-wrap:anywhere
+}
+.roundCourse .venueArt,.roundCourse:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;stroke:none}
+.roundCourse:before{
+ content:'';z-index:-1;background:linear-gradient(90deg,#011d28f2 0%,#002527b8 43%,transparent 77%),
+ linear-gradient(0deg,#001923a3,transparent 68%)
+}
+.roundCourse small{margin:0;font-size:10px;color:#ffdf9f;letter-spacing:1.3px}
+.roundCourse strong{font:italic bold clamp(21px,6vw,25px)/1.12 Georgia,serif;text-wrap:balance}
+.roundPrompt p{margin:14px 2px;color:#e4f0e8;font-size:14px;line-height:1.5}
+.roundOptions button{min-height:46px;font-size:15px}
+.roundOptions .roundRestart{background:#092c33;color:#ffe2a6;border-color:#ffd88d80}
+.roundOptions .roundConfirm{color:#182d2b;background:linear-gradient(145deg,#ffebbc,#ffd080);border-color:#ffdda3}
+.roundOptions .roundCancel{background:transparent;color:#cce2dd;border-color:transparent}
+.roundOptions .roundCancel:first-child{border-color:#b5eeea57;background:#184747;color:#fff}
+@media(max-width:390px){
+ .roundMenu button{font-size:13px;padding-inline:5px;gap:5px}
+ .roundPromptHead{margin-bottom:9px}
+}
+@media(max-height:530px){
+ dialog.roundPrompt{padding:10px 14px}
+ .roundPromptHead{margin-bottom:7px}
+ .roundCourse{min-height:56px;padding:7px 27% 7px 11px}
+ .roundCourse strong{font-size:19px}
+ .roundPrompt p{margin:8px 1px;font-size:13px}
+ .roundOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .roundOptions button{font-size:13px}
+ .roundMenu{margin:8px 0}
+}

@@ -3,7 +3,7 @@
 // Each entry is [course, one-based hole number, scorecard yards].
 import {newRun,matches,recordShot,drawShots} from './trace.js?v=10.1'
 import {catalog} from './courses.js?v=9.8'
-import {relative,vsPar} from './scoreboard.js?v=9.7'
+import {relative,vsPar} from './scoreboard.js?v=11.0'
 import {bindShare} from './share.js?v=9.9'
 
 const pools=[
@@ -77,7 +77,7 @@ export function dailyRound(request,profile){
  const now=today(),day=validDay(request)&&request<=now?request:now
  const holes=routing(day),key='links.daily.v1.'+profile+'.'+day
  const url=new URL(location.href)
- url.hash='';url.search=new URLSearchParams({v:'10.6.1',daily:day})
+ url.hash='';url.search=new URLSearchParams({v:'11.0',daily:day})
  const state=read(key),validProgress=scoresOK(state.scores)&&state.scores.length<3&&
   Number.isInteger(state.shots)&&state.shots>=0&&state.shots<10000&&
   Number.isFinite(state.x)&&Math.abs(state.x)<600&&Number.isFinite(state.z)&&Math.abs(state.z)<950&&

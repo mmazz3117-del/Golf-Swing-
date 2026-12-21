@@ -14,10 +14,10 @@
 <base href="./fairway/">
 <script>
 const entry=new URLSearchParams(location.search);
-if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
+if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=10.6.1">
-<link rel="modulepreload" href="./clubhouse.js?v=10.6.1">
+<link rel="modulepreload" href="./launch.js?v=11.0">
+<link rel="modulepreload" href="./clubhouse.js?v=11.0">
 <link rel="modulepreload" href="./studio.js?v=10.6.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
@@ -329,7 +329,9 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./daily.css?v=10.1">
 <link rel="stylesheet" href="./aim.css?v=9.9">
 <link rel="stylesheet" href="./approach.css?v=10.1">
-<link rel="stylesheet" href="./honors.css?v=10.2"></head>
+<link rel="stylesheet" href="./honors.css?v=10.2">
+<link rel="stylesheet" href="./round-menu.css?v=11.0">
+<link rel="stylesheet" href="./career.css?v=11.0"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -430,7 +432,8 @@ html:not([data-playing]) #welcome{background:
  <div id="highlights"><button id="highlight" hidden></button><button id="highlightOther" hidden></button></div>
  <div id="total"></div><div id="card"></div>
  <div id="earned"></div>
- <div class="resultActions"><button id="dailyShare" hidden>Share scorecard</button><button id="clubAfter" hidden>View records</button><button id="again">Next</button></div>
+ <div class="resultActions"><button id="dailyShare" hidden>Share scorecard</button><button id="clubAfter" hidden>View records</button><button id="tourHome" hidden>Schedule</button><button id="again">Next</button></div>
+ <button id="afterGame" aria-haspopup="dialog">New game</button>
  <div id="dailyStatus" role="status"></div>
 </div>
 <footer>
@@ -494,13 +497,20 @@ html:not([data-playing]) #welcome{background:
  <strong id="purchaseText"></strong><p id="afterPurchase"></p>
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
+<dialog id="careerHub" aria-label="Career Mode">
+ <form method="dialog"><div><small id="seasonLabel"></small><h2>Career Mode</h2></div><select id="seasonPlayer" aria-label="Career golfer"></select><button aria-label="Close career">×</button></form>
+ <nav id="seasonNav" aria-label="Career navigation"></nav>
+ <div id="careerNotice" role="alert"></div>
+ <div id="seasonContent"></div>
+</dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V10.6.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V11.0</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
  <button id="practiceTab">Practice</button>
 </nav>
+<button id="seasonMenu" hidden>Season schedule</button>
  <div id="scoreBox" hidden><section><b id="boardName">Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
 <button id="welcomeMenu">Welcome menu</button>
 <button id="visitClub">Clubhouse <span>Golfers · Pro Shop · Records ›</span></button>
@@ -541,6 +551,8 @@ html:not([data-playing]) #welcome{background:
   <p id="links"></p></details>
  </div>
  <details><summary>How to play</summary>
+ <p>Open Courses during a round. Restart hole returns you to the current tee. New game lets you start from hole 1, choose a course or go home. Switching courses keeps your saved round.</p>
+ <p>Choose Career Mode on the welcome screen to enter a season. Tap the tournament name during play to check the leaderboard. Restart event clears only your unfinished tournament.</p>
  <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players, then tap the course name to pick a course. Find your last 10 rounds and best scores under Records. Each course saves each matchup separately on this device.</p>
  <p>Tap Surprise me on the Play tab to pick another course at random. You can still change it before you start.</p>
  <p>Use My Golfer to customize a player. In Locker, pick a shirt and accessories, then tap Save look. Open Saved to wear that combination again. Each golfer can keep 12 looks. For a different ball color, open Pro Shop and tap Colors.</p>
@@ -559,7 +571,6 @@ html:not([data-playing]) #welcome{background:
  <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
- <section class="actions"><button id="reset">Restart hole</button><button id="restart">Start new round</button></section>
 </div>
 </dialog>
 <dialog id="bagDialog">
@@ -577,6 +588,7 @@ html:not([data-playing]) #welcome{background:
   <div class="welcome-actions" id="welcomeActions">
    <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
    <button id="chooseCourse" class="primary">Play / Choose Course</button>
+   <button id="chooseCareer" aria-haspopup="dialog"><span id="homeCup" aria-hidden="true"></span><span>Career Mode</span><span id="careerDetail">17 tournaments</span></button>
    <button id="chooseDaily">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
     <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
@@ -604,8 +616,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V10.6.1</div>
+  <div class="welcome-version">V11.0</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=10.6.1"></script></body></html>
+<script type="module" src="./launch.js?v=11.0"></script></body></html>

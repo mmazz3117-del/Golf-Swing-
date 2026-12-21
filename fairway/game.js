@@ -1,11 +1,14 @@
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.0'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.0'
+import {roundMenu,confirmNewRound} from './round-menu.js?v=11.0'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
 import {createGolfer} from './golfer.js?v=10.6.1'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=10.6.1'
-import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=9.7'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.0'
+import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=9.8'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=10.4'
@@ -31,22 +34,32 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=9.8'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.6.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.0'
 const clubRoom=clubhouse()
-const daily=params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
+let career=null
+if(params.has('career')){
+ let id=Number(params.get('career'))
+ if(!validPlayer(id))id=clubRoom.config.first
+ try{career=careerBook(id).round(params.get('event'))}catch{}
+ // An old event link should never fall through to a regular round.
+ if(!career){location.replace(tourURL(id));await new Promise(()=>{})}
+ document.body.classList.add('careerRound')
+}
+const daily=!career&&params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
 if(daily){
  if(params.get('daily')!==daily.day)history.replaceState(null,'',daily.url)
  document.body.classList.add('daily')
 }
-const selected=catalog.find(entry=>entry.id===(daily?.current.id||params.get('course')))||catalog.at(-1)
+const selected=catalog.find(entry=>entry.id===(career?.event.id||daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
 const inland=slug!=='ocean'
 const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const course=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
-const key=daily?.key||clubRoom.key(slug)
+const tourHoles=career?.numbers.map(n=>({...course[n-1],tourHole:n}))
+const key=career?.key||daily?.key||clubRoom.key(slug)
 let saved={}
 function loadRound(id){
  try{const raw=localStorage.getItem(id);if(raw)return JSON.parse(raw)||{}}catch{}
@@ -56,22 +69,22 @@ function loadRound(id){
  }
  return {}
 }
-saved=daily?.saved||loadRound(key)
+saved=career?.saved||daily?.saved||loadRound(key)
 const practice=Number(params.get('practice'))||0
-const isPractice=!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
-if(!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
+const isPractice=!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
+if(!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<course.length?saved.scores:[]
 const {config,players,other}=clubRoom
-const localPair=!daily&&!isPractice&&config.mode==='local',cpu=!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
-const first=players[config.first],roster=[first,other]
+const localPair=!career&&!daily&&!isPractice&&config.mode==='local',cpu=!career&&!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
+const first=players[career?.id??config.first],roster=[first,other]
 // Cosmetic choices carry over, but a daily entry always has the same equipment.
 const fitted=(p,item)=>!daily&&isFitted(p,item)
 let golfer=first
 const opponents=paired&&Array.isArray(saved.opponents)?saved.opponents:[]
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
-const hole=daily?daily.current.number-1:isPractice?practice-1:scores.length
+const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
 const lastHole=hole===course.length-1
 // Three reproducible practice reads, starting with a putt for birdie.
@@ -194,7 +207,7 @@ if(world||signature){
 }
 document.querySelector('header small').textContent=venue
 document.querySelector('header strong').textContent=title
-document.querySelector('#stats span').textContent=(daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':number+' / '+pad(course.length))+' · Par '+par
+document.querySelector('#stats span').textContent=(career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':number+' / '+pad(course.length))+' · Par '+par
 $('credit').hidden=!inland
 document.title=venue+' · '+title
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
@@ -203,6 +216,10 @@ function storeRound(extra={}){
  if(isPractice)return
  const state=paired?{x:balls[0].x,z:balls[0].z,shots:balls[0].shots,balls,last,handoff,complete:balls.every(b=>b.done)}:{x,z,shots}
  if(previewUsed)state.previewUsed=true
+ if(career){
+  try{career.save({...state,...extra})}catch(e){saveProblem(career.id,e)}
+  return
+ }
  if(daily){daily.save({scores,...state,...extra});return}
  const value=JSON.stringify({scores,run,opponents,...state,...extra})
  try{localStorage.setItem(key,value)}catch{
@@ -211,7 +228,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','10.6.1')
+ u.searchParams.set('v','11.0')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -233,13 +250,19 @@ function roundMark(){
  const mark=$('roundMark')
  mark.hidden=isPractice||won
  if(mark.hidden)return
- const diff=vsPar(daily?.holes||course,paired&&active===1?opponents:scores)
+ const diff=vsPar(tourHoles||daily?.holes||course,paired&&active===1?opponents:scores)
  mark.textContent=relative(diff)
  mark.setAttribute('aria-label',roster[active].name+' · '+(diff?Math.abs(diff)+' ':'')+parWords(diff)+' · Open scorecard')
 }
 function matchLine(){
  roundMark()
  const strip=$('matchStrip')
+ if(career){
+  strip.hidden=won
+  strip.textContent=tourStrip(career,tourHoles,scores,first)
+  strip.title='Tournament leaderboard'
+  return
+ }
  strip.hidden=!paired||won
  if(!paired)return
  const waiting=balls[1-active],name=roster[1-active].name
@@ -290,10 +313,10 @@ function showResult(){
  const sum=totalOf(card)
  const rows=[{name:first.name,scores:card}]
  if(paired)rows.push({name:other.name,scores:rivalCard})
- const board=standings(isPractice?[layout]:daily?.holes||course,rows)
+ const board=standings(isPractice?[layout]:tourHoles||daily?.holes||course,rows)
  clubRoom.badge(first)
  $('roundMark').hidden=true
- $('clubAfter').hidden=!!daily||isPractice||!lastHole
+ $('clubAfter').hidden=!!career||!!daily||isPractice||!lastHole
  $('result').scrollTop=0
  $('result').hidden=false
  $('cupReplay').hidden=true
@@ -302,6 +325,13 @@ function showResult(){
  offerClip($('highlightOther'),clips[1])
  $('highlights').hidden=!clips.length
  const holeResult=score===1?'Hole in one!':({'-3':'Albatross','-2':'Eagle','-1':'Birdie',0:'Par',1:'Bogey',2:'Double bogey'})[diff]||relative(diff)
+ if(career){
+  $('tourHome').hidden=career.final
+  try{
+   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par))
+  }catch(e){saveProblem(career.id,e)}
+  return
+ }
  if(daily){
   dailyResult(daily,card,holeResult)
   return
@@ -3667,13 +3697,6 @@ function reset(){
   storeRound()
  }
 }
-$('reset').onclick=()=>{
- if(busy)return
- if(paired&&$('reset').textContent!=='Restart both?'){
-  $('reset').textContent='Restart both?';return
- }
- $('courses').close();reset()
-}
 const routesById={
 'parker':'M52,91 46,63 47,55M40,61 50,34 57,26M62,19 36,35 33,38M24,40 43,22 55,16 62,14M64,9 74,36 76,41M71,43 64,29M64,21 53,47 50,52M53,54 63,75 75,76M76,80 55,89',
 'segregansett':'M53,76 52,61 52,57M43,54 53,49 53,39 52,37M47,31 55,33M57,31 46,26 41,23M39,22 44,10 46,9M50,10 43,18M41,19 55,28 61,29 62,28M60,35 63,48 65,54M63,54 59,40 58,36M55,36 59,48 60,52M54,56 57,67 58,70M58,74 53,84 49,87M50,85 51,77M49,76 47,86 39,90 38,91M35,91 44,82 46,78M43,81 44,66 43,62M45,63 45,56M48,53 49,64 50,71 50,74',
@@ -3718,6 +3741,7 @@ function routingGraphic(data,active){
 }
 // Practice opens the saved competitive card without adding practice strokes.
 function showLedger(){
+ if(career)return tourLedger(career,tourHoles,scores,first,shots,won)
  if(daily){
   const card=won?scores.concat(shots):scores
   $('boardName').textContent='Daily Three'
@@ -3766,12 +3790,17 @@ $('menu').onclick=()=>{
   let best=0
   try{best=Number(localStorage.getItem(clubRoom.key(id)+'.best'))}catch{}
   const progress=hasProgress(data)
-  const current=id===slug&&!isPractice&&!daily
+  const current=id===slug&&!isPractice&&!daily&&!career
   const b=document.createElement('button');b.className='venue';b.id=id
   if(current)b.setAttribute('aria-current','true')
   const action=current?'Continue':progress?'Resume '+pad((data.scores?.length||0)+1):'Play'
   b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
-  b.onclick=()=>current?$('courses').close():nav(id)
+  b.onclick=()=>{
+   if(current)return $('courses').close()
+   if(!progress)return nav(id)
+   confirmNewRound({venue:entry.name,paired:config.mode!=='solo',hole:Math.min(entry.count,(data.scores?.length||0)+1),
+    startOver:()=>startNew(id),resume:()=>nav(id)})
+  }
   $(entry.world?'world':entry.season?'mass':'coast').append(b)
  }
  $('practice').replaceChildren()
@@ -3794,25 +3823,43 @@ $('menu').onclick=()=>{
   $('links').innerHTML='<a target="_blank" rel="noopener" href="'+src+'">Scorecard source</a><a download href="./'+slug+'.json">Course data</a>'+(slug==='triggs'?'<a href="./map.json" download>Map data</a><a target="_blank" href="./routing.svg">Full map</a>':'')
   $('mapBox').querySelector('p').firstChild.textContent=course.length===9?'Nine holes · Tees in gold':'Front nine in gold · Back nine in mint'
  }
- $('reset').textContent=paired?'Restart hole for both':'Restart hole'
- $('reset').hidden=!!daily
- $('restart').textContent=daily?'Restart Daily Three':'Start new round'
- bookPage(daily?'myround':'browse')
+ menuOptions.refresh()
+ bookPage(daily||career?'myround':'browse')
  $('courses').showModal()
 }
-$('restart').onclick=()=>{
- if(daily){
-  if($('restart').textContent!=='Restart all three?'){$('restart').textContent='Restart all three?';return}
-  daily.advance([]);return
- }
- if($('restart').textContent!=='Confirm new round'){$('restart').textContent='Confirm new round';return}
- try{localStorage.removeItem(key)}catch{}
- nav(slug)
-}
-$('welcomeMenu').onclick=()=>{
+function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','10.6.1');location.replace(home.href)
+ home.searchParams.set('v','11.0')
+ if(choose)home.searchParams.set('choose','1')
+ location.replace(home.href)
 }
+function startNew(dest){
+ try{localStorage.removeItem(clubRoom.key(dest))}
+ catch{
+  if(!location.hash.startsWith('#'+clubRoom.key(dest)+'=')){
+   alert('Unable to clear this round. Check device storage and try again.');return
+  }
+ }
+ nav(dest)
+}
+const goSeason=(id=career?.id??first.id)=>location.replace(tourURL(id))
+const menuOptions=roundMenu({
+ venue,mode:career?'career':daily?'daily':isPractice?'practice':'round',paired,hole:hole+1,
+ careerName:career?.event.name,finished:()=>!!career?.finished,
+ retry:()=>{if(!busy)reset()},
+ startOver:()=>{
+  if(career){
+   try{location.replace(eventURL(career.id,career.restart()))}catch(e){saveProblem(career.id,e)}
+  }else if(daily)daily.advance([])
+  else if(isPractice)reset()
+  else startNew(slug)
+ },
+ choose:()=>goHome(true),home:()=>goHome()
+})
+$('seasonMenu').hidden=!career
+$('seasonMenu').onclick=$('tourHome').onclick=()=>goSeason()
+$('afterGame').onclick=menuOptions.open
+$('welcomeMenu').onclick=()=>goHome()
 // The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0
 function size(){
@@ -3879,7 +3926,7 @@ function openClub({showRecords=false}={}){
   }
   else{matchLine();draw()}
  }
- clubRoom.open({slug,isPractice:isPractice||!!daily,showRecords,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>nav(dest),
+ clubRoom.open({slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>nav(dest),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''

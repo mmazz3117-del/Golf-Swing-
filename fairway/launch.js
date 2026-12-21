@@ -1,12 +1,15 @@
-import {clubhouse} from './clubhouse.js?v=10.6.1'
-import {welcomeDaily} from './daily.js?v=10.6.1'
+import {careerHome} from './career-home.js?v=11.0'
+import {confirmNewRound} from './round-menu.js?v=11.0'
+import {clubhouse} from './clubhouse.js?v=11.0'
+import {welcomeDaily} from './daily.js?v=11.0'
 import {catalog} from './courses.js?v=9.8'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=10.6.1').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.0').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
+ const career=careerHome(club)
  welcomeDaily(club.players[club.config.first])
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
@@ -22,7 +25,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','10.6.1')
+  dest.searchParams.set('v','11.0')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -45,8 +48,17 @@ if(document.documentElement.hasAttribute('data-playing')){
  const initialRegion=resumable&&!resumable.world?homeLocal:homeWorld
  initialRegion.checked=true
  let mode='',practiceCourse=null
+ function selectCourse(course){
+  if(!progressed(slot(course)))return open(course)
+  confirmNewRound({venue:course.name,paired:club.config.mode!=='solo',hole:hole(course),
+   resume:()=>open(course),startOver:()=>{
+    try{localStorage.removeItem(club.key(course.id))}
+    catch{alert('Unable to clear this round. Check device storage and try again.');return}
+    open(course)
+   }})
+ }
  function courseButton(course){
-  const b=make('',()=>mode==='practice'?show('practice',course):open(course))
+  const b=make('',()=>mode==='practice'?show('practice',course):selectCourse(course))
   if(course.route){
    const tile=add(b,'span','','route')
    tile.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path stroke="'+course.tint+'" d="'+course.route+'"/></svg>'
@@ -112,12 +124,13 @@ if(document.documentElement.hasAttribute('data-playing')){
  by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,true)
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  by('openWelcomeClub').onclick=()=>club.open({
-  slug:preferred.id,
+  slug:preferred.id,onCareer:career,
   isPractice:false,atWelcome:true,start:id=>open(catalog.find(c=>c.id===id)),changed:()=>{},
   progress:(key,id)=>{
    const s=saved(key),course=catalog.find(c=>c.id===id)
    return progressed(s)?'Hole '+holeFor(s,course):''
   }
  })
+ if(new URLSearchParams(location.search).has('choose'))show('play')
  addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 }
