@@ -26,7 +26,7 @@ import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.
 import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=11.12.0'
-import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels} from './mini-tour.js?v=11.12.0'
+import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels,miniFormat} from './mini-tour.js?v=11.12.1'
 import {createWoods} from './woods.js?v=11.6'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=11.6'
@@ -79,7 +79,9 @@ const inland=slug!=='ocean'
 const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const fullCourse=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
-const course=mini?fullCourse.slice(0,3):fullCourse
+const course=fullCourse
+const format=mini?miniFormat(params.get('format'),course.length):null
+const miniCourse=mini?course.slice(format.offset,format.offset+format.length).map((h,i)=>({...h,tourHole:format.offset+i+1})):null
 // Only an already-started three- or nine-hole event uses a second
 // venue. Its scorecard needs both sets of pars, whichever tee is live.
 const cards=new Map([[slug,course],['ocean',coast]])
@@ -92,7 +94,7 @@ const tourHoles=career?.numbers.map((n,j)=>{
  const h=cards.get(career.event.venues?.[j]||slug)[n-1]
  return {par:h.par,yards:h.yards||h.pin,tourHole:n}
 })
-const key=career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,mini):clubRoom.key(slug))
+const key=career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,{...mini,format:format.id}):clubRoom.key(slug))
 let saved={}
 function loadRound(id){
  try{const raw=localStorage.getItem(id);if(raw)return JSON.parse(raw)||{}}catch{}
@@ -110,7 +112,7 @@ const roundDifficulty=roundSettings(saved,params.get('difficulty'))
 const conditions=roundDifficulties[career||daily||isPractice?'club':roundDifficulty]
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
-const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||course).length?saved.scores:[]
+const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||miniCourse||course).length?saved.scores:[]
 const {config,players,other}=clubRoom
 const localPair=!mini&&!career&&!daily&&!isPractice&&config.mode==='local',cpu=!!mini||!career&&!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
 const first=players[career?.id??config.first],roster=mini?[first,...miniRivals(first,mini.count,saved.roster)]:[first,other]
@@ -140,9 +142,9 @@ const loadFittings=()=>performanceFor(daily?null:golfer)
 const opponents=paired&&Array.isArray(saved.opponents)?saved.opponents:[]
 const miniCards=mini?roster.map((_,i)=>i===0?scores:(Array.isArray(saved.rivalCards?.[i-1])?saved.rivalCards[i-1].slice(0,scores.length):[])):null
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
-const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:scores.length
+const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:(format?.offset??0)+scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
-const lastHole=hole===course.length-1
+const lastHole=mini?scores.length===miniCourse.length-1:hole===course.length-1
 // New regional courses also carry measured elevation grids and per-hole tips.
 const hasTerrain=!!layout.terrain
 // Reproducible practice reads. The short pair starts on opposite
@@ -276,7 +278,7 @@ document.querySelector('header small').textContent=daily?'Daily '+(daily.index+1
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=mini?'Mini '+(hole+1)+'/3':career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 document.querySelector('#stats span').textContent=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -301,7 +303,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.0')
+ u.searchParams.set('v','11.12.1')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -327,7 +329,7 @@ function scoreLabel(score,par){
 // A compact score strip for the cut back to the golfer. Use the holes
 // actually played, including daily routes and split-venue tournaments.
 function recapScore({name,score,par,card}){
- const holes=isPractice?[layout]:tourHoles||daily?.holes||course
+ const holes=isPractice?[layout]:tourHoles||daily?.holes||miniCourse||course
  const posted=isPractice?[score]:card
  const last=posted.length-1,start=Math.floor(last/9)*9
  $('phase').textContent=name+' · '+relative(vsPar(holes,posted))
@@ -353,7 +355,7 @@ function roundMark(){
  const mark=$('roundMark')
  mark.hidden=isPractice||won
  if(mark.hidden)return
- const diff=vsPar(tourHoles||daily?.holes||course,mini?miniCards[active]:paired&&active===1?opponents:scores)
+ const diff=vsPar(tourHoles||daily?.holes||miniCourse||course,mini?miniCards[active]:paired&&active===1?opponents:scores)
  mark.textContent=relative(diff)
  mark.setAttribute('aria-label',roster[active].name+' · '+(diff?Math.abs(diff)+' ':'')+parWords(diff)+' · Open scorecard')
 }
@@ -439,7 +441,7 @@ function showResult(){
  const rows=[{name:first.name,scores:card}]
  if(mini)rows.splice(0,1,...roster.map((p,i)=>({name:p.name,scores:miniCards[i].concat(balls[i].shots)})))
  else if(paired)rows.push({name:other.name,scores:rivalCard})
- const board=standings(isPractice?[layout]:tourHoles||daily?.holes||course,rows)
+ const board=standings(isPractice?[layout]:tourHoles||daily?.holes||miniCourse||course,rows)
  clubRoom.badge(first)
  $('roundMark').hidden=true
  $('clubAfter').hidden=!!career||!!daily||isPractice||!lastHole
@@ -465,15 +467,15 @@ function showResult(){
  }
  if(mini){
   const all=rows.map(r=>r.scores)
-  document.querySelector('#result small').textContent='Mini Tournament · '+miniLevels[mini.level]+' · '+(lastHole?'Final':'Hole '+(hole+1)+' of 3')
-  $('score').textContent=lastHole?miniResult(all,roster):'Hole '+(hole+1)+' complete'
+  document.querySelector('#result small').textContent='Mini Tournament · '+miniLevels[mini.level]+' · '+(lastHole?'Final':'Hole '+number+' · '+(scores.length+1)+' of '+miniCourse.length)
+  $('score').textContent=lastHole?miniResult(all,roster):'Hole '+number+' complete'
   $('matchScore').hidden=false
   $('matchScore').textContent=rows.map((r,i)=>r.name+' ('+balls[i].shots+')').join(' · ')
   $('total').textContent=board.label
-  $('card').innerHTML=scorecard(board)
+  $('card').innerHTML=scorecard(board,{full:true})
   $('earned').textContent=''
   $('clubAfter').hidden=true
-  $('guide').textContent=lastHole?'Mini Tournament complete':'Mini Tournament · Hole '+(hole+1)+' complete'
+  $('guide').textContent=lastHole?'Mini Tournament complete':'Mini Tournament · Hole '+number+' complete'
   $('again').textContent=lastHole?'Play again':'Next · '+course[hole+1].title
   if(lastHole)storeRound({finished:true})
   $('again').onclick=()=>{
@@ -3342,7 +3344,7 @@ function watchRival(){
  if(planning)setPlanning(false)
  busy=rivalTurn=true
  document.body.classList.add('busy','rivalTurn')
- $('view').textContent=mini?'Fast forward':'Skip shot'
+ $('view').textContent=mini?'Skip opponent shot':'Skip shot'
  $('miniSkip').hidden=!mini
  $('replay').hidden=true
  const visual=mini?equipLook(challenger):equipLook(other.look)
@@ -4178,7 +4180,7 @@ function showLedger(){
   return
  }
  if(mini){
-  const board=standings(course,roster.map((p,i)=>({name:p.name,scores:won?miniCards[i].concat(balls[i].shots):miniCards[i],current:won?null:balls[i]})))
+  const board=standings(miniCourse,roster.map((p,i)=>({name:p.name,scores:won?miniCards[i].concat(balls[i].shots):miniCards[i],current:won?null:balls[i]})))
   $('boardName').textContent='Mini Tournament';$('tally').textContent=board.label
   $('rivalTally').hidden=false;$('rivalTally').textContent=miniLevels[mini.level]+' · '+roster.slice(1).map(r=>r.name).join(' · ')
   $('ledger').innerHTML=scorecard(board,{ledger:true});return
@@ -4261,7 +4263,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.0')
+ home.searchParams.set('v','11.12.1')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4399,8 +4401,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.0'))
- else location.assign(homeScreenURL(location.href,'11.12.0'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.1'))
+ else location.assign(homeScreenURL(location.href,'11.12.1'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

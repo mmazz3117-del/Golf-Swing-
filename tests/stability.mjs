@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.0/)
+ assert.match(html,/V11\.12\.1/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -387,4 +387,14 @@ check('Mini tournament stores a private slot for each configuration and keeps th
  balls[0].shots++;balls[0].z=150;balls[1].shots++;balls[1].z=97
  assert.equal(miniNext(balls,order,0,200),1)
  assert.equal(miniResult([[4,3,4],[5,3,4],[3,3,4]],[{},...roster]),'Imani Cole wins')
+})
+
+import {miniFormats,miniFormat} from '../fairway/mini-tour.js'
+check('Mini lengths use the right tees and retain the original three-hole slot',()=>{
+ assert.deepEqual(miniFormats(18).map(f=>[f.id,f.offset,f.length]),[['quick',0,3],['front',0,9],['back',9,9],['full',0,18]])
+ assert.deepEqual(miniFormats(9).map(f=>f.id),['quick','front','full'])
+ assert.deepEqual(miniFormats(3).map(f=>f.id),['quick','full'])
+ assert.equal(miniFormat('back',9).id,'quick')
+ assert.equal(miniSlot('triggs',0,{count:2,level:3,format:'quick'}),'links.mini.v1.triggs.0.2.3')
+ assert.equal(miniSlot('triggs',0,{count:2,level:3,format:'back'}),'links.mini.v1.triggs.0.2.3.back')
 })

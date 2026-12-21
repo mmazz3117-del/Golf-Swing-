@@ -6,7 +6,14 @@ export function miniOptions(params){
  const n=Number(params.get('skill'))
  return {count:params.get('rivals')==='1'?1:2,level:Number.isInteger(n)&&n>=0&&n<4?n:1}
 }
-export const miniSlot=(slug,player,{count,level})=>['links.mini.v1',slug,player,count,level].join('.')
+export function miniFormats(count){
+ return [{id:'quick',label:'Quick 3',offset:0,length:Math.min(3,count)},
+  ...(count>=9?[{id:'front',label:'Front 9',offset:0,length:9}]:[]),
+  ...(count>=18?[{id:'back',label:'Back 9',offset:9,length:9}]:[]),
+  {id:'full',label:'Full Course · '+count+' holes',offset:0,length:count}]
+}
+export const miniFormat=(id,count)=>miniFormats(count).find(f=>f.id===id)??miniFormats(count)[0]
+export const miniSlot=(slug,player,{count,level,format})=>['links.mini.v1',slug,player,count,level,...(format&&format!=='quick'?[format]:[])].join('.')
 export function miniRivals(player,count,saved){
  // Copy only the model. Names, colors, and fit remain distinct from the human and each rival.
  const options=['mina','marco','imani','graham'].filter(id=>id!==player.character&&id!==player.face)

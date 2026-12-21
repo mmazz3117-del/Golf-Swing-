@@ -1,4 +1,4 @@
-import {miniSlot} from './mini-tour.js?v=11.12.0'
+import {miniSlot,miniFormats,miniFormat} from './mini-tour.js?v=11.12.1'
 import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.12.0'
 import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
 import {longHoles} from './long-holes.js?v=11.6'
@@ -16,7 +16,7 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.12.0').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.12.1').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
@@ -28,29 +28,39 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  const progressed=s=>Boolean(s.difficulty||s.scores?.length||s.shots||s.complete||s.posted||s.balls?.some?.(b=>b?.shots))
  const slot=entry=>saved(club.key(entry.id))
- const miniCourse=by('miniCourse'),miniCount=by('miniCount'),miniSkill=by('miniSkill')
+ const miniCourse=by('miniCourse'),miniCount=by('miniCount'),miniSkill=by('miniSkill'),miniLength=by('miniLength')
  for(const course of catalog.filter(c=>c.count>=3)){
   const option=document.createElement('option');option.value=course.id;option.textContent=course.name;miniCourse.append(option)
  }
  if(catalog.some(c=>c.id==='triggs'))miniCourse.value='triggs'
+ let previousFormat='quick'
  try{
   const m=JSON.parse(localStorage.getItem('links.mini.choice')||'null')
   if(m&&catalog.some(c=>c.id===m.slug))miniCourse.value=m.slug
+  if(m?.format)previousFormat=m.format
   if(m&&[1,2].includes(m.count))miniCount.value=m.count
   if(m&&Number.isInteger(m.level)&&m.level>=0&&m.level<4)miniSkill.value=m.level
  }catch{}
+ const courseSize=()=>catalog.find(c=>c.id===miniCourse.value)?.count??3
+ function fillFormats(id){
+  const choices=miniFormats(courseSize())
+  miniLength.replaceChildren(...choices.map(f=>new Option(f.label,f.id)))
+  miniLength.value=miniFormat(id,courseSize()).id
+ }
+ fillFormats(previousFormat)
  function refreshMini(){
-  const state=saved(miniSlot(miniCourse.value,club.config.first,{count:+miniCount.value,level:+miniSkill.value}))
+  const state=saved(miniSlot(miniCourse.value,club.config.first,{count:+miniCount.value,level:+miniSkill.value,format:miniLength.value}))
   by('miniStart').textContent=state.finished?'Play again':progressed(state)?'Continue mini tournament':'Tee off'
  }
  by('chooseMini').onclick=()=>{refreshMini();by('miniSetup').showModal()}
  by('miniCancel').onclick=()=>by('miniSetup').close()
- miniCourse.onchange=miniCount.onchange=miniSkill.onchange=refreshMini
+ miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
+ miniCourse.onchange=()=>{fillFormats(miniLength.value);refreshMini()}
  by('miniStart').onclick=()=>{
-  const slug=miniCourse.value,count=+miniCount.value,level=+miniSkill.value,u=new URL(location.href)
-  const key=miniSlot(slug,club.config.first,{count,level})
-  try{if(saved(key).finished)localStorage.removeItem(key);localStorage.setItem('links.mini.choice',JSON.stringify({slug,count,level}))}catch{}
-  u.hash='';u.search=new URLSearchParams({v:'11.12.0',mini:'1',course:slug,rivals:count,skill:level})
+  const slug=miniCourse.value,count=+miniCount.value,level=+miniSkill.value,format=miniLength.value,u=new URL(location.href)
+  const key=miniSlot(slug,club.config.first,{count,level,format})
+  try{if(saved(key).finished)localStorage.removeItem(key);localStorage.setItem('links.mini.choice',JSON.stringify({slug,count,level,format}))}catch{}
+  u.hash='';u.search=new URLSearchParams({v:'11.12.1',mini:'1',course:slug,rivals:count,skill:level,format})
   startRound(u.href)
  }
  const holeFor=(s,entry)=>Math.min(entry.count,(Array.isArray(s.scores)?s.scores.length:0)+1)
@@ -62,7 +72,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.12.0')
+  dest.searchParams.set('v','11.12.1')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)

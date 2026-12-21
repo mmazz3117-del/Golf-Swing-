@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.12.0">
+<link rel="modulepreload" href="./launch.js?v=11.12.1">
 <link rel="modulepreload" href="./clubhouse.js?v=11.11.6">
 <link rel="modulepreload" href="./studio.js?v=11.11.6">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -416,9 +416,11 @@ body.islandIntro #overlay{visibility:hidden}
 #miniSetup label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:13px;color:#daf0eb}
 #miniSetup select{max-width:62%;min-height:42px;color:#fff7df;background:#0b353c;border:1px solid #b5d1cc77;border-radius:9px;padding:7px;font:600 14px system-ui}
 #miniSetup button{margin:6px auto 0}#miniSetup #miniStart{background:#f8deb1;color:#12333a;font-weight:750}
-#miniSkip{position:absolute;z-index:4;bottom:max(18px,calc(var(--safe-bottom) + 10px));right:10px;pointer-events:auto;background:#ffe2a5;color:#092d36;text-shadow:none;white-space:nowrap}
+#miniSkip{position:static;z-index:4;pointer-events:auto;margin:9px auto 0;min-height:44px;padding:8px 16px;background:#ffe2a5;color:#092d36;text-shadow:none;white-space:nowrap}
 .miniRound.rivalTurn #miniSkip:not([hidden]){display:flex}
-.miniRound.rivalTurn #flightReadout{display:block;bottom:max(70px,calc(var(--safe-bottom) + 62px));background:#092d39c9;border:1px solid #f9e5b752;border-radius:16px}
+.miniRound.rivalTurn #view{visibility:hidden}
+.miniRound.rivalTurn #flightReadout{display:block;bottom:max(14%,calc(var(--safe-bottom) + 54px));background:#092d39e5;border:1px solid #f9e5b752;border-radius:16px;max-width:calc(100% - 24px)}
+@media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(9%,var(--safe-bottom));padding:6px 12px}}
 </style></head>
 <body>
 <canvas></canvas>
@@ -515,7 +517,7 @@ body.islandIntro #overlay{visibility:hidden}
  </div>
 </div>
 <div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span><div id="recapHoles"></div>
- <button id="miniSkip" hidden>Fast forward »</button>
+ <button id="miniSkip" hidden>Skip opponent shot</button>
  <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
 </div>
 <div id="passTurn" hidden>
@@ -600,8 +602,8 @@ body.islandIntro #overlay{visibility:hidden}
  <button id="closeLie">Back to shot</button>
 </dialog>
 <dialog id="miniSetup" class="roundPrompt" aria-labelledby="miniHeading">
-<h2 id="miniHeading">Mini Tournament</h2><p>Three holes in the full 3D game. Watch each rival play, or fast-forward their shot.</p>
-<div class="miniFields"><label>Course<select id="miniCourse"></select></label><label>Computer rivals<select id="miniCount"><option value="1">One rival</option><option value="2" selected>Two rivals</option></select></label><label>Rival skill<select id="miniSkill"><option value="0">Rookie</option><option value="1" selected>Club</option><option value="2">Pro</option><option value="3">Tour Elite</option></select></label></div>
+<h2 id="miniHeading">Mini Tournament</h2><p>Choose how many holes to play. Watch your rivals or skip their shots.</p>
+<div class="miniFields"><label>Course<select id="miniCourse"></select></label><label>Round length<select id="miniLength"></select></label><label>Computer rivals<select id="miniCount"><option value="1">One rival</option><option value="2" selected>Two rivals</option></select></label><label>Rival skill<select id="miniSkill"><option value="0">Rookie</option><option value="1" selected>Club</option><option value="2">Pro</option><option value="3">Tour Elite</option></select></label></div>
 <p class="miniNote">Progress saves separately. No Career or Clubhouse points.</p>
 <button id="miniStart" type="button">Tee off</button><button id="miniCancel" type="button">Back</button>
 </dialog>
@@ -641,7 +643,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.12.0</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.12.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -743,7 +745,7 @@ body.islandIntro #overlay{visibility:hidden}
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
     <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
    </button>
-   <button id="chooseMini" hidden aria-haspopup="dialog">Mini Tournament <small>3 holes · 1 or 2 rivals</small></button>
+   <button id="chooseMini" hidden aria-haspopup="dialog">Mini Tournament <small>3, 9, or full course</small></button>
    <div id="longHoles" hidden></div>
    <div id="puttDrills" hidden>
     <small>Putting practice · For birdie</small>
@@ -764,8 +766,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.12.0</div>
+  <div class="welcome-version">V11.12.1</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.12.0" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.12.1" onerror="errorLoading()"></script></body></html>
