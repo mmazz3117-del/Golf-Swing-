@@ -74,7 +74,7 @@ function ramp(hex){
  }
  return materialCache.get(hex)
 }
-function dye(frame,cell,kit,pose,scale){
+function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
  const {data:p,width,height}=frame,shirt=ramp(kit.shirt),cap=ramp(kit.cap)
  const [hx,hy,angle]=pose,co=Math.cos(angle),si=Math.sin(angle)
  const [gx,gy]=hands[cell],skin=kit.skin&&ramp(kit.skin),hair=ramp(kit.hairColor)
@@ -86,11 +86,11 @@ function dye(frame,cell,kit,pose,scale){
  const brim=(kit.preset==='woman'?[13,11,8,10,15,14,9,11]:[13,10,9,20,14,12,6,9])[cell]
  const gold=ramp('#ffdb68'),red=ramp('#e84e54')
  for(let y=0;y<height;y++){
-  const sy=(y+.5)/scale
+  const sy=y0+(y+.5)/scale
   if(sy<55||sy>670&&sy<920||sy>=920&&!shoe&&!skin)continue
   for(let x=0,i=y*width*4;x<width;x++,i+=4){
    if(p[i+3]<6)continue
-   const sx=(x+.5)/scale,r=p[i],g=p[i+1],b=p[i+2]
+   const sx=x0+(x+.5)/scale,r=p[i],g=p[i+1],b=p[i+2]
    const white=Math.min(r,g,b),neutral=Math.max(r,g,b)-white
    const v=(r+g+b)/3
    const u=(sx-hx)*co+(sy-hy)*si,t=(sy-hy)*co-(sx-hx)*si
@@ -455,17 +455,41 @@ export async function equipLook(player,el=document.getElementById('swing')){
  return true
 }
 
-// Reuse the equipped player's original photograph and the same wardrobe
-// masks for post-shot coverage. The detail camera has its own canvas so it
-// never changes the swing frame, the next player's kit or a saved portrait.
-export async function finishPortrait(ctx,player,followThrough,live){
- const kit=style(player)
- const image=await source(kit.preset).catch(()=>null)
- if(!image||!live())return false
+// Both broadcast rigs start with the very same wardrobe and photograph as
+// the swing. Copy out of the shared studio before any other portrait runs.
+export async function finishSource(player,followThrough,live){
+ const kit=style(player),image=await source(kit.preset).catch(()=>null)
+ if(!image||!live())return null
+ const ctx=canvas2d(740,1110)
+ if(!ctx)return null
  const cell=followThrough?7:0
- // paint at native resolution uses the portrait work surface.
+ const separateHair=kit.hair==='pony'||(!followThrough&&kit.hair==='bun')
+ const body=separateHair?{...kit,hair:'short'}:kit
  portraitKey=undefined
- const frame=paint(image,kit,cell,1)
- fit(ctx,frame,kit,cell)
- return true
+ ctx.drawImage(paint(image,body,cell,1),0,0)
+ let glove
+ if(!followThrough){
+  // The lead hand is visible from the back in the final swing pose.
+  // Sample just that hand, using the same material pass as the swing.
+  const gc=canvas2d(80,86,true)
+  if(gc){
+   glove=gc.canvas
+   gc.drawImage(image,3*740+90,1110+218,80,86,0,0,80,86)
+   const pixels=gc.getImageData(0,0,80,86)
+   const pose=(kit.preset==='woman'?women:heads)[7]
+   gc.putImageData(dye(pixels,7,kit,pose,1,90,218),0,0)
+  }
+ }
+ return {body:ctx.canvas,glove}
 }
+
+function locks(ctx,player,cell){
+ const kit=style(player)
+ const [x,y,a]=(kit.preset==='woman'?women:heads)[cell]
+ ctx.save();ctx.translate(x,y);ctx.rotate(a)
+ hairStyle(ctx,kit,cell)
+ if(kit.hat==='bucket'||kit.hat==='flamingo')bucket(ctx,kit.hat==='flamingo')
+ ctx.restore()
+}
+export const driveHair=(ctx,golfer)=>locks(ctx,golfer,7)
+export const puttingHair=(ctx,golfer)=>locks(ctx,golfer,0)

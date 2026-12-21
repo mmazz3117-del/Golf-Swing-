@@ -1,13 +1,16 @@
-import {finishPortrait} from './looks.js?v=11.5.1'
+import {finishSource} from './looks.js?v=11.5.2'
+import {driveMotion} from './drive-motion.js?v=11.5.2'
+import {greenReaction} from './green-reaction.js?v=11.5.2'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 
-// The golfer holds the finish as the camera travels along the shot line.
-// Project the actual golfer at the original stance, with a fixed vertical
+// Project the moving player and its silhouette from the same pose.
+// Hold the stance at the shot origin, with a fixed vertical
 // scale in world space. No changes to the ball, player pose or shot clock.
-export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,club,view}){
+export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,score,par,view}){
  const hand=golfer.left?-1:1
- const finish=watch||(!putt&&!penalty&&['Driver','3 wood','Hybrid'].includes(club))
+ const finish=watch
+ const build=1+.12*((golfer.build??50)-50)/50
  const stature=1+.074*((golfer.height??50)-50)/50
  const handOffset=hand*(putt?.63:.94)
  const u=x-handOffset*cos(dir),v=z+handOffset*sin(dir)
@@ -24,27 +27,50 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,cl
  const shade=shadow.getContext('2d')
  layer.append(shadow,canvas)
  document.body.insertBefore(layer,document.getElementById('overlay'))
- let live=true
- if(ctx)finishPortrait(ctx,golfer,finish,()=>live).then(ready=>{
-  if(ready&&live&&shade)shade.drawImage(canvas,0,0,222,333)
- }).catch(()=>{})
- // Height and build are already fitted around the feet in the original
- // swing photos. Keep the eyes, hands and top of the cap in the frame.
+ let live=true,rig,source,time=0,lastDraw=-1
+ // Match the scorecard's clock even if a photo has to finish loading.
+ // Rasterize only once per display frame and share it with the shadow.
+ function pose(t){
+  time=t
+  if(!rig||t===lastDraw)return
+  rig.draw(ctx,t)
+  if(shade){
+   shade.clearRect(0,0,222,333)
+   shade.drawImage(canvas,0,0,222,333)
+  }
+  lastDraw=t
+ }
+ if(ctx)finishSource(golfer,finish,()=>live).then(frame=>{
+  if(!live||!frame)return
+  source=frame
+  rig=finish?driveMotion(frame.body,golfer):
+   greenReaction(frame.body,golfer,{score,par,penalty,putt},frame.glove)
+  pose(time)
+ }).catch(error=>{
+  // A low-memory canvas failure must never trap the player in a cutaway.
+  rig?.dispose();rig=null
+  if(live&&source)ctx.drawImage(source.body,0,0)
+  console.warn('Player reaction unavailable',error)
+ })
+ // Fit the whole rig around its planted foot. Keep room for the fist
+ // and the end of the club even in a very narrow portrait viewport.
  const pivot=182
  const top=1017-(1017-(finish?175:92))*stature
  const nativeScale=2.0/(finish?842:925)
  return {
   frame(t){
+   pose(t)
    const {w,h}=view()
    const f=t*(2-t)
    const narrow=min(1,w/h*2.1)
    // The longer shot shows the club over the shoulder. The closer
    // green-side camera keeps the framing above the end of the shaft.
-   const height=finish?mix(.715,.86,f)*(.80+.20*narrow):mix(1.015,1.215,f)
-   const scale=height*h/(1017-top)
-   const inset=finish?mix(.195,.164,f):mix(.202,.17,f)
+   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.91,1.032,f)
+   const height=min(target,(1017-top)*w/((finish?527:457)*h*build))
+   const scale=height*h/(1017-top),sx=scale*build,sy=scale*stature
+   const inset=finish?mix(.19,.159,f):mix(.205,.186,f)
    const ground=(inset+height)*h
-   const side=finish?mix(.292,.342,f):mix(.367,.334,f)
+   const side=finish?mix(.293,.31,f):mix(.31,.296,f)
    const offset=(side-.5)*min(w,.585*h)
    const px=w*.5+hand*offset
    // The camera and photo share a pinhole projection. A small lateral
@@ -59,11 +85,14 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,cl
    const eye=max(meshFloor(a,b)+.68,floor+depth*sin(pitch)-vertical*cos(pitch))
    cam.position.set(a,eye,-b)
    cam.lookAt(a+sin(yaw),eye-tan(pitch),-b-cos(yaw))
-   layer.style.transform='translate3d('+(px-hand*pivot*scale)+'px,'+(ground-1017*scale)+'px,0) scale('+(hand*scale)+','+scale+')'
+   layer.style.transform='translate3d('+(px-hand*pivot*sx)+'px,'+(ground-1017*sy)+'px,0) scale('+(hand*sx)+','+sy+')'
   },
   dispose(){
    live=false
    layer.remove()
+   rig?.dispose();rig=null
+   for(const c of [source?.body,source?.glove])if(c)c.width=c.height=0
+   source=null
    canvas.width=canvas.height=shadow.width=shadow.height=0
    cam.position.copy(before);cam.quaternion.copy(rotation)
    cam.fov=fov;cam.updateProjectionMatrix()

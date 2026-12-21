@@ -1,12 +1,12 @@
 import {longHoles} from './long-holes.js?v=11.3'
-import {careerHome} from './career-home.js?v=11.5.1'
+import {careerHome} from './career-home.js?v=11.5.2'
 import {confirmNewRound} from './round-menu.js?v=11.1'
-import {clubhouse} from './clubhouse.js?v=11.5.1'
-import {welcomeDaily} from './daily.js?v=11.5.1'
+import {clubhouse} from './clubhouse.js?v=11.5.2'
+import {welcomeDaily} from './daily.js?v=11.5.2'
 import {catalog} from './courses.js?v=11.1'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.5.1').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.5.2').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -26,7 +26,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.5.1')
+  dest.searchParams.set('v','11.5.2')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -123,6 +123,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   club.edit({done:()=>{career.refresh();show('play')}})
  }
  by('choosePractice').onclick=()=>show('practice')
+ by('breakPutt').onclick=()=>open(catalog.find(c=>c.id==='triggs'),5,false,null,true)
  for(const [button,id,n] of [['pondPutt','triggs',6],['islandPutt','sawgrass',17],['azaleaPutt','augusta',9]]){
   by(button).onclick=()=>open(catalog.find(c=>c.id===id),n,true,null,true)
  }

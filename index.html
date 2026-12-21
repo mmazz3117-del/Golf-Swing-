@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.5.1">
-<link rel="modulepreload" href="./clubhouse.js?v=11.5.1">
-<link rel="modulepreload" href="./studio.js?v=11.5.1">
+<link rel="modulepreload" href="./launch.js?v=11.5.2">
+<link rel="modulepreload" href="./clubhouse.js?v=11.5.2">
+<link rel="modulepreload" href="./studio.js?v=11.5.2">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=11.5">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.5.1">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.5.2">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -130,9 +130,9 @@ header{text-shadow:0 1px 5px #00182e88}
 @media(min-height:590px){
  .planning:not(.touring) #tools:has(#wind[hidden]) #aimHint{margin-left:0;white-space:normal;max-width:39vw}
 }
-#planTools #readPutt{background:#ffe1a0;color:#0a3439;border:1px solid #ffe8b7;padding-inline:8px;white-space:nowrap;font-weight:750}
-#planTools #readPutt[aria-pressed=true]{background:#123736;color:#ffe1a0}
-#planTools #readPutt:disabled{background:#133032a6;color:#dee9e7;border-color:#ffffff44;opacity:.8}
+#planTools #readPutt,footer #readPuttMain{background:linear-gradient(#ffecb5,#ffd272);color:#0a3439;border:1px solid #ffe8b7;padding-inline:8px;white-space:nowrap;font-weight:750}
+#planTools #readPutt[aria-pressed=true],footer #readPuttMain[aria-pressed=true]{background:#123736;color:#ffe1a0}
+#planTools #readPutt:disabled,footer #readPuttMain:disabled{background:#133032a6;color:#dee9e7;border-color:#ffffff44;opacity:.8}
 @media(max-width:359px){#planTools #readPutt{padding-inline:4px;font-size:10px}}
 #planTools #spin{padding-inline:8px;white-space:nowrap}
 @media(min-height:531px){#planTools button{height:42px}}
@@ -276,7 +276,8 @@ html:not([data-playing]) #welcome{background:
 .welcome-inner:has(#welcomeSelect:not([hidden])) .welcome-brand :is(p,.brandMark){display:none}
 #puttDrills{margin:6px 0 14px}
 #puttDrills>small{display:block;color:#ffe3a7;margin:0 0 7px 2px}
-#puttDrills>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#puttDrills>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(min-width:500px){#puttDrills>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #puttDrills button{background:linear-gradient(145deg,#154e47,#0b3436);border-color:#96e4cc55;border-radius:13px;min-height:66px;padding:7px 1px;display:grid;place-items:center;gap:2px;font-size:clamp(11px,3.1vw,14px)}
 #puttDrills span{color:#ccece0;font-size:11px;font-weight:530}
 #puttDrills b{color:#fff2ca;font:italic bold 18px/1.1 Georgia,serif}
@@ -358,15 +359,26 @@ html:not([data-playing]) #welcome{background:
 .gridMotion.paused:before{height:0;width:0;border:5px solid transparent;border-right:0;border-left:8px solid currentColor}
 .gridMotion:active{transform:scale(.97)}
 .slopeKey:has(.gridMotion:focus-visible){outline:2px solid #fff9cd}
-.readingGreen:not(.busy,.planning,.timing,.replaying,.touring,.passing,.rivalTurn) footer .slopeKey{display:flex;width:fit-content;margin:1px auto 5px}
+.readingGreen:not(.busy,.planning,.timing,.replaying,.touring,.passing,.rivalTurn) footer .slopeKey{display:flex;width:fit-content;margin:1px auto 5px;padding-right:3px;max-width:100%;border-radius:24px}
+#slopeHint{white-space:normal;text-align:center;text-wrap:balance}
+.showCurve #slopeHint{color:#ffde86}
+.showCurve #slopeHint:before{content:"At target power";display:block;color:#c8ede4;font-size:9px;font-weight:600}
+footer #readPuttMain{position:relative;height:33px;min-width:116px;font-size:12px;touch-action:manipulation;backdrop-filter:none;-webkit-backdrop-filter:none}
+footer #readPuttMain:after{content:"";position:absolute;inset:-6px 0}
+footer #readPuttMain:active:not(:disabled){transform:scale(.97)}
 .readingGreen.planning:not(.touring,.busy,.showCurve) #tools .slopeKey{display:flex;align-self:center}
 body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 @media(max-width:381px),(max-height:610px){
  .slopeKey{font-size:10px;gap:6px;padding:3px 7px 3px 3px}
  .slopeKey button.gridMotion,#tools .slopeKey button.gridMotion{font-size:10px;min-width:83px;height:29px;padding:0 6px}
+ footer #readPuttMain{min-width:101px;font-size:11px;padding-inline:6px;height:31px}
 }
 @media(max-height:530px){
- .readingGreen footer .slopeKey,.readingGreen.planning #tools .slopeKey{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(9px,var(--safe-bottom));top:auto;max-width:35vw;flex-wrap:wrap;padding:4px;gap:4px 7px;border-radius:15px}
+ .readingGreen.planning #tools .slopeKey{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(9px,var(--safe-bottom));top:auto;max-width:35vw;flex-wrap:wrap;padding:4px;gap:4px 7px;border-radius:15px}
+}
+@media(max-height:530px) and (min-width:540px){
+ .readingGreen footer .slopeKey{position:fixed;left:max(10px,env(safe-area-inset-left));top:24%;flex-direction:column;gap:7px}
+ footer #readPuttMain{order:-1}
 }
 @media(max-width:440px){.readingGreen.planning #tools:has(#traceAim:not([hidden])){flex-wrap:wrap}}
 </style></head>
@@ -488,7 +500,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
-<span class="slopeKey" role="group" aria-label="Putting grid. White marks move downhill. Faster marks mean a steeper slope."><button type="button" class="gridMotion">Play lines</button>Faster = steeper</span>
+<span class="slopeKey" role="group" aria-label="Putting grid. White marks move downhill. Faster marks mean a steeper slope."><button type="button" class="gridMotion">Play lines</button><span id="slopeHint" role="status">Faster = steeper</span><button type="button" hidden id="readPuttMain">Putt Preview · 1</button></span>
 <div id="guide"></div>
 <section id="controls">
 <button id="bag"><span id="lie"></span><span id="club"></span></button>
@@ -545,7 +557,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.5.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.5.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -613,8 +625,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
  <p>On the green, the straight line ends at your chosen distance on level ground. Watch the white marks move downhill along the grid in both views. Movement across your line shows which way the putt will break. Faster marks mean a steeper slope. Follow the grid from the ball to the cup to spot changes in direction. Add pace uphill and ease off downhill.</p>
- <p>Tap Play lines or Pause lines on the green to control the moving marks. In Courses, turn Shot cutaways on to see your golfer after drives and putts. Tap Next to skip a scene. Both settings follow Reduce Motion until you choose otherwise.</p>
- <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
+ <p>Tap Play lines or Pause lines on the green to control the moving marks. In Courses, turn Shot cutaways on to watch your golfer follow a drive or react to a score. Your custom golfer gives a fist pump for birdie and a double pump for eagles and aces. Tap Next to skip a scene. Both settings follow Reduce Motion until you choose otherwise.</p>
+ <p>Tap Putt Preview on the green or Preview in Aim. The gold line shows how a clean putt would roll at target power. The dashed line shows your straight aim. A gold dot marks where a miss would stop. You get one preview per putt, shared across both views. Zoom or tap Done to study the same line. Changing aim, hiding the line or starting your swing ends the preview. Tap-ins need no preview.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
 </div>
@@ -653,6 +665,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="puttDrills" hidden>
     <small>Putting practice · For birdie</small>
     <div>
+     <button id="breakPutt">Triggs 5<b>11 ft</b><span>Right break</span></button>
      <button id="pondPutt">Triggs 6<b>24 ft</b><span>Uphill</span></button>
      <button id="islandPutt">Sawgrass 17<b>12 ft</b><span>Downhill</span></button>
      <button id="azaleaPutt">Augusta 9<b>30 ft</b><span>Two slopes</span></button>
@@ -667,8 +680,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.5.1</div>
+  <div class="welcome-version">V11.5.2</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.5.1"></script></body></html>
+<script type="module" src="./launch.js?v=11.5.2"></script></body></html>

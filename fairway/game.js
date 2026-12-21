@@ -1,20 +1,20 @@
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.5.1'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.5.2'
 import {levelFor} from './tour.js?v=11.4'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.5.1'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.5.2'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
-import {finishCamera} from './player-camera.js?v=11.5.1'
+import {finishCamera} from './player-camera.js?v=11.5.2'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.5.1'
+import {equipLook,showLookFrame} from './looks.js?v=11.5.2'
 import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.5.1'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.5.2'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -41,7 +41,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.5.1'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.5.2'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -116,9 +116,10 @@ const lastHole=hole===course.length-1
 // Distances are yards, direction is measured clockwise from the tee line.
 const drill=isPractice&&params.get('putt')==='1'&&({
  'triggs:2':[1.7/3,2.79-(params.get('break')==='right'?PI:0)],
+ 'triggs:5':[11/3,.25,'behind'],
  'triggs:6':[8,0],'sawgrass:17':[4,PI/2],'augusta:9':[10,2*PI/3]
 })[slug+':'+(hole+1)]
-const openAim=isPractice&&(params.get('aim')==='1'||drill&&drill[0]>1)
+const openAim=isPractice&&(params.get('aim')==='1'||drill&&drill[0]>1&&drill[2]!=='behind')
 function practiceStart(){
  if(drill){
   const [distance,bearing]=drill
@@ -257,7 +258,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.5.1')
+ u.searchParams.set('v','11.5.2')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -2088,7 +2089,6 @@ function setup(){
  update()
 }
 function setPlanning(on){
- if(!on)endPreview()
  feedback()
  planning=on;zoom=0
  document.body.classList.toggle('readingGreen',putt&&(d>1/3||on))
@@ -2321,14 +2321,16 @@ function flightInk(sx,sy,gap){
 // A complete putter sightline to the selected flat pace. Follow the turf
 // over ridges and leave the real lip visible even if aiming past the cup.
 function puttLine(f){
- const pts=[]
  const floorPoint=(u,v)=>project(u,v,meshFloor(u,v)-height(u,v)+.003)
+ const straight=[]
+ for(let i=0;i<=36;i++)straight.push(floorPoint(mix(x,f.end[0],i/36),mix(z,f.end[1],i/36)))
+ const pts=preview?[]:straight
  if(preview){
   for(let i=0;i<=72;i++){
    const [u,v]=preview.path.at(i*preview.stop/72)
    pts.push(floorPoint(u,v))
   }
- }else for(let i=0;i<=36;i++)pts.push(floorPoint(mix(x,f.end[0],i/36),mix(z,f.end[1],i/36)))
+ }
  const [cx,cy,visible]=floorPoint(0,pin)
  const [a,b,ok]=pts.at(-1)
  ink.save()
@@ -2339,17 +2341,29 @@ function puttLine(f){
   ink.ellipse(cx,cy,r,r*(planning?.74:.47),0,0,PI*2)
   ink.clip('evenodd')
  }
- line(pts,'#06392488',planning?4.2:3.1)
- line(pts,preview?'#ffdf84':planning?'#76ffed':'#f2fff5f2',planning?2.35:1.65)
- if(preview&&ok&&!preview.caught){
-  circle(a,b,5.2,'#083638')
-  circle(a,b,3.8,'#ffdf84')
+ if(preview){
+  // Show the gap between the chosen straight aim and the predicted roll.
+  // The dot marks a miss. On a make, the line ends at the open lip.
+  line(straight,'#092f3399',3,[5,6])
+  line(straight,'#fffef7df',1.6,[5,6])
+  line(pts,'#052f34e6',6.4)
+  line(pts,'#ffda66',3.6)
+ }else{
+  line(pts,'#06392488',planning?4.2:3.1)
+  line(pts,planning?'#76ffed':'#f2fff5f2',planning?2.35:1.65)
  }
- if(!planning&&ok){
+ if(!planning&&!preview&&ok){
   line([[a-6,b],[a+6,b]],'#063924c9',4)
   line([[a-6,b],[a+6,b]],'#77ffed',2.4)
  }
  ink.restore()
+ // The lip mask is deliberately larger than the actual cup in Aim.
+ // Keep the dot at the true endpoint without clipping a narrow miss.
+ if(preview&&ok&&!preview.caught){
+  circle(a,b,6.1,'#062c32')
+  circle(a,b,4.5,'#ffda66')
+  circle(a,b,1.9,'#fffbed')
+ }
 }
 
 // Square cells on the actual putting surface. Work along the camera axes
@@ -2455,7 +2469,7 @@ function slopeMap(px,py){
   const target=project(a,b,meshFloor(a,b)-height(a,b)+.003)
   if(target[2])cuts.push([[bx,by],target,planning?3:2])
  }
- slopeFlow.grid(tracks,w,h,mask,top,bottom,preview?.44:1)
+ slopeFlow.grid(tracks,w,h,mask,top,bottom,preview?.26:1)
 }
 
 // Local crossfall along the selected start line, in travel order. A
@@ -2492,10 +2506,7 @@ function aimPath(f,px,py,pok){
  const carryVisible=!putt&&onMap(cx,cy,cok),targetVisible=onMap(ux,uy,uok)
  const span=hypot(cx-ux,cy-uy)
  const radius=putt?13:clamp(span-8,8,zoom?17:14)
- if(putt){
-  slopeMap(px,py)
-  puttLine(f)
- }
+ if(putt)slopeMap(px,py)
  const risk=riskText(model())
  const [bx,by,bok]=atRest(x,z)
  if(!putt&&bok&&uok&&onMap(bx,by,bok)){
@@ -2530,6 +2541,8 @@ function aimPath(f,px,py,pok){
   circle(ux,uy,radius,color,2.1)
   for(const sign of [-1,1])line([[ux+sign*(radius-2),uy],[ux+sign*(radius+5),uy]],'white',2)
  }
+ // A near miss must remain visible even when the aim ring crosses it.
+ if(putt)puttLine(f)
  if(carryVisible){
   const size=clamp(span*.32,4.2,7)
   const points=[[cx,cy-size],[cx+size,cy],[cx,cy+size],[cx-size,cy],[cx,cy-size]]
@@ -3439,6 +3452,7 @@ function reframe(){zoom=0;showZoom()}
 // A two-tap alternative to the same swipe. Keep the rig and
 // the power arc on exactly the same animation frame.
 function startMeter(){
+ endPreview()
  feedback();soundOn()
  timing=true;document.body.classList.add('timing')
  $('aim').textContent='Cancel';$('center').textContent='Hit!'
@@ -3505,35 +3519,37 @@ $('spin').onclick=()=>{
  setRoll(spin===0?-1:spin===-1?1:0)
  if(zoom)lock();update()
 }
-// A single, player-requested forecast at the selected pace. Keep the
-// sample frozen while zooming. Any new aim ends it for this stroke.
+// Both views share one read for the current stroke. Zooming or moving
+// between views keeps the exact sample. Re-aiming or swinging ends it.
 function previewControls(){
  document.body.classList.toggle('readingGreen',putt&&(d>1/3||planning))
  document.body.classList.toggle('showCurve',!!preview)
- const button=$('readPutt')
- button.hidden=!putt
- if(!putt){
-  $('aimHint').textContent='Play the wind · Pinch to zoom'
-  return
+ for(const button of [$('readPuttMain'),$('readPutt')]){
+  button.hidden=!putt||d<=1/3
+  button.disabled=previewUsed&&!preview
+  const main=button.id==='readPuttMain'
+  button.textContent=preview?'Hide line':previewUsed?(main?'Preview used':'Used'):main?'Putt Preview · 1':'Preview · 1'
+  button.setAttribute('aria-pressed',String(!!preview))
+  button.setAttribute('aria-label',preview?'Hide line':previewUsed?'Preview used':'Preview putt once')
  }
- button.disabled=previewUsed&&!preview
- button.textContent=preview?'Hide curve':previewUsed?'Used':'Preview · 1'
- button.setAttribute('aria-pressed',String(!!preview))
- button.setAttribute('aria-label',preview?'Hide curve':previewUsed?'Preview used':'Preview putt once')
- $('aimHint').textContent=preview?'Gold curve · Re-aim to clear':'Grid flows downhill'
+ $('slopeHint').textContent=preview?preview.result:'Faster = steeper'
+ $('aimHint').textContent=!putt?'Play the wind · Pinch to zoom':preview?'At target power · '+preview.result:'Grid flows downhill'
 }
 function endPreview(){
  if(!preview)return
  preview=null
  previewControls()
 }
-$('readPutt').onclick=()=>{
- if(!putt||!planning||!ready())return
+$('readPuttMain').onclick=$('readPutt').onclick=()=>{
+ if(!putt||d<=1/3||review||rivalTurn||!ready())return
  if(preview)endPreview()
  else if(!previewUsed){
   const path=model()
   const caught=puttCupTime(path,pin)
-  preview={path,stop:caught??path.sandAt??path.penaltyAt??1,caught:caught!=null}
+  const stop=caught??path.sandAt??path.penaltyAt??1
+  const [u,v]=path.at(stop)
+  const result=caught!=null?'In the cup':path.penalty||distanceLabel(hypot(u,v-pin))+' away'
+  preview={path,stop,caught:caught!=null,result}
   previewUsed=true
   storeRound()
   previewControls()
@@ -3852,11 +3868,14 @@ canvas.onpointermove=e=>{
  }
  if(drag.mode==='aim'){
   const turn=Math.sign(dx)*max(0,abs(dx)-5)
-  aim=clamp(drag.a+turn/w*(putt?.42:1.12),-1.49,1.49)
+  const next=clamp(drag.a+turn/w*(putt?.42:1.12),-1.49,1.49)
+  if(next!==aim)endPreview()
+  aim=next
   update()
   $('guide').textContent='Aiming · Lift to set your line'
   return
  }
+ endPreview()
  drag.pull=max(dy,drag.pull)
  // Give delicate chips and short putts enough travel above the gesture threshold.
  const full=min(h*.155,138),mark=max(22,goal*full)
@@ -4066,7 +4085,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.5.1')
+ home.searchParams.set('v','11.5.2')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
