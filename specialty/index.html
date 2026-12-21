@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0e1d24"><title>On Par Links · Specialty Preview</title><link rel="stylesheet" href="./style.css"></head>
+<body><header><a href="../">‹ Main game</a><span>ON PAR LINKS</span><small>PREVIEW V1.0</small></header>
+<main>
+<section id="lobby">
+ <p class="eyebrow">THE SPECIALTY COLLECTION</p><h1>Golf off the<br><em>beaten path.</em></h1>
+ <p class="intro">Three new worlds. Three holes each. Play solo, or tee it up against the computer in a mini tournament.</p>
+ <div id="courses" aria-label="Choose a specialty course"></div>
+ <div class="setup"><span class="eyebrow">MINI TOURNAMENT SETUP</span><label>Computer rivals<select id="rivalCount"><option value="0">None · Solo preview</option><option value="1">One rival</option><option value="2" selected>Two rivals</option></select></label><label>Rival skill<select id="skill"><option>Rookie</option><option selected>Club</option><option>Pro</option><option>Tour Elite</option></select></label><label id="scareControl" hidden><input type="checkbox" id="scares" checked> Optional scares after shots</label><button id="start" class="gold">Tee off</button></div>
+ <p class="quiet">Separate preview. No points, equipment purchases, or changes to your main game saves.</p>
+</section>
+<section id="play" hidden>
+ <div class="roundhead"><div><p class="eyebrow" id="courseName"></p><h2 id="holeName"></h2><p id="info"></p></div><button id="exit">Courses</button></div>
+ <div id="players"></div>
+ <div id="stage"><canvas id="course" aria-label="Course view. Tap the fairway to aim."></canvas><div id="courseBadge"></div><div id="scare" hidden aria-hidden="true"><svg viewBox="0 0 140 180"><path d="M21 176Q27 115 38 94L55 71Q50 50 55 30Q58 18 68 16Q81 17 85 28L92 66L104 91Q115 117 124 176Z"/><ellipse cx="65" cy="39" rx="2" ry="1.2"/><ellipse cx="77" cy="39" rx="2" ry="1.2"/></svg></div></div>
+ <div class="controls"><p id="status" aria-live="polite"></p><div id="human"><label>Club <select id="club"></select></label><label>Power <input type="range" id="power" min="5" max="100" value="90"><output id="percent">90%</output></label><div class="buttons"><button id="left" aria-label="Aim left">‹</button><button id="pin">Aim at pin</button><button id="right" aria-label="Aim right">›</button><button class="gold" id="hit">Hit shot</button></div></div><button class="gold" id="skip" hidden>Fast forward CPU shot »</button></div>
+ <details id="card"><summary>Scorecard</summary><div id="scores"></div></details>
+ <dialog id="result"><p class="eyebrow">THE SCORECARD</p><h2 id="resultTitle"></h2><div id="posted"></div><button class="gold" id="next">Next hole</button></dialog>
+</section></main><script type="module" src="./app.mjs"></script></body></html>
