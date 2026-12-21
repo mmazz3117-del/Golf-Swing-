@@ -4,7 +4,7 @@ import {tourFor,liveLeaderboard,standings,courseAt,levelFor} from './tour.js?v=1
 import {deals} from './sponsors.js?v=11.6.1'
 import {tourURL,me,placeLabel,total} from './career.js?v=11.9.2'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.10.3'
-import {trophy} from './trophies.js?v=11.0'
+import {trophy as renderTournamentTrophy} from './trophies.js?v=11.0'
 
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const prizeKind=e=>e.stage.toLowerCase()
@@ -65,7 +65,7 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
  $('matchScore').textContent=placeLabel(you)+' of 16 · '+relative(you.relative)+' · '+(done?'+'+you.points+' tour pts':leader)
  $('total').textContent=done?(last&&ranked.rank===1?'Season champion':'Season rank '+placeLabel(ranked))+' · '+ranked.points+' tour pts':
   'Hole '+holes[c.step].tourHole+' · Par '+holes[c.step].par+' · '+scores.at(-1)+' strokes'
- $('card').innerHTML=(done?bonusCard(c.season,c.index,player):'')+(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
+ $('card').innerHTML=(done?bonusCard(c.season,c.index,player):'')+(won||last&&ranked.rank===1?'<div class="wonCup">'+renderTournamentTrophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
   careerResultCard(board,field,done)
  const pars=parList(holes),story=fieldStory(field,pars)
  if(story){
@@ -79,9 +79,9 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
  if(store)store.onclick=openShop
  const paid=player.receipt?.[c.key+'.'+c.index]
  const sponsor=paid?.bonus&&paid.run===c.receipt&&paid.hole===c.step&&deals.find(d=>d.id===paid.sponsor)
- const trophy=paid?.run===c.receipt&&paid.hole===c.step?paid.trophy:null
+ const earnedTrophies=paid?.run===c.receipt&&paid.hole===c.step?paid.trophy:null
  const detail=sponsor?' (incl. +'+paid.bonus+' from '+sponsor.name+')':''
- $('earned').textContent=points?(done?'Last hole · ':'')+'+'+points+' Clubhouse pts'+detail+' · '+player.points.toLocaleString('en-US')+' available'+(trophy?.unlocked.length?' · Trophy unlocked: '+trophy.unlocked.join(', '):''):''
+ $('earned').textContent=points?(done?'Last hole · ':'')+'+'+points+' Clubhouse pts'+detail+' · '+player.points.toLocaleString('en-US')+' available'+(earnedTrophies?.unlocked?.length?' · Trophy unlocked: '+earnedTrophies.unlocked.join(', '):''):''
  const nextVenue=!done&&courseAt(c.event,c.step+1)
  const nextLabel=nextVenue&&nextVenue!==c.venue?catalog.find(c=>c.id===nextVenue).name:'Next'
  $('again').textContent=done?(last?'Season results':'Next tournament'):nextLabel+' · Hole '+holes[c.step+1].tourHole

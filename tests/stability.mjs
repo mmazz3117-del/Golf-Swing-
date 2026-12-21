@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.4/)
+ assert.match(html,/V11\.11\.5/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -279,4 +279,32 @@ check('A posted ace and a clean Career event unlock permanent trophies without r
  assert.equal(p.challenges.events,1)
  assert.equal(settleChallenges(p,{season}).bonus,0)
  assert.match(trophyCase(p),/Ace Club/)
+})
+
+import {tourResult} from '../fairway/career-board.js'
+import {route} from '../fairway/tour.js'
+check('A winning Career final posts once and renders the trophy and Next tournament',()=>{
+ const memory=new Map()
+ const storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)}
+ const book=careerBook(0,storage),started=book.start()
+ let round=book.round(started.run)
+ const pars=Array(route(0,book.season).length).fill(4),holes=pars.map((par,i)=>({par,tourHole:i+1}))
+ const nodes=new Map(),by=id=>{
+  if(!nodes.has(id))nodes.set(id,{prepend(){},focus(){},querySelector(){return null}})
+  return nodes.get(id)
+ }
+ const previous=globalThis.document
+ globalThis.document={getElementById:by,querySelector:()=>by('resultTitle'),createElement:()=>({})}
+ try{
+  for(let j=0;j<pars.length;j++){
+   round.save({x:0,z:100,shots:2,complete:true})
+   if(j<pars.length-1){round.advance();round=book.round(started.run)}
+  }
+  const scores=pars.map(()=>2)
+  tourResult(round,holes,scores,{name:'Matty',points:100,receipt:{}},'Eagle',()=>45,()=>{},()=>{})
+  assert.equal(by('score').textContent,'Tournament won')
+  assert.match(by('card').innerHTML,/wonCup/)
+  assert.equal(by('again').textContent,'Next tournament')
+  assert.equal(careerBook(0,storage).season.results.length,1)
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
 })
