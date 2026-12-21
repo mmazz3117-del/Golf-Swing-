@@ -1,15 +1,15 @@
-import {previewLook} from './looks.js?v=11.9'
+import {previewLook} from './looks.js?v=11.9.1'
 import {sponsorPanel} from './sponsors.js?v=11.6.1'
 import {catalog} from './courses.js?v=11.6'
 import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.6'
-import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.9'
-import {esc,table,prizeKind} from './career-board.js?v=11.9'
+import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.9.1'
+import {esc,table,prizeKind} from './career-board.js?v=11.9.1'
 import {relative} from './scoreboard.js?v=11.0'
 import {venueArt,productArt} from './catalog-art.js?v=11.7'
 import {trophy} from './trophies.js?v=11.0'
 
-import {bonusCard} from './bonus-card.js?v=11.9'
-import {cast} from './cast.js?v=11.9'
+import {bonusCard} from './bonus-card.js?v=11.9.1'
+import {cast} from './cast.js?v=11.9.1'
 const $=id=>document.getElementById(id)
 const channels=['Schedule','Standings','Rewards','Trophies']
 const two=n=>String(n).padStart(2,'0')

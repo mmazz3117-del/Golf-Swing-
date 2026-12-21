@@ -1,6 +1,6 @@
 // Tailor the existing skinned mesh in material space. Both sleeve rings
 // and spine rings retain the panel coordinates when the shoulders turn.
-import {isClassic} from './cast.js?v=11.9'
+import {isClassic} from './cast.js?v=11.9.1'
 
 export function ceremonyKit(look){
  if(!look.shirt||isClassic(look.character))return look

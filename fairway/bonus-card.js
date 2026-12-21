@@ -1,4 +1,4 @@
-import {eventReward} from './rewards.js?v=11.9'
+import {eventReward} from './rewards.js?v=11.9.1'
 const fmt=x=>x.toLocaleString('en-US')
 export function bonusCard(s,i,p,spend=true){
  const {items,total}=eventReward(s,i)

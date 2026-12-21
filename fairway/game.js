@@ -1,23 +1,22 @@
-import {greenDirector,puttObserver} from './live-green.js?v=11.9'
-import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9'
-import {isClassic,asCharacter} from './cast.js?v=11.9'
+import {greenDirector} from './live-green.js?v=11.9.1'
+import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.1'
+import {isClassic,asCharacter} from './cast.js?v=11.9.1'
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.1'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.9'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.9.1'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
-import {finishCamera} from './player-camera.js?v=11.9'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.9'
-import {createGolfer,golferReaction,watchShot,prepareFabric} from './golfer.js?v=11.9'
+import {equipLook,showLookFrame} from './looks.js?v=11.9.1'
+import {createGolfer,prepareFabric} from './golfer.js?v=11.9.1'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.9'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.9'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.9.1'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.9.1'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -28,7 +27,7 @@ import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=10.6'
+import {createGolfAudio} from './audio.js?v=11.9.1'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -45,7 +44,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.1'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -380,14 +379,14 @@ $('cutawaySwitch').onclick=()=>{
  cutawayChoice=cutawaysOn()?'off':'on'
  try{localStorage.setItem('links.cutaways.v1',cutawayChoice)}catch{}
  refreshCutaways()
- if(cutawaysOn())prepareFaces()
+ if(isClassic(golfer.character))prepareFaces()
 }
 refreshCutaways()
-if(cutawaysOn())prepareFaces()
+if(isClassic(golfer.character))prepareFaces()
 motionPreference.addEventListener?.('change',()=>{
  reducedMotion=motionPreference.matches
  refreshCutaways()
- if(cutawaysOn())prepareFaces()
+ if(isClassic(golfer.character))prepareFaces()
  if(reducedMotion)cheering=null
  if(putt&&ready())overlay()
  if(!reducedMotion)startAmbient()
@@ -2816,7 +2815,7 @@ function playWaitingShot(){
  $('watchShot').hidden=true
  begin()
 }
-const audio=createGolfAudio({slug,hole,coast:!inland||!!layout.sea,windMph,onReady:playWaitingShot})
+const audio=createGolfAudio({slug,hole,coast:!inland||!!layout.sea,windMph,onReady:()=>{showSound();playWaitingShot()}})
 $('watchShot').onclick=()=>{
  audio.unlock()
  // Never trap the player if sound is unavailable on this device.
@@ -2884,8 +2883,10 @@ function showSound(){
  $('sound').setAttribute('aria-label',enabled?'Mute sound':'Enable sound')
  $('sound').setAttribute('aria-pressed',String(enabled))
  $('soundValue').textContent=enabled?'On':'Off'
+ $('teeSound').hidden=!enabled||!audio.waiting
 }
 $('sound').onclick=()=>{audio.toggle();showSound()}
+$('teeSound').onclick=()=>{audio.unlock();showSound()}
 showSound()
 document.addEventListener('pointerdown',e=>{
  if(e.target.closest?.('button')?.id==='sound')return
@@ -3029,45 +3030,24 @@ function cupPause(moment,u,v,next){
  if(moment)return celebrate(moment,u,v,recap)
  recap()
 }
-function ballCut(u,v){
+function ballCut(u,v,hideBall=false){
  player.visible=false
+ ball.visible=shadow.visible=!hideBall
  flag.visible=pennantShadow.visible=!putt&&hypot(u,v-pin)>11
  const move=landingCamera({cam,meshFloor,pin,u,v,side:(hole+shots)%2?1:-1})
  return {frame(t){move(t);place(u,v)}}
 }
 // Only the live shot owns these extras. Hold the far player in the
 // same position through the drop and result banner until the actual cut.
-let rollView=false,observer
+let rollView=false
 function endRollView(){
- observer?.dispose();observer=null;rollView=false
-}
-function reactionFor(u,v,holed,penalty){
- if(penalty||!cutawaysOn())return
- const distance=hypot(x,z-pin),left=hypot(u,v-pin)
- const pick=(hole+shots+active+Math.floor(distance/6))%3
- if(holed){
-  if(shots===1||shots<=par-2||!putt&&distance>19)return 'roar'
-  if(shots<par||!putt||(distance>=5&&shots===par))return ['pump','salute','pump'][pick]
-  if(shots===par&&distance>1)return pick===1?'nod':'salute'
- }else if(!putt){
-  // Congratulate an accurate approach, even after a recovery shot.
-  if(surface(u,v)==='Green'&&left<=Math.min(6,.55+distance*.064)){
-   if(left<1.1&&distance>16)return pick===1?'salute':'pump'
-   return pick===2?'salute':'nod'
-  }
-  // Keep some of the original balanced follow-through shots on the tee.
-  if(shots===1&&par>=4&&surface(u,v)==='Fairway'&&distance-left>=225&&pick!==0)
-   return pick===1?'salute':'nod'
- }
+ rollView=false
 }
 function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
- const watch=!putt&&!holed&&!penalty&&shots===1&&par>=4&&bag[club][0]>=150
- const showCut=cutawaysOn()
- const gesture=reactionFor(u,v,holed,penalty)
- const hold=moment?0:tap?510:holed?940:gesture&&!watch?1060:watch?1050:690
- const ms=!showCut?2350:gesture?hold+({roar:3150,salute:2820,pump:2680,nod:2370})[gesture]:
-  watch?4350:tap?2460:holed?3850:penalty?3290:putt?3020:3970
+ const showCut=cutawaysOn()&&!reducedMotion
+ const hold=moment?0:tap?510:holed?940:690
+ const ms=!showCut?2350:tap?2460:putt?3020:3300
  let cut
  busy=true
  document.body.classList.add('busy','striking','settled')
@@ -3097,12 +3077,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
   if(!cut){
    endRollView()
    document.body.classList.add('cutaway')
-   if(gesture||holed||penalty||watch){
-    player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
-    const sceneShot=gesture?golferReaction:playingCharacter()?(watch?watchShot:golferReaction):finishCamera
-    cut=sceneShot({T,scene,gesture,watch:watch&&!gesture,penalty,view:()=>({w,h}),score:penalty?par+1:shots,par,x,z,dir:angle+aim,
-     golfer:asCharacter({...golfer,...outfitFor(golfer)}),cam,meshFloor,putt,sun,club:bag[club][1],power})
-   }else cut=ballCut(u,v)
+   cut=ballCut(u,v,holed||penalty)
   }
   cut.frame((elapsed-hold)/(ms-hold))
   fadeAtCut(ms-elapsed)
@@ -3441,7 +3416,6 @@ function hit(){
   rollView=true
   flag.visible=pennantShadow.visible=player.visible=false
   director.frame(t,u,v,lift)
-  observer?.frame(t)
  }
  lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:golferScale(),swing:swingData,path:shot,spin,dirHit:dir,penalty,riskTime}
  $('replay').hidden=!lastSwing
@@ -3463,7 +3437,6 @@ function hit(){
   swing(-power*1.98*peak*(1-down*down),down)
  },()=>{
   audio.impact(swingData)
-  if(director&&putt)observer=puttObserver({T,scene,cam,meshFloor,x,z,dir,sun,pin,golfer:asCharacter({...golfer,...outfitFor(golfer)})})
   if(putt){
    const stop=cupTime??shot.sandAt??shot.penaltyAt??1
    audio.roll({lie,putt,path:shot,surface,...(director?clock(0,stop):{ms:shot.ms*stop}),power})
@@ -4277,7 +4250,7 @@ function dress(){
    releaseRig();draw()
   })
  }
- equipLook(playingCharacter()?null:golfer)
+ equipLook(playingCharacter()?null:golfer).then(ok=>{if(ok&&!busy&&!won&&ready())draw()})
  ball.material.color.set(ballFor(golfer))
 }
 function openClub({showRecords=false,page}={}){
@@ -4337,7 +4310,7 @@ if(paired){
  if(openAim){setPlanning(true);update()}
  if(continuing&&saved.complete)finishHole()
 }
-if(example&&putt&&cutawaysOn()&&!reducedMotion){
+if(example&&putt){
  const button=$('watchShot')
  $('flightReadout').classList.add('samplePutt')
  const text=button.lastChild

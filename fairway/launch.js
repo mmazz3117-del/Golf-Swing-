@@ -1,12 +1,12 @@
 import {longHoles} from './long-holes.js?v=11.6'
-import {careerHome} from './career-home.js?v=11.9'
+import {careerHome} from './career-home.js?v=11.9.1'
 import {confirmNewRound} from './round-menu.js?v=11.7'
-import {clubhouse} from './clubhouse.js?v=11.9'
-import {welcomeDaily} from './daily.js?v=11.9'
+import {clubhouse} from './clubhouse.js?v=11.9.1'
+import {welcomeDaily} from './daily.js?v=11.9.1'
 import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.9').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.9.1').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()

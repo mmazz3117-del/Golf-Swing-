@@ -1,6 +1,6 @@
-import {playerKits,cast,asCharacter} from './cast.js?v=11.9'
-import {outfits} from './looks.js?v=11.9'
-import {modelStore} from './shop-floor.js?v=11.9'
+import {playerKits,cast,asCharacter} from './cast.js?v=11.9.1'
+import {outfits} from './looks.js?v=11.9.1'
+import {modelStore} from './shop-floor.js?v=11.9.1'
 import {productArt} from './catalog-art.js?v=11.7'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
@@ -128,24 +128,24 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const kit=collections[collection]
  const wearingGear=asCharacter(p)
  const guest=cast.find(c=>c.id===p.character)
- const active=guest&&!preview&&!showSaved
+ const active=guest&&!preview&&!showSaved&&!p.outfitChosen
  const selected=outfits.find(o=>o.id===(preview||p.look))
  const fee=prices[selected.id]||0
- const wearing=p.look===selected.id,saved=p.favorites.some(f=>matchesLook(p,f))
+ const wearing=p.look===selected.id&&(!guest||p.outfitChosen),saved=p.favorites.some(f=>matchesLook(wearingGear,f))
  const tabsRow=tabs('collection',{Links:'Links',Coast:'Coast',Classic:'Classic',Tour:'Tour',Wild:'Wild'},collection)
  const hero=view==='glove'?`<div class="studioStage gloveStage"><canvas aria-label="Glove on lead hand" class="${p.left?'mirrored':''}" id="studioPlayer" data-crop="glove"></canvas>
   <div><small>Equipped · ${p.left?'Right':'Left'} hand</small><strong>${pieces.glove[wearingGear.glove]||'White'} glove</strong><button data-closeup="full">Full view</button></div></div>`:
   active?stage(p,view||'full',`<small>In play</small><strong>${guest.name}</strong><button data-closeup="glove">View glove</button>`):
-  stage(p,view||'full',`<small>${wearing?guest?'Custom outfit':'Wearing':'Preview'}</small><strong>${selected.name}</strong>`+
+  stage(p,view||'full',`<small>${wearing?'Wearing':'Preview'}</small><strong>${selected.name}</strong>`+
   (wearing?`<button class="saveLook" data-save-look aria-pressed="${saved}">${heart}${saved?'Saved':'Save look'}</button>`:
    action(selected.id,'outfit',!fee||p.owned.includes(selected.id),fee,false,p)))
  const items=Object.entries(pieces).map(([part,options],i)=>{
-  const k=kit[i],on=(part==='glove'||part==='shoes'?wearingGear:p)[part]===k
+  const k=kit[i],on=wearingGear[part]===k
   return option('piece',k,productArt(part,k,selected.cap)+`<span>${options[k]}</span><small>${on?'Wearing':part==='hat'?'Hat':part==='shades'?'Shades':part==='glove'?'Glove':'Shoes'}</small>`,on,`data-part="${part}"`)
  }).join('')
  const outfitsRow=kit.slice(4).map(id=>{
   const o=outfits.find(o=>o.id===id)
-  const state=p.look===id?(guest?'Custom':'Wearing'):!prices[id]?'Free':p.owned.includes(id)?'Owned':prices[id]+' pts'
+  const state=p.look===id&&(!guest||p.outfitChosen)?'Wearing':!prices[id]?'Free':p.owned.includes(id)?'Owned':prices[id]+' pts'
   return option('preview',id,productArt('polo',o.cap,o.shirt,o.pattern)+`<span>${o.name}</span><small>${state}</small>`,selected.id===id)
  }).join('')
  const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':collection==='Links'?'Player outfits':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
@@ -153,7 +153,7 @@ export function locker(p,collection,preview,prices,view,showSaved){
  return hero+tabsRow+title+`<div class="swatches outfitRow ${collection==='Links'?'linksOutfits':''}">${outfitsRow}</div>
  <div class="tierTitle">Accessories · Free</div><div class="swatches accessories">${items}</div>
  <details class="otherItems"><summary>All accessories</summary><div class="fitFields">
- ${Object.entries(pieces).map(([part,items],i)=>field(part==='glove'||part==='shoes'?wearingGear:p,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
+ ${Object.entries(pieces).map(([part,items],i)=>field(wearingGear,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
  <p class="tip">Gloves go on the lead hand. Tap a glove for a close-up. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
 }
 

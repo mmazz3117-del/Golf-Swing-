@@ -1,6 +1,6 @@
-import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.9'
-import {createHead} from './head.js?v=11.9'
-import {asCharacter} from './cast.js?v=11.9'
+import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.9.1'
+import {createHead} from './head.js?v=11.9.1'
+import {asCharacter} from './cast.js?v=11.9.1'
 
 // Bake a single continuous fold field into the existing UV atlas. The arms
 // and torso still deform with the skeleton. Front buttons straddle the seam.

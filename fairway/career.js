@@ -3,7 +3,7 @@
 // hole cannot advance the schedule twice or remove the preceding events.
 import {tourFor,tourFormat,route,leaderboard,standings,courseAt,levelFor,levels} from './tour.js?v=11.6'
 const keyFor=id=>'links.career.v1.p'+id
-const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.9';return u}
+const prefix=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.9.1';return u}
 export function tourURL(id){
  const u=prefix();u.searchParams.set('tour',id);return u.href
 }

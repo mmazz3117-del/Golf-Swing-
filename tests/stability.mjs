@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import {readFileSync,existsSync,readdirSync} from 'node:fs'
+import {asCharacter,cast} from '../fairway/cast.js'
+import {locker} from '../fairway/studio.js'
+import {outfitFor} from '../fairway/clubhouse.js'
+import {collectSave} from '../fairway/save-backup.js'
+import {careerBook} from '../fairway/career.js'
+import {forecast,puttCupTime} from '../fairway/flight.js'
+const check=(name,fn)=>{fn();console.log('PASS '+name)}
+for(const id of ['mina','maeve']) {
+ const player={character:id,look:'wickford',name:'Test',favorites:[],owned:[],hat:'bucket',glove:'white',points:500}
+ check(id+' retains default hat until an explicit equip',()=>{
+  assert.equal(asCharacter(player).hat,cast.find(p=>p.id===id).hat)
+ })
+ check(id+' keeps chosen face with new hat, glove and outfit',()=>{
+  const selected={...player,hatChosen:true,gloveChosen:true,outfitChosen:true}
+  const kit=asCharacter({...selected,...outfitFor(selected)})
+  assert.equal(kit.character,id)
+  assert.equal(kit.hat,'bucket')
+  assert.equal(kit.glove,'white')
+  assert.equal(kit.shirt,outfitFor(selected).shirt)
+  assert.match(locker(selected,'Coast','',{},'',false),/Wearing/)
+  const unhat=asCharacter({...selected,hat:'none'})
+  assert.equal(unhat.hat,'none')
+ })
+}
+check('Existing saved career resumes and posts once, without changing another golfer',()=>{
+ const data=new Map([['links.career.v1.p1','other golfer']])
+ const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+ let book=careerBook(0,storage)
+ const started=book.start()
+ for(let hole=0;hole<18;hole++){
+  const round=careerBook(0,storage).round(started.run)
+  assert.equal(round.step,hole)
+  round.save({x:0,z:0,shots:4,complete:true})
+  if(hole<17)round.advance()
+  else assert.strictEqual(round.post(Array(18).fill(4)),round.post(Array(18).fill(4)))
+ }
+ assert.equal(careerBook(0,storage).season.results.length,1)
+ assert.equal(data.get('links.career.v1.p1'),'other golfer')
+})
+check('Save export includes game progress and leaves unrelated keys alone',()=>{
+ const m=new Map([['links.club.v1','club'],['links.career.v1.p0','career'],['links.daily.v1.0.2026-12-21','daily'],['fairway.v5.triggs','round'],['other-app','ignore']])
+ const s={length:m.size,key:i=>Array.from(m.keys())[i],getItem:k=>m.get(k)}
+ const out=collectSave(s,new Date('2026-12-21T00:00:00Z'))
+ assert.equal(Object.keys(out.entries).length,4)
+ assert.equal(out.entries['links.club.v1'],'club')
+ assert.equal(m.size,5)
+})
+check('Physics, sand stop and green capture still work',()=>{
+ const base={x:0,z:0,dir:0,length:150,wind:[0,0],grade:[0,0],height:()=>0,clubName:'7 iron',surface:()=> 'Fairway'}
+ assert.ok(forecast({...base,wind:[10,0]}).end[0]>8)
+ const sand=forecast({...base,surface:(x,z)=>z>120?'Sand':'Fairway'})
+ assert.equal(sand.stuck,true);assert.deepEqual(sand.at(1),sand.at(sand.sandAt))
+ const putt=forecast({...base,length:8,putt:true,green:{slope:()=>[0,0]}})
+ assert.ok(puttCupTime(putt,8)!=null)
+})
+check('Post-shot fallback and first-tee sound control are wired',()=>{
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ assert.match(js,/cut=ballCut\(u,v,holed\|\|penalty\)/)
+ assert.doesNotMatch(js,/golferReaction|puttObserver|finishCamera/)
+ assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
+ assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
+ assert.match(html,/V11\.9\.1/)
+})
+check('All relative module dependencies exist',()=>{
+ const base=new URL('../fairway/',import.meta.url)
+ for(const name of readdirSync(base).filter(n=>n.endsWith('.js'))){
+  const source=readFileSync(new URL(name,base),'utf8')
+  for(const [,path] of source.matchAll(/(?:from\s*|import\s*\(\s*|import\s*)['"](\.[^'"]+)['"]/g)){
+   assert.ok(existsSync(new URL(path,base)),name+': '+path)
+  }
+ }
+})

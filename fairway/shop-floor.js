@@ -1,6 +1,6 @@
-import {cast} from './cast.js?v=11.9'
-import {gearArt} from './gear-art.js?v=11.9'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.9'
+import {cast} from './cast.js?v=11.9.1'
+import {gearArt} from './gear-art.js?v=11.9.1'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.9.1'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -39,7 +39,7 @@ export function characterStage(p,selected,editable=true,collection='',name='My l
 export function baseNotice(p){
  const guest=actor(p.character)
  if(!guest)return ''
- return `<button data-base-look class="useBase"><span>In play · ${guest.name}</span><b>Preview my look ›</b></button><p class="tip">Gloves and shoes carry over to every golfer. Other changes apply to your custom look.</p>`
+ return `<button data-base-look class="useBase"><span>In play · ${guest.name}</span><b>Choose another golfer ›</b></button><p class="tip">Locker changes apply to the golfer in play.</p>`
 }
 const short={woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putter',grip:'Grip',ball:'Wind ball',shoes:'Shoes',glove:'Glove'}
 const tick='<i class="shopCheck" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5 6.4 12 13 4"/></svg></i>'

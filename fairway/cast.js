@@ -69,10 +69,13 @@ export function asCharacter(p){
  const selected=cast.find(c=>c.id===p?.character)
  if(!selected)return p
  const {id,name,role,category,cell,series,...uniform}=selected
- // Choose a glove or shoes once in the Locker and wear them with any
- // uniform. Until then use the accessories pictured with this player.
- if(p.gloveChosen&&p.glove)uniform.glove=p.glove
- if(p.shoesChosen&&p.shoes)uniform.shoes=p.shoes
+ // Explicit Locker choices override the named golfer’s default gear.
+ // Old saves without those choices keep their original appearance.
+ for(const part of ['hat','shades','glove','shoes'])if(p[part+'Chosen']&&p[part])uniform[part]=p[part]
+ if(p.outfitChosen&&p.look){
+  uniform.look=p.look
+  for(const part of ['shirt','cap','pants','pattern','accent','number'])uniform[part]=p[part]
+ }
  return {...p,beard:'none',pattern:undefined,number:undefined,...uniform}
 }
 // Copy just the editable appearance. Never copy player identity or inventory.

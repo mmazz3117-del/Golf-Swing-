@@ -1,4 +1,4 @@
-import {asCharacter,cast,playerKits} from './cast.js?v=11.9'
+import {asCharacter,cast,playerKits} from './cast.js?v=11.9.1'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -45,7 +45,7 @@ function style(player){
   hat:p.hat||'match',beard:p.beard||'none',shades:p.shades||'none',
   glove:p.glove||'white',shoes:p.shoes||'white'}
  // If a card cannot load its 3D portrait, the photo still wears its colors.
- if(p.character&&valid(p.shirt)&&valid(p.cap)){
+ if(p.character&&!p.outfitChosen&&valid(p.shirt)&&valid(p.cap)){
   const {shirt,cap,pants,pattern,accent,number}=p
   Object.assign(look,{id:p.character,shirt,cap,pants,pattern,accent,number})
  }
@@ -562,7 +562,7 @@ export async function previewLook(canvas,player,mode='full'){
  // Use the same studio portrait in the roster, editor, HUD and active
  // Classic card. Full swing previews are reserved for fitted outfits.
  const person=player?.character&&cast.find(c=>c.id===player.character)
- const photo=!!person&&mode!=='glove'&&(person.series==='classic'||mode==='head'||mode==='portrait')
+ const photo=!!person&&!player.fittingPreview&&mode!=='glove'&&(person.series==='classic'||mode==='head'||mode==='portrait')
  if(canvas.classList?.toggle)canvas.classList.toggle('photoCard',photo)
  if(photo){
   const sheet=await source(person.series).catch(()=>null)

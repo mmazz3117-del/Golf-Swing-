@@ -1,4 +1,4 @@
-import {driveHair} from './looks.js?v=11.9'
+import {driveHair} from './looks.js?v=11.9.1'
 
 // Right-handed coordinates on the original 740 × 1110 finish. The front
 // heel and raised toe stay planted. The near arm carries both hands and

@@ -311,8 +311,8 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     active = true
     loadHits()
     loadAudience()
-    breezeTimer = setTimeout(air, 180)
-    birds = setTimeout(birdCall, 3200 + random()*5000)
+    breezeTimer = setTimeout(air, 80)
+    birds = setTimeout(birdCall, 1100 + random()*2100)
     onReady?.()
   }
   function changed() {

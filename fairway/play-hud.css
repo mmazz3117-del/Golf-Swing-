@@ -152,3 +152,17 @@ main:has(#result:not([hidden])) #pinInfo{display:none}
  #playLeader small{display:none}
  #backToPlay{height:42px;margin-top:8px}
 }
+
+/* Keep the phone scoreboard on an opaque, unfiltered layer. */
+#playHud,#scoreStrip,#scoreStrip *{
+ filter:none!important;-webkit-filter:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important
+}
+#scoreStrip{position:relative;isolation:isolate;box-shadow:none}
+#scoreStrip #holeInfo small,#scoreStrip #shot,#scoreStrip #roundMark:before{
+ color:#fff0c9;font-size:11px;letter-spacing:.35px;text-wrap:nowrap
+}
+#teeSound{position:fixed;top:calc(var(--safe-top) + 72px);right:12px;z-index:8;
+ background:#082e38;color:#fff3d3;border:1px solid #ffe39f;height:34px;
+ border-radius:8px;text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body:is(.busy,.timing,.planning,.cutaway) #teeSound{display:none}
