@@ -27,7 +27,7 @@ function layer(ctx,texture,at,pivot,a=0,k=1,axis=0){
  ctx.drawImage(texture.canvas,texture.x-pivot[0],texture.y-pivot[1])
  ctx.restore()
 }
-export function driveMotion(source,golfer){
+export function driveMotion(source,golfer,reaction){
  const woman=golfer.preset==='woman'
  const parts=[]
  // Prepare the occluded parts once. Only cropped textures are kept.
@@ -109,11 +109,12 @@ export function driveMotion(source,golfer){
   ctx.clearRect(0,0,740,1110)
   // Hands finish the arc, pause at the shoulder, then lower as the
   // weight settles on the front leg. The eyes follow the ball first.
+  const track=reaction==='pin-seek'?.16:reaction==='approach'?.085:0
   const coil=1-step(.01,.22,t),drop=step(.46,.97,t),release=step(.53,.95,t)
   const recoil=step(.12,.26,t)-step(.26,.43,t)
   const nod=step(.68,.80,t)-step(.8,.96,t)
   const spine=.054*coil-.103*drop-.01*recoil
-  const gaze=spine*.25-.182*step(0,.28,t)+.225*step(.34,.89,t)+.09*nod
+  const gaze=-track*step(.09,.44,t)*(1-step(.72,1,t))+spine*.25-.182*step(0,.28,t)+.225*step(.34,.89,t)+.09*nod
   const anchored=p=>offset(hip,...local(p,hip).slice(0,2),spine)
   const base=anchored(shoulder),nape=anchored(neck)
   const arm=bone(base,bicep,.17*coil-.61*drop-.03*recoil,.086*drop)

@@ -1,5 +1,6 @@
-import {introMs,wantsCourseIntro,courseIntroFrame} from './course-intro.js?v=11.10.1'
-import {finishCamera} from './player-camera.js?v=11.9.2'
+import {shotReaction} from './shot-reactions.js?v=11.10.2'
+import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.2'
+import {finishCamera} from './player-camera.js?v=11.10.2'
 import {greenDirector} from './live-green.js?v=11.9.2'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.2'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
@@ -292,7 +293,7 @@ function nav(dest,practiceId=0){
  u.searchParams.set('v','11.9')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
- if(practiceId)u.searchParams.set('practice',practiceId)
+ if(practiceId){u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
  if(u.pathname===location.pathname&&u.search===location.search){
   if(location.hash)history.replaceState(null,'',u.href)
   location.reload()
@@ -3049,10 +3050,10 @@ function endRollView(){
 function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
  const showCut=cutawaysOn()&&!reducedMotion
- // Use the same photographic golfer and fitted gear as the swing.
- // Classics have a different swing renderer; keep their ball camera.
- const photoFinish=showCut&&!isClassic(golfer.character)&&!putt&&!holed&&!penalty&&
-  shots===1&&par>=4&&bag[club][0]>=150&&surface(u,v)==='Fairway'
+ // Only use the photographic golfer fitted to the live shot. Keep a
+ // landing view ready for unsupported golfers or a late-loading portrait.
+ const reaction=shotReaction({enabled:showCut,classic:isClassic(golfer.character),putt,holed,penalty,moment,shots,par,
+  lie:surface(u,v),distance:hypot(u-x,v-z),remaining:hypot(u,v-pin)})
  const hold=moment?0:tap?510:holed?940:690
  const ms=!showCut?2350:tap?2460:putt?3020:3300
  let cut
@@ -3084,12 +3085,12 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
   if(!cut){
    endRollView()
    document.body.classList.add('cutaway')
-   if(photoFinish){
-    const landing=ballCut(u,v)
+   if(reaction){
+    const landing=ballCut(u,v,holed)
     let portrait
     try{
      portrait=finishCamera({cam,meshFloor,x,z,dir:angle+aim,golfer:asCharacter({...golfer,...outfitFor(golfer)}),
-      watch:true,putt:false,score:shots,par,view:()=>({w,h})})
+      watch:reaction!=='birdie',reaction,putt,score:shots,par,view:()=>({w,h})})
     }catch{}
     cut={
      frame(t){
@@ -4326,7 +4327,14 @@ playMenu.addEventListener('click',e=>{
 await Promise.race([wardrobeReady,new Promise(resolve=>setTimeout(resolve,1200))])
 if(paired){
  storeRound()
- startTurn()
+ const fresh=isFreshTee({balls})
+ // Stage a neutral tee for the intro before handing control to either
+ // player or starting the computer swing. Skip calls the same callback.
+ if(fresh){
+  x=z=shots=0
+  setup()
+  if(!startCourseIntro(false,startTurn))startTurn()
+ }else startTurn()
 }else{
  dress()
  const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
@@ -4358,16 +4366,16 @@ if(example&&putt){
   hit()
  }
 }
-function startCourseIntro(manual=false){
- const practiceIntro=isPractice&&params.get('intro')==='1'
- const newTee=!isPractice&&!daily&&!paired&&!saved.complete&&!saved.shots&&
-  (career?career.step===0:hole===0||slug==='sawgrass'&&hole===16)
- const viewed='links.intro.'+slug+'.'+hole
+function startCourseIntro(manual=false,after){
+ const explicitPractice=isPractice&&params.get('intro')==='1'
+ const newTee=isFreshTee({complete:saved.complete,shots,x,z,balls:paired?balls:[]})
+ const mode=career?'career':daily?'daily':isPractice?'practice':paired?'match':'round'
+ const viewed='links.intro.'+mode+'.'+slug+'.'+hole
+ const visit=(isPractice?'practice':saved.run||daily?.day||'unplayed')
  let seen=false
- const visit=saved.run||career?.event?.name||'unplayed'
  if(newTee)try{seen=sessionStorage.getItem(viewed)===visit}catch{}
- if(!ready()||planning||review||!wantsCourseIntro({requested:manual||practiceIntro||newTee&&!seen,
-  reducedMotion,cutaways:cutawaysOn(),alternateStart:!manual&&!!(drill||openAim||shots||x||z)}))return
+ if(!ready()||planning||review||!wantsCourseIntro({requested:manual||explicitPractice||newTee&&!seen,
+  reducedMotion,cutaways:cutawaysOn(),alternateStart:!manual&&!!(drill||openAim||!newTee)}))return false
  if(newTee)try{sessionStorage.setItem(viewed,visit)}catch{}
  const panel=$('islandIntro'),skip=$('skipIntro'),titleCard=panel.querySelector('.introTitle'),main=document.querySelector('main')
  $('introVenue').textContent=venue
@@ -4384,7 +4392,7 @@ function startCourseIntro(manual=false){
   busy=review=false
   ball.visible=oldBall;shadow.visible=oldShadow
   cam.far=oldFar;cam.updateProjectionMatrix()
-  update()
+  if(after)after();else update()
  }
  const onMotion=e=>{if(e.matches)end()}
  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();end()}}
@@ -4403,8 +4411,9 @@ function startCourseIntro(manual=false){
   cam.position.set(...view.position);cam.lookAt(...view.target)
   titleCard.style.opacity=view.titleOpacity
  },end)
+ return true
 }
 $('load').textContent=''
 $('courseOverview').onclick=()=>startCourseIntro(true)
-startCourseIntro()
+if(!paired)startCourseIntro()
 startAmbient()

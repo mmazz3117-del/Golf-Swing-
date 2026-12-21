@@ -6,7 +6,7 @@ import {welcomeDaily} from './daily.js?v=11.9.2'
 import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.10.1').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.10.2').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -33,7 +33,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   if(putt)dest.searchParams.set('putt','1')
   if(lie)dest.searchParams.set('lie',lie)
   if(aim)dest.searchParams.set('aim','1')
-  if(intro)dest.searchParams.set('intro','1')
+  if(intro||practice&&!aim&&!putt&&!lie)dest.searchParams.set('intro','1')
   location.assign(dest.href)
  }
  const make=(label,click)=>{

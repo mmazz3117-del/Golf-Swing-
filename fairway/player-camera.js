@@ -1,5 +1,5 @@
 import {finishSource} from './looks.js?v=11.9.2'
-import {driveMotion} from './drive-motion.js?v=11.9.2'
+import {driveMotion} from './drive-motion.js?v=11.10.2'
 import {greenReaction} from './green-reaction.js?v=11.9.2'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
@@ -7,7 +7,7 @@ const mix=(a,b,t)=>a+(b-a)*t
 // Project the moving player and its silhouette from the same pose.
 // Hold the stance at the shot origin, with a fixed vertical
 // scale in world space. No changes to the ball, player pose or shot clock.
-export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,score,par,view}){
+export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,putt,penalty,score,par,view}){
  const hand=golfer.left?-1:1
  const finish=watch
  const build=1+.12*((golfer.build??50)-50)/50
@@ -43,7 +43,7 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,putt,penalty,sc
  if(ctx)finishSource(golfer,finish,()=>live).then(frame=>{
   if(!live||!frame)return
   source=frame
-  rig=finish?driveMotion(frame.body,golfer):
+  rig=finish?driveMotion(frame.body,golfer,reaction):
    greenReaction(frame.body,golfer,{score,par,penalty,putt},frame.glove)
   pose(time)
  }).catch(error=>{

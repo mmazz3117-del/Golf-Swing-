@@ -58,12 +58,12 @@ check('Physics, sand stop and green capture still work',()=>{
 check('Post-shot fallback and first-tee sound control are wired',()=>{
  const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
- assert.match(js,/portrait=finishCamera/);assert.match(js,/const photoFinish=showCut/);
+ assert.match(js,/portrait=finishCamera/);assert.match(js,/const reaction=shotReaction/);
  assert.match(js,/cut=ballCut\(u,v,holed\|\|penalty\)/)
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.10\.1/)
+ assert.match(html,/V11\.10\.2/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -124,4 +124,20 @@ check('Flyover preserves reduced motion, saves, and normal golf audio; commentar
  assert.doesNotMatch(html,/id="introVoice"|id="commentary"/)
  assert.match(js,/audio\.toggle\(\);showSound\(\)/)
  assert.doesNotMatch(js.split('function startCourseIntro(')[1],/storeRound\(/)
+})
+
+import {isFreshTee} from '../fairway/course-intro.js'
+import {shotReaction} from '../fairway/shot-reactions.js'
+check('Any fresh tee qualifies; resumes and a played second ball do not',()=>{
+ assert.ok(isFreshTee({}))
+ for(const state of [{shots:1},{x:3},{z:18},{complete:true},{balls:[{}, {shots:1}]}])assert.equal(isFreshTee(state),false)
+ assert.ok(isFreshTee({balls:[{shots:0},{shots:0}]}))
+})
+check('Only fitting live outcomes use optional same-golfer animations',()=>{
+ const full={enabled:true,classic:false,putt:false,holed:false,penalty:null,moment:null,shots:1,par:4,lie:'Fairway',distance:240,remaining:155}
+ assert.equal(shotReaction(full),'drive')
+ assert.equal(shotReaction({...full,lie:'Green',shots:2,remaining:3}),'pin-seek')
+ assert.equal(shotReaction({...full,lie:'Green',shots:2,remaining:14}),'approach')
+ assert.equal(shotReaction({...full,holed:true,putt:true,shots:3}),'birdie')
+ for(const o of [{classic:true},{enabled:false},{moment:'ace'},{moment:'eagle'},{penalty:'Water'}])assert.equal(shotReaction({...full,...o}),null)
 })

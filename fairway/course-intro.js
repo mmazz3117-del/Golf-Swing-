@@ -24,3 +24,8 @@ export function courseIntroFrame(t,pin,{axis=()=>0,floor=()=>0,aspect=1}={}){
   titleOpacity:1-smooth(clamp((s-.76)/.24,0,1)),
  }
 }
+
+// Gate on tee state, not the hole number. Both players must be fresh.
+export function isFreshTee({complete=false,shots=0,x=0,z=0,balls=[]}={}){
+ return !complete&&!shots&&!x&&!z&&!balls.some(b=>b?.done||b?.shots||b?.x||b?.z)
+}
