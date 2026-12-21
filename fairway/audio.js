@@ -57,6 +57,8 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   const grove = slug === 'triggs' && hole === 5
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
+  let startedThisSession=false
+  try {startedThisSession=sessionStorage.getItem('links.audio.started.v1')==='1'}catch{}
   let flyWanted=false,flySource,flyBuffer
   let away = false, recovery, clockCheck
   try { enabled = localStorage.getItem(key) !== 'off' } catch {}
@@ -312,6 +314,8 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     if (active || !running()) return
     clearTimeout(recovery)
     active = true
+    startedThisSession=true
+    try {sessionStorage.setItem('links.audio.started.v1','1')}catch{}
     loadHits()
     loadAudience()
     breezeTimer = setTimeout(air, 80)
@@ -724,6 +728,6 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
       }
     })
   }
-  return {unlock, startFlyover, stopFlyover, get enabled(){return enabled}, get waiting(){return enabled && !!Audio && !running()},
+  return {unlock, startFlyover, stopFlyover, get enabled(){return enabled}, get startedThisSession(){return startedThisSession}, get waiting(){return enabled && !!Audio && !running()},
     toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
 }

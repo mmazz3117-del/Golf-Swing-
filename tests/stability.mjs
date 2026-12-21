@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.1/)
+ assert.match(html,/V11\.11\.2/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -237,4 +237,19 @@ check('Two additional driver models restore from a save and play differently',()
   const trial=compare({driver,test:'clean',miss:0,fit:performanceFor(null)})
   assert.notEqual(trial.trial.total,trial.stock.total)
  }
+})
+
+import {fieldStory,autoFieldUpdate} from '../fairway/field-update.js'
+check('Career broadcast highlights use posted rival scores only and skip other holes',()=>{
+ const pars=[4,4,4,4]
+ const rows=[{id:'you',name:'Matty',rank:1,scores:[2,2,2,2],relative:-8},{id:'inez',name:'Inez',rank:2,scores:[4,4,3],relative:-1},{id:'reed',name:'Reed',rank:3,scores:[4,4,4,4],relative:0}]
+ const before=JSON.stringify(rows)
+ assert.equal(fieldStory(rows,pars).headline,'Birdie at 3')
+ assert.equal(fieldStory(rows,pars).name,'Inez')
+ assert.equal(JSON.stringify(rows),before)
+ assert.equal(fieldStory(rows.slice(0,1),pars),null)
+ for(const hole of [4,9,14])assert.ok(autoFieldUpdate(hole,false,true))
+ for(const hole of [1,5,10,18])assert.ok(!autoFieldUpdate(hole,false,true))
+ assert.ok(!autoFieldUpdate(9,true,true))
+ assert.ok(!autoFieldUpdate(9,false,false))
 })

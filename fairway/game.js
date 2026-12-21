@@ -10,7 +10,7 @@ import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.1'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.2'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
@@ -31,7 +31,7 @@ import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=11.10.4'
+import {createGolfAudio} from './audio.js?v=11.11.2'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -442,7 +442,7 @@ function showResult(){
   $('tourHome').hidden=career.final
   try{
    career.assertCurrent()
-   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par),clubRoom.credit,()=>openClub({page:'upgrades'}))
+   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par),clubRoom.credit,()=>openClub({page:'upgrades'}),cutawaysOn()&&!reducedMotion)
   }catch(e){saveProblem(career.id,e)}
   return
  }
@@ -2897,13 +2897,14 @@ $('gallerySwitch').onclick=()=>{
 }
 gallerySetting()
 function soundOn(){audio.unlock()}
+let musicFallback=false,musicFallbackTimer
 function showSound(){
  const enabled=audio.enabled
  $('sound').setAttribute('aria-label',enabled?'Mute sound':'Enable sound')
  $('sound').setAttribute('aria-pressed',String(enabled))
  $('soundValue').textContent=enabled?'On':'Off'
  $('teeSound').hidden=!enabled||!audio.waiting
- $('introMusic').hidden=!enabled||!audio.waiting
+ $('introMusic').hidden=!enabled||!audio.waiting||audio.startedThisSession&&!musicFallback
 }
 $('sound').onclick=()=>{audio.toggle();showSound()}
 $('teeSound').onclick=()=>{audio.unlock();showSound()}
@@ -4406,6 +4407,7 @@ function startCourseIntro(manual=false,after){
   panel.hidden=true;skip.onclick=null;main.inert=false
   document.body.classList.remove('islandIntro','busy')
   introActive=false
+  clearTimeout(musicFallbackTimer);musicFallback=false
   audio.stopFlyover()
   busy=review=false
   ball.visible=oldBall;shadow.visible=oldShadow
@@ -4423,6 +4425,10 @@ function startCourseIntro(manual=false,after){
  cam.far=3600;cam.updateProjectionMatrix()
  panel.hidden=false;skip.onclick=end
  audio.startFlyover()
+ if(audio.startedThisSession){
+  audio.unlock()
+  musicFallbackTimer=setTimeout(()=>{if(introActive){musicFallback=true;showSound()}},1500)
+ }
  showSound()
  window.addEventListener('keydown',onKey,true)
  motionPreference.addEventListener?.('change',onMotion)

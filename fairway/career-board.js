@@ -1,3 +1,4 @@
+import {fieldStory,showFieldUpdate,autoFieldUpdate} from './field-update.js?v=11.11.2'
 import {catalog} from './courses.js?v=11.6'
 import {tourFor,liveLeaderboard,standings,courseAt,levelFor} from './tour.js?v=11.10.3'
 import {deals} from './sponsors.js?v=11.6.1'
@@ -45,7 +46,7 @@ export function careerResultCard(board,field,done){
   '-hole scorecard · '+board.players[0].strokes+' strokes</h3>'+scorecard(board,{full:true})+'</section>'+
   '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)
 }
-export function tourResult(c,holes,scores,player,holeResult,award,credit,openShop){
+export function tourResult(c,holes,scores,player,holeResult,award,credit,openShop,fieldCutaways=false){
  const done=scores.length===holes.length
  if(done)c.post(parList(holes))
  const field=fieldFor(c,holes,scores,player.name),you=me(field)
@@ -66,6 +67,14 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
   'Hole '+holes[c.step].tourHole+' · Par '+holes[c.step].par+' · '+scores.at(-1)+' strokes'
  $('card').innerHTML=(done?bonusCard(c.season,c.index,player):'')+(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
   careerResultCard(board,field,done)
+ const pars=parList(holes),story=fieldStory(field,pars)
+ if(story){
+  const update=document.createElement('button')
+  update.className='fieldUpdateButton';update.textContent='Around the course · '+story.name
+  update.onclick=()=>showFieldUpdate(story,pars)
+  $('card').prepend(update)
+  if(autoFieldUpdate(scores.length,done,fieldCutaways))showFieldUpdate(story,pars,{auto:true,key:[c.id,c.receipt,scores.length].join(':')})
+ }
  const store=$('card').querySelector?.('[data-pro-shop]')
  if(store)store.onclick=openShop
  const paid=player.receipt?.[c.key+'.'+c.index]
@@ -79,7 +88,7 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
   if(done){location.replace(tourURL(c.id));return}
   try{c.advance();location.reload()}catch(e){saveProblem(c.id,e)}
  }
- $('result').focus({preventScroll:true})
+ if(!$('fieldUpdate'))$('result').focus({preventScroll:true})
 }
 export function saveProblem(id,error){
  if($('tourError'))return
