@@ -1,12 +1,13 @@
+import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
 import {longHoles} from './long-holes.js?v=11.6'
 import {careerHome} from './career-home.js?v=11.11.5'
-import {confirmNewRound} from './round-menu.js?v=11.7'
+import {confirmNewRound} from './round-menu.js?v=11.11.7'
 import {clubhouse} from './clubhouse.js?v=11.11.6'
 import {welcomeDaily} from './daily.js?v=11.9.2'
 import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.11.6').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.11.7').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -15,7 +16,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
  }
- const progressed=s=>Boolean(s.scores?.length||s.shots||s.complete||s.posted||s.balls?.some?.(b=>b?.shots))
+ const progressed=s=>Boolean(s.difficulty||s.scores?.length||s.shots||s.complete||s.posted||s.balls?.some?.(b=>b?.shots))
  const slot=entry=>saved(club.key(entry.id))
  const holeFor=(s,entry)=>Math.min(entry.count,(Array.isArray(s.scores)?s.scores.length:0)+1)
  const hole=entry=>holeFor(slot(entry),entry)
@@ -23,12 +24,13 @@ if(document.documentElement.hasAttribute('data-playing')){
  try{last=catalog.find(entry=>entry.id===localStorage.getItem('links.last-course.v1'))}catch{}
  const resumable=last&&progressed(slot(last))?last:catalog.find(entry=>progressed(slot(entry)))
  const preferred=resumable||last||catalog.at(-1)
- const open=(entry,practice=0,aim=false,lie,putt=false,intro=false)=>{
+ const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.11.6')
+  dest.searchParams.set('v','11.11.7')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
+  if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
   if(practice)dest.searchParams.set('practice',practice)
   if(putt)dest.searchParams.set('putt','1')
   if(lie)dest.searchParams.set('lie',lie)
@@ -52,13 +54,13 @@ if(document.documentElement.hasAttribute('data-playing')){
  initialRegion.checked=true
  let mode='',practiceCourse=null
  function selectCourse(course){
-  if(!progressed(slot(course)))return open(course)
+  if(!progressed(slot(course)))return chooseDifficulty(course.name,difficulty=>open(course,0,false,null,false,false,difficulty))
   confirmNewRound({venue:course.name,paired:club.config.mode!=='solo',hole:hole(course),
-   resume:()=>open(course),startOver:()=>{
+   resume:()=>open(course),startOver:()=>chooseDifficulty(course.name,difficulty=>{
     try{localStorage.removeItem(club.key(course.id))}
     catch{alert('Unable to clear this round. Check device storage and try again.');return}
-    open(course)
-   }})
+    open(course,0,false,null,false,false,difficulty)
+   })})
  }
  function courseButton(course){
   const b=make('',()=>mode==='practice'?show('practice',course):selectCourse(course))
@@ -115,7 +117,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  if(resumable){
   by('continueRound').hidden=false
-  by('continueDetail').textContent=resumable.name+' · Hole '+hole(resumable)+' · '+club.modeName()
+  by('continueDetail').textContent=resumable.name+' · Hole '+hole(resumable)+' · '+roundDifficulties[roundSettings(slot(resumable))].name
   by('continueRound').onclick=()=>open(resumable)
   by('chooseCourse').classList.remove('primary')
  }
@@ -133,7 +135,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  const openClub=page=>club.open({page,
   slug:preferred.id,onCareer:career,
-  isPractice:false,atWelcome:true,start:id=>open(catalog.find(c=>c.id===id)),changed:career.refresh,
+  isPractice:false,atWelcome:true,start:id=>{const entry=catalog.find(c=>c.id===id);return progressed(slot(entry))?open(entry):chooseDifficulty(entry.name,difficulty=>open(entry,0,false,null,false,false,difficulty))},changed:career.refresh,
   progress:(key,id)=>{
    const s=saved(key),course=catalog.find(c=>c.id===id)
    return progressed(s)?'Hole '+holeFor(s,course):''

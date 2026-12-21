@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.6/)
+ assert.match(html,/V11\.11\.7/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -319,4 +319,25 @@ check('Premium pricing leaves prior purchases owned and gives Tour X a real trad
  assert.ok(premium.carry-plain.carry>16.9)
  assert.ok(premium.total-premium.carry>plain.total-plain.carry)
  assert.equal(restoreClubChoices({owned:['wood7'],clubChoices:{woods:'wood7'}}).woods,'wood7')
+})
+
+import {homeScreenURL} from '../fairway/round-menu.js'
+check('Home Screen drops game-mode parameters, without switching origin or deleting a save',()=>{
+ for(const mode of ['?play=round&course=melbourne','#fairway.v5.triggs=checkpoint','?career=0&event=sample','?daily=sample','?course=triggs&practice=2']){
+  const url=homeScreenURL('https://example.com/Golf-Swing-/index.html'+mode)
+  assert.equal(url,'https://example.com/Golf-Swing-/index.html?v=11.11.7')
+ }
+})
+
+import {roundDifficulties,roundSettings} from '../fairway/round-difficulty.js'
+import {createGreen as difficultyGreen} from '../fairway/greens.js'
+check('Difficulty scales actual putting slopes and keeps saved rounds at their original setting',()=>{
+ assert.equal(roundSettings({},'pro'),'pro')
+ assert.equal(roundSettings({shots:3},'pro'),'club')
+ assert.equal(roundSettings({difficulty:'amateur',shots:3},'pro'),'amateur')
+ assert.equal(roundSettings({},'unknown'),'club')
+ const green=id=>difficultyGreen({slug:'triggs',hole:2,pin:410,grade:[.009,.008],breakStrength:roundDifficulties[id].breakStrength})
+ const slope=id=>Math.hypot(...green(id).slope(2,404))
+ assert.ok(slope('amateur')<slope('club')&&slope('club')<slope('pro'))
+ assert.ok(roundDifficulties.amateur.wind<1&&roundDifficulties.pro.wind>1)
 })

@@ -1,3 +1,4 @@
+import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
@@ -11,7 +12,7 @@ import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
 import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.5'
-import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
+import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=11.11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
@@ -44,7 +45,7 @@ const coast=[
  {title:'Gull Cove',par:3,pin:154,bunkers:[[-14,140,8,7],[17,162,7,10]]},
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
-import {createGreen} from './greens.js?v=10.4'
+import {createGreen} from './greens.js?v=11.11.7'
 import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.6'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
@@ -99,6 +100,8 @@ saved=career?.saved||daily?.saved||loadRound(key)
 const practice=Number(params.get('practice'))||0
 const isPractice=!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
 if(!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
+const roundDifficulty=roundSettings(saved,params.get('difficulty'))
+const conditions=roundDifficulties[career||daily||isPractice?'club':roundDifficulty]
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||course).length?saved.scores:[]
@@ -157,10 +160,10 @@ const lieLab=slug==='augusta'&&hole===8
 const signature=({'sawgrass:17':'island','pebble:8':'cliffs','triggs:6':'pond'})[slug+':'+(hole+1)]||''
 const sunset=inland?hole>=Math.floor(course.length*.78):hole===2
 const grade=layout.grade||(inland?[.009*cos(hole*3.8+season),.007*sin(2.3*hole+.5+season)]:[-.009,.004])
-const green=createGreen({slug,hole,pin,grade})
+const green=createGreen({slug,hole,pin,grade,breakStrength:conditions.breakStrength})
 const windDir=[1.21,-.85,2.39][hole%3]+hole*.36+season*.79
 // Both the flag and the flight model use the speed shown to the player.
-const windScale=career?levelFor(career.season,career.index).wind:1
+const windScale=career?levelFor(career.season,career.index).wind:conditions.wind
 const windMph=+((3.2+(hole*1.7+season*.93)%5)*windScale).toFixed(1)
 const wind=[sin(windDir)*windMph,cos(windDir)*windMph]
 const coastAt=v=>inland?right:34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/40)**4)):0)
@@ -267,7 +270,7 @@ document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
 const roundLabel=career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
-document.querySelector('#stats span').textContent=roundLabel+' · '+title+' · Par '+par
+document.querySelector('#stats span').textContent=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
 $('credit').hidden=!inland
@@ -284,14 +287,15 @@ function storeRound(extra={}){
   return
  }
  if(daily){daily.save({scores,...state,...extra});return}
- const value=JSON.stringify({scores,run,opponents,...state,...extra})
+ const value=JSON.stringify({scores,run,opponents,difficulty:roundDifficulty,...state,...extra})
  try{localStorage.setItem(key,value)}catch{
   try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(value))}catch{}
  }
 }
-function nav(dest,practiceId=0){
+function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.9')
+ u.searchParams.set('v','11.11.7')
+ if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId){u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
@@ -305,7 +309,7 @@ function lead(a,b,final=false){
  const delta=totalOf(b)-totalOf(a)
  return delta?(delta>0?first:other).name+(final?' wins by ':' leads by ')+Math.abs(delta):final?'Match tied':'All square'
 }
-const hasProgress=record=>record.scores?.length||record.shots||record.posted||record.balls?.some(b=>b.shots)
+const hasProgress=record=>record.difficulty||record.scores?.length||record.shots||record.posted||record.balls?.some(b=>b.shots)
 function distanceLabel(yards){
  return yards<1/3?Math.round(yards*36)+' in':yards<12?(yards*3).toFixed(1)+' ft':Math.round(yards)+' yd'
 }
@@ -4170,7 +4174,7 @@ $('menu').onclick=()=>{
   b.innerHTML=miniMap(entry)+'<span><b>'+entry.name+(entry.season>=19?'<i class="newCourse">New</i>':'')+'</b>'+entry.town+' · '+entry.count+' holes · Par&nbsp;'+entry.par+'</span><em>'+action+(best?'<i>Best '+best+'</i>':'')+'</em>'
   b.onclick=()=>{
    if(current)return $('courses').close()
-   if(!progress)return nav(id)
+   if(!progress){$('courses').close();return chooseDifficulty(entry.name,difficulty=>nav(id,0,difficulty))}
    confirmNewRound({venue:entry.name,paired:config.mode!=='solo',hole:Math.min(entry.count,(data.scores?.length||0)+1),
     startOver:()=>startNew(id),resume:()=>nav(id)})
   }
@@ -4207,13 +4211,16 @@ function goHome(choose=false){
  location.replace(home.href)
 }
 function startNew(dest){
+ if($('courses').open)$('courses').close()
+ chooseDifficulty(catalog.find(c=>c.id===dest)?.name||venue,difficulty=>{
  try{localStorage.removeItem(clubRoom.key(dest))}
  catch{
   if(!location.hash.startsWith('#'+clubRoom.key(dest)+'=')){
    alert('Unable to clear this round. Check device storage and try again.');return
   }
  }
- nav(dest)
+ nav(dest,0,difficulty)
+ })
 }
 const goSeason=(id=career?.id??first.id)=>location.replace(tourURL(id))
 const menuOptions=roundMenu({
@@ -4310,7 +4317,7 @@ function openClub({showRecords=false,page}={}){
   }
   else{matchLine();draw()}
  }
- clubRoom.open({slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>nav(dest),
+ clubRoom.open({slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>loadRound(clubRoom.key(dest)).difficulty||hasProgress(loadRound(clubRoom.key(dest)))?nav(dest):chooseDifficulty(catalog.find(c=>c.id===dest)?.name||venue,difficulty=>nav(dest,0,difficulty)),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''
@@ -4332,6 +4339,11 @@ $('hudMenu').onclick=()=>{
  playMenu.showModal()
 }
 $('playFly').onclick=()=>$('view').onclick()
+$('playHome').onclick=()=>{
+ // The last completed stroke is already checkpointed by the round.
+ // Don't overwrite a finished Career event or record Practice shots.
+ location.assign(homeScreenURL(location.href))
+}
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
 playMenu.addEventListener('click',e=>{
@@ -4358,6 +4370,7 @@ if(paired){
  const continuing=!isPractice&&Number.isFinite(saved.x)&&Number.isFinite(saved.z)&&Number.isInteger(saved.shots)
  x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
  practiceStart()
+ if(!career&&!daily&&!isPractice&&!continuing)storeRound()
  setup()
  if(openAim){setPlanning(true);update()}
  if(continuing&&saved.complete)finishHole()

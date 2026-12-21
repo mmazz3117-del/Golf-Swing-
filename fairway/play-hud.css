@@ -194,3 +194,9 @@ body:is(.busy,.timing,.planning,.cutaway) #teeSound{display:none}
  color:#fff7e6;
 }
 #scoreStrip #windArrow svg{display:block;width:16px;height:16px;stroke-width:2.5;filter:none}
+
+#playMenu .playMenuActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+#playMenu .playMenuActions button{height:47px;width:100%;margin:0;min-width:0;border-radius:13px;padding:4px 5px;font-size:clamp(12px,3.65vw,15px)}
+#playMenu #playHome{background:#deecf2;color:#153949;font-weight:750;border-color:#a8cbd6}
+#playMenu #playHome svg{flex:0 0 17px;width:17px;height:17px}
+@media(max-height:530px) and (min-width:540px){#playMenu .playMenuActions{margin-top:8px}#playMenu .playMenuActions button{height:42px}}

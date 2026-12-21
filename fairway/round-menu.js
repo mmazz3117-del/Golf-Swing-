@@ -134,3 +134,11 @@ export function roundMenu({venue,mode,paired,hole,finished=()=>false,retry,start
  refresh()
  return {open,refresh}
 }
+
+// The welcome screen shares the game document entry point, not the phone launcher.
+export function homeScreenURL(href,version='11.11.7'){
+ const url=new URL(href)
+ url.search='';url.hash=''
+ url.searchParams.set('v',version)
+ return url.href
+}

@@ -58,3 +58,9 @@ dialog.roundPrompt{
  .roundOptions button{font-size:13px}
  .roundMenu{margin:8px 0}
 }
+.difficultyPrompt h2{margin:0;color:#fff7e4}
+.difficultyPrompt p{color:#c7e1e6}
+.difficultyChoices{display:grid;gap:8px;margin:12px 0}
+.difficultyChoices button{min-height:59px;height:auto;display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;border-radius:12px;padding:9px 12px;background:#224a58;color:#fff7ec}
+.difficultyChoices button strong{font:760 16px/1.22 system-ui}
+.difficultyChoices button span{font:550 13px/1.22 system-ui;color:#e1f0ef}

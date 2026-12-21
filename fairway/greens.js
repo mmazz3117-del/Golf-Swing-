@@ -1,7 +1,7 @@
 // Putting surfaces in course yards. Keep each hole's underlying fall line,
 // then sculpt two broad, perpendicular undulations around the pin. These
 // are simulated contours, independent of the golfer, date and shot order.
-export function createGreen({slug,hole,pin,grade}){
+export function createGreen({slug,hole,pin,grade,breakStrength=1}){
  const {sin,cos,hypot,min,imul,PI}=Math
  let seed=17
  for(const c of slug+':'+hole)seed=imul(seed^c.charCodeAt(0),16777619)
@@ -21,12 +21,12 @@ export function createGreen({slug,hole,pin,grade}){
  const a=bump*scale,b=shelf*scale
  function level(u,v){
   const z=v-pin
-  return gx*u+gz*z+a/f*(1-cos(f*(c*u+s*z)))+b/g*(1-cos(g*(c*z-s*u)))
+  return breakStrength*(gx*u+gz*z+a/f*(1-cos(f*(c*u+s*z)))+b/g*(1-cos(g*(c*z-s*u))))
  }
  // Exact derivatives of level. Positive east or forward means uphill.
  function slope(u,v){
   const z=v-pin,h=a*sin(f*(c*u+s*z)),k=b*sin(g*(c*z-s*u))
-  return [gx+c*h-s*k,gz+s*h+c*k]
+  return [(gx+c*h-s*k)*breakStrength,(gz+s*h+c*k)*breakStrength]
  }
  return {level,slope}
 }
