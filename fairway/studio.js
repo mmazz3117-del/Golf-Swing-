@@ -1,4 +1,4 @@
-import {outfits} from './looks.js?v=10.6'
+import {outfits} from './looks.js?v=10.6.1'
 import {productArt} from './catalog-art.js?v=10.6'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}

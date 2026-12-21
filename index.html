@@ -16,9 +16,9 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=10.6">
-<link rel="modulepreload" href="./clubhouse.js?v=10.6">
-<link rel="modulepreload" href="./studio.js?v=10.6">
+<link rel="modulepreload" href="./launch.js?v=10.6.1">
+<link rel="modulepreload" href="./clubhouse.js?v=10.6.1">
+<link rel="modulepreload" href="./studio.js?v=10.6.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
 <link rel="manifest" href="../ocean-state.webmanifest">
@@ -46,6 +46,22 @@ body{position:fixed;left:0;top:0;height:100vh;height:100dvh;
 }
 canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
+#stance,#swing,#shade{position:absolute;pointer-events:none}
+#stance{aspect-ratio:2/3;background:
+ radial-gradient(ellipse 14% 1.8% at 18% 91.1%,#101c0bd4,transparent),
+ radial-gradient(ellipse 13% 1.6% at 33% 92.7%,#17210ac9,transparent)}
+#swing,#shade{inset:0;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%}
+#swing{filter:saturate(.93) contrast(.96) drop-shadow(0 1px .6px #16281942)}
+.dusk #swing{filter:sepia(.22) saturate(1.16) brightness(.96) drop-shadow(0 1px 1px #381e0f50)}
+#stance.iron #swing{clip-path:polygon(0 0,100% 0,100% 61.25%,50% 61.25%,50% 100%,0 100%)}
+#iron{position:absolute;inset:0;width:100%;height:100%;display:none;stroke:none;overflow:visible}
+#stance.iron #iron{display:block}
+#takeaway{position:absolute;inset:0;width:100%;height:100%;display:none;overflow:visible}
+#stance.raised #takeaway{display:block}
+#stance.wood #raisedIron,#stance:not(.wood) #raisedWood{display:none}
+#shade{transform-origin:27% 91.6%;transform:matrix(1,0,.42,.17,0,0);filter:brightness(.1) blur(3px);opacity:.31}
+#stance.southpaw #shade{transform:matrix(1,0,-.42,.17,0,0)}
+#stance.iron #shade{clip-path:polygon(0 0,100% 0,100% 62%,50% 62%,50% 100%,0 100%)}
 main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--header-top) clamp(16px,4.9vw,42px) max(22px,calc(var(--safe-bottom) + 5px),calc(var(--bottom-clip) + 12px))}
 header,footer{width:min(100%,740px)}
 section,.row,button{display:flex;align-items:center;gap:9px}
@@ -220,7 +236,7 @@ main{background:linear-gradient(to bottom,#042238aa,#07273849 14%,transparent 24
 .replaying #travel{font-size:26px}
 @media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
 /* Keep the tee box and heavy renderer out of the default launch. */
-html:not([data-playing]) body>canvas,html:not([data-playing]) main,html:not([data-playing]) #load,html[data-playing] #welcome{display:none}
+html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([data-playing]) main,html:not([data-playing]) #load,html[data-playing] #welcome{display:none}
 #welcome{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
  padding:max(24px,calc(var(--safe-top) + 12px)) max(22px,env(safe-area-inset-right)) max(22px,calc(var(--safe-bottom) + 8px)) max(22px,env(safe-area-inset-left));
  display:flex;flex-direction:column;background:#082e38}
@@ -316,6 +332,32 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./honors.css?v=10.2"></head>
 <body>
 <canvas></canvas>
+<div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
+<svg id="takeaway" viewBox="0 0 740 1110" focusable="false">
+ <g id="raisedClub" stroke-linejoin="round">
+  <path d="M5 5L-97 -98" stroke="#24313a" stroke-width="5.5"/>
+  <path d="M5 4L-97 -99" stroke="#abb9bf" stroke-width="2"/>
+  <path id="raisedIron" d="M-91 -93L-103 -104L-111 -136Q-112 -143 -103 -141L-91 -137L-96 -106L-87 -96Z" stroke="#263342" stroke-width="2" fill="url(#chrome) #bcc7cf"/>
+  <g id="raisedWood" transform="translate(-111 -111) rotate(-24)">
+   <ellipse rx="24" ry="17" fill="#131c24" stroke="#849399" stroke-width="2"/>
+   <path d="M-19 -6Q-8 -20 12 -10Q-6 -11 -19 -6" fill="#94a9b8"/>
+   <path d="M-16 7Q-3 19 17 7" stroke="#6d767e" stroke-width="2" fill="none"/>
+  </g>
+ </g>
+</svg>
+<svg id="iron" viewBox="0 0 740 1110" focusable="false">
+ <defs>
+  <linearGradient id="chrome" x1="0" y1="0" x2=".22" y2="1">
+   <stop stop-color="#253040"/><stop offset=".23" stop-color="#fefffe"/><stop offset=".44" stop-color="#bfc7d0"/><stop offset=".7" stop-color="#586779"/><stop offset="1" stop-color="#141f27"/>
+  </linearGradient>
+ </defs>
+ <g id="shaft" stroke-linecap="round">
+  <path d="M0 0L222 252" stroke="#23303b" stroke-width="6.4"/>
+  <path d="M1 0L223 252" stroke="url(#chrome) #bcc7cf" stroke-width="4.4"/>
+  <path d="M211 240L222 252Q224 255 231 255L259 255Q269 255 267 244L264 232Q263 228 257 231L230 243Q227 245 224 242L216 235Z" stroke="#232c32" stroke-width="2" fill="url(#chrome) #bcc7cf"/>
+  <path d="M228 247L261 235M233 251L262 241" stroke="#3a4858" stroke-width="2"/>
+ </g>
+</svg></div>
 <canvas id="overlay"></canvas><main>
 <header><section>
 <div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
@@ -453,7 +495,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V10.6</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V10.6.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -562,8 +604,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V10.6</div>
+  <div class="welcome-version">V10.6.1</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=10.6"></script></body></html>
+<script type="module" src="./launch.js?v=10.6.1"></script></body></html>

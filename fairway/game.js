@@ -1,9 +1,10 @@
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
-import {createGolfer} from './golfer.js?v=10.6'
+import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
+import {createGolfer} from './golfer.js?v=10.6.1'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=10.6'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=10.6.1'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=9.7'
 import {recordRound} from './records.js?v=9.8'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -30,7 +31,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=9.8'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.6'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=10.6.1'
 const clubRoom=clubhouse()
 const daily=params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
@@ -210,7 +211,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','10.6')
+ u.searchParams.set('v','10.6.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -1679,64 +1680,80 @@ const shadow=mesh(new T.PlaneGeometry(2,2,4,4).rotateX(-PI/2),new T.MeshBasicMat
 shadow.frustumCulled=false
 const shadowPoints=shadow.geometry.attributes.position
 shadowPoints.setUsage(T.DynamicDrawUsage)
-// Live golf, local partners, the CPU and replays use one continuous rig.
-// Work in the golfer's frame, where the ball remains at the origin.
+// The original swing photographs are taken from the playing camera.
+// Keep the separate articulated model for the orbiting replay camera only.
 const player={visible:false}
-let rivalTurn=false,replayRig,rigOwner,pose=0,transition=0
+let rivalTurn=false,stance=$('stance'),stroke=$('swing'),silhouette=$('shade')
+let replayRig,pose=0,transition=0
 function swing(a,release=0){pose=a;transition=release}
 const golferScale=()=>clamp(4.6/cam.aspect,7.35,10.1)*min(.161,.267*cam.aspect)
+// The eight 740 x 1110 cells have different crops. Register them at the
+// planted foot and put the face of the club just behind the ball at address.
+const footX=[55,0,55,55,6,2,4,-31],footY=[2,0,2,0,0,0,2,0]
+// At address and through impact a steel iron replaces the photographed
+// wood below the grip. The shaft follows the hands in the original frames.
+const ironPoses={0:[433,681,1.10,1.21],1:[409,679,1,1],4:[403,679,.80,.82],5:[405,679,.76,.76]}
 function positionStance(clock){
- if(!player.visible){
-  if(replayRig)replayRig.visible=replayRig.shadow.visible=false
+ const sideView=!!replaying&&player.visible,hand=!rivalTurn&&golfer.left?-1:1
+ if(sideView&&!replayRig)replayRig=createGolfer(T,scene,{...golfer,...outfitFor(golfer)})
+ if(replayRig)replayRig.visible=replayRig.shadow.visible=sideView
+ stance.hidden=!player.visible||sideView
+ if(sideView){
+  const {dir,x:u0,z:v0,scale,swing,address}=replaying,co=cos(dir),si=sin(dir)
+  const base=meshFloor(u0,v0)
+  const elevation=(u,v)=>(meshFloor(u0+scale*(hand*u*co-v*si),v0-scale*(hand*u*si+v*co))-base)/scale
+  replayRig.rotation.y=-dir;replayRig.position.set(u0,base,-v0);replayRig.scale.set(scale*hand,scale,scale)
+  replayRig.pose(pose,swing.club,reducedMotion?0:clock,elevation,sun.position,ballRadius/scale,address,transition,swing.power)
   return
  }
- const owner=rivalTurn?other:golfer
- if(rigOwner!==owner||!replayRig){
-  releaseRig()
-  rigOwner=owner
-  replayRig=createGolfer(T,scene,{...owner,...outfitFor(owner)})
+ if(stance.hidden)return
+ // The first photo is an upright takeaway. Reusing it on the way
+ // down makes the head pop up immediately before the strike.
+ const cell=pose< -1.34?3:pose<-.44?2:pose<-.11&&!transition?0:pose<.04?1:pose<.26?4:pose<.67?5:pose<1.44?6:7
+ showLookFrame(cell)
+ cam.updateMatrixWorld()
+ const origin=new V(x,meshFloor(x,z)+ballRadius,-z)
+ const size=displayRadius(origin)
+ origin.y+=size-ballRadius
+ origin.applyMatrix4(cam.matrixWorldInverse)
+ const radius=size*h/(-2*origin.z*Math.tan(cam.fov*PI/360))
+ origin.applyMatrix4(cam.projectionMatrix)
+ const edge=w*(1+origin.x)*.5-radius
+ const sizeAtBall=min(.33*h/740,.525*w/740,(edge-4)/650)
+ // The takeaway was framed more tightly. Match the height of the
+ // other photographs while keeping the planted foot on the same spot.
+ const scale=cell===0?sizeAtBall*.928:sizeAtBall
+ const inset=sizeAtBall-scale
+ stance.classList.toggle('southpaw',hand<0)
+ // Both clubs and both portraits share one point at the ball's near
+ // edge. Mirror the entire pose including the shaft for a lefty.
+ const face=686
+ stance.style.left=(hand<0?edge+2*radius-(740-face)*sizeAtBall+550*inset:edge-face*sizeAtBall+190*inset)+'px'
+ stance.style.top=(h*(1-origin.y)*.5-918*sizeAtBall+1017*inset)+'px'
+ stance.style.width=740*scale+'px'
+ stance.style.opacity=busy?1-ease(sat((distanceTravelled-.073)/.042)):1
+ const wood=['Driver','3 wood','Hybrid'].includes(bag[club][1])
+ const iron=ironPoses[cell]&&!wood
+ // The rising shaft runs off the edge of the original crop. Finish
+ // it outside the photograph using the same fit as the two hands.
+ stance.classList.toggle('raised',cell===2)
+ if(cell===2){
+  stance.classList.toggle('wood',wood)
+  const kit=rivalTurn?other:golfer
+  const sx=1+((kit.build??50)-50)*.0024,sy=1+((kit.height??50)-50)*.00148
+  const a=footX[cell]+38*(1-sx),b=footY[cell]+1017-914*sy
+  $('raisedClub').setAttribute('transform','translate('+a+' '+b+') scale('+sx+' '+sy+')')
  }
- const dir=replaying?.dir??(angle+aim),u0=replaying?.x??x,v0=replaying?.z??z
- const scale=replaying?.scale??golferScale(),hand=owner.left?-1:1
- const co=cos(dir),si=sin(dir),base=meshFloor(u0,v0)
- const elevation=(u,v)=>(meshFloor(u0+scale*(hand*u*co-v*si),v0-scale*(hand*u*si+v*co))-base)/scale
- const clubName=replaying?.swing?.club??bag[club][1]
- const ready=replaying?.address??(pose<=0?1-transition:0)
- replayRig.visible=replayRig.shadow.visible=true
- replayRig.rotation.y=-dir;replayRig.position.set(u0,base,-v0);replayRig.scale.set(scale*hand,scale,scale)
- replayRig.pose(pose,clubName,reducedMotion?0:clock,elevation,sun.position,ballRadius/scale,ready,transition,replaying?.swing?.power??power)
-}
-// Reuse the current course view during the meter and downswing. Only the
-// animated model and its projected shadow need a fresh render each tick.
-const swingScene=new T.Scene()
-for(const light of scene.children)if(light.isLight)swingScene.add(light.clone())
-let backdrop=null
-function clearBackdrop(){
- if(!backdrop)return
- swingScene.background=null;backdrop.dispose();backdrop=null
-}
-function drawPlayer(){
- const stationary=player.visible&&!replaying&&!putt&&!won&&
-  (timing||drag?.mode==='swing'||busy&&distanceTravelled===0&&pose<=0)
- if(!stationary){
-  clearBackdrop()
-  renderer.render(scene,cam)
-  return
+ stance.classList.toggle('iron',!!iron)
+ if(iron){
+  const [left,top,sx,sy]=ironPoses[cell]
+  $('shaft').setAttribute('transform','translate('+left+' '+top+') scale('+sx+' '+sy+')')
  }
- const W=canvas.width,H=canvas.height
- if(!backdrop||backdrop.width!==W||backdrop.height!==H){
-  clearBackdrop()
-  backdrop=new T.WebGLRenderTarget(W,H,{depthBuffer:true})
-  replayRig.visible=replayRig.shadow.visible=false
-  renderer.setRenderTarget(backdrop)
-  renderer.render(scene,cam)
-  renderer.setRenderTarget(null)
-  swingScene.background=backdrop.texture
-  replayRig.visible=replayRig.shadow.visible=true
+ for(const el of [stroke,silhouette]){
+  el.style.left=footX[cell]*scale+'px';el.style.right=-footX[cell]*scale+'px'
+  el.style.top=footY[cell]*scale+'px';el.style.bottom=-footY[cell]*scale+'px'
+  el.style.backgroundPosition=(cell%4)*100/3+'% '+(cell<4?0:100)+'%'
  }
- swingScene.add(replayRig,replayRig.shadow)
- renderer.render(swingScene,cam)
- scene.add(replayRig,replayRig.shadow)
 }
 let distanceTravelled=0
 // A soft green bounce underneath the urethane cover, with a small
@@ -2426,7 +2443,7 @@ function draw(idle=false){
  if(flag.visible)waveFlag(clock)
  positionStance(clock);putterView()
  boxMarkers.visible=replaying?replaying.tee:rivalTurn?shots===1:!shots||busy&&!review&&shots===1
- drawPlayer()
+ renderer.render(scene,cam)
  if(!idle)overlay()
 }
 // Repaint wind, flag and idle posture at low cadence. While a finger is
@@ -2912,6 +2929,7 @@ function watchRival(){
  document.body.classList.add('busy','rivalTurn')
  $('view').textContent='Skip shot'
  $('replay').hidden=true
+ equipLook(other.look)
  ball.material.color.set(0xfffefa)
  // Find by stroke instead of array index. A penalty costs two strokes.
  const action=computerShot=rival.shots.find(a=>a.stroke===balls[1].shots+1)
@@ -2975,7 +2993,7 @@ function watchRival(){
   distanceTravelled=progress*action.t
   const [a,b,y]=shot.at(distanceTravelled)
   const lift=putt?0:contact(distanceTravelled,a,b,y)
-  player.visible=!putt&&progress<.23
+  player.visible=!putt&&progress<.115
   swing((.7+power*1.59)*(1-(1-sat((elapsed-impact)/425))**2),1)
   if(signature)followFeature(shot,distanceTravelled,angle,start,orientation,putt,a,b,lift)
   else if(!putt){
@@ -3111,7 +3129,7 @@ function hit(){
    if(signature){
     Y=splashed||putt?0:contact(t,X,Z,flightY)
     followFeature(shot,stamp,dir,begin,q,putt,X,Z,Y)
-    player.visible=!putt&&t<.23
+    player.visible=!putt&&t<.115
    }else if(!putt){
     const blend=ease(sat((t-.111)*3.6)),b=clamp(len*.118,5.1,32)*(1-.60*ease(t))
     const cx=X-b*sin(dir),cv=Z-b*cos(dir)
@@ -3121,7 +3139,7 @@ function hit(){
     const follow=new V(cx,max(height(cx,cv)+1.35,look.y+b*(.54+.20*sin(PI*t))),-cv)
     cam.position.copy(begin).lerp(follow,blend)
     cam.lookAt(look.add(new V(0,b*.117,0)));cam.quaternion.slerp(q,1-ease(sat(t*14)))
-    player.visible=t<.23
+    player.visible=t<.115
     if(splashed)return
    }
    if(!splashed)place(X,Z,Y)
@@ -3182,7 +3200,7 @@ function startMeter(){
   $('power').textContent=measure(sight(power).total)
   // The club, golfer and power arc share this clock.
   swing(-power*1.98)
-  if(!putt){positionStance(now*.001);drawPlayer();overlay()}
+  if(!putt){positionStance(now*.001);overlay()}
   else if(tier===2)overlay()
   else draw()
   frame=requestAnimationFrame(tick)
@@ -3793,7 +3811,7 @@ $('restart').onclick=()=>{
 }
 $('welcomeMenu').onclick=()=>{
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','10.6');location.replace(home.href)
+ home.searchParams.set('v','10.6.1');location.replace(home.href)
 }
 // The course, aiming overlay and input share one CSS-sized surface.
 let resizeFrame=0,lastRatio=0
@@ -3801,7 +3819,6 @@ function size(){
  resizeFrame=0
  const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight
  if(!width||!height||(width===w&&height===h&&lastRatio===devicePixelRatio))return
- clearBackdrop()
  w=width;h=height;lastRatio=devicePixelRatio
  fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)))
  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -3818,7 +3835,6 @@ canvas.addEventListener('webglcontextlost',e=>{
  interruptContact()
 })
 canvas.addEventListener('webglcontextrestored',()=>{
- clearBackdrop()
  if(!document.hidden&&range)draw()
 })
 window.addEventListener('pageshow',e=>{
@@ -3833,7 +3849,6 @@ if(window.ResizeObserver)new window.ResizeObserver(queueSize).observe(document.b
 size()
 busy=won=false
 function releaseRig(){
- clearBackdrop()
  if(!replayRig)return
  scene.remove(replayRig,replayRig.shadow)
  const resources=new Set()
@@ -3847,6 +3862,7 @@ function releaseRig(){
 }
 function dress(){
  clubRoom.badge(golfer)
+ equipLook(golfer)
  ball.material.color.set(ballFor(golfer))
 }
 function openClub({showRecords=false}={}){

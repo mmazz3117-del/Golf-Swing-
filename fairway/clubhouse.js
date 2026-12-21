@@ -1,7 +1,7 @@
 // One device can host four independent golfers. Keep the first solo save on
 // its original key so installing this version never restarts an existing round.
-import {outfits, previewLook} from './looks.js?v=10.6'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=10.6'
+import {outfits, previewLook} from './looks.js?v=10.6.1'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,escapeText as esc} from './studio.js?v=10.6.1'
 import {venueArt} from './catalog-art.js?v=10.6'
 import {openRange} from './range.js?v=10.4'
 import {catalog} from './courses.js?v=9.8'

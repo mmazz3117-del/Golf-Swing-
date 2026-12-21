@@ -315,23 +315,24 @@ export function createGolfer(T,scene,kitColors={}){
   line(neck,base,.068*sleeveFit,skin,.059*(woman?.9:1))
   dark(hips.p,chest.p,.167*build);dark(neck,head.position,.098)
   dark(head.position,head.position.clone().add(v(.129,-.011,0).applyQuaternion(head.quaternion)),.078)
-  const start=[-.671+shorter*.69,.842,.086,0]
+  // Match the relaxed, low grip in the playing view. Carry the hands
+  // toward the target as the hips open, keeping the lead arm extended.
+  const start=[-.694+shorter*.70,.808-.108*shorter-.216*(stature-1),.085-.125*unwind,0]
   const keys=back?[start,[-.658,.937,.416,1.03],[-.714,1.224,.631,2.18],[-.86,1.55,.639,3.32],[-1.021,1.772,.507,4.36]]:
    [start,[-.658,.93,-.395,1.14],[-.724,1.222,-.642,2.28],[-.946,1.562,-.686,3.57],[-1.327,1.772,-.389,4.63]]
   const [hx,hy,hz,radian]=path(keys,p,back)
   // Fit the reach and shaft from a shared address pose. Scaling the rig itself
   // would move the feet off sloping ground and change the point of impact.
   const wrist=v(hx+shorter*.48*rotate-.049*lag,hy*stature+lift*.81-.083*lag,hz-.06*lag)
-  // Rest the heel just inside the ball so it remains visible down the
-  // target line. Keep a fixed shaft length through the waggle and release.
+  // A small waggle behind the ball avoids lifting both elbows.
   const waggle=settled*(1-smooth(p*5))*(1+.038*sin(clock*3.8))
   const toe=v(-.035,drive?.047:.035,ballRadius+(drive?.054:.024))
   const address=v(start[0],start[1]*stature+heightShift*.81,start[2])
   const neutral=toe.clone().sub(address)
   const shaftLength=neutral.length()
-  toe.x-=(drive?.123:.103)*waggle
-  toe.z+=.064*waggle
-  toe.y+=.004*waggle
+  toe.x-=.009*waggle
+  toe.z+=.031*waggle
+  toe.y+=.003*waggle
   neutral.subVectors(toe,address).setLength(shaftLength)
   wrist.add(toe.clone().sub(neutral).sub(address))
   const hinge=new T.Quaternion().setFromAxisAngle(v(-.814,-.58,0).normalize(),back?radian+.26*lag:-radian)
