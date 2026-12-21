@@ -1,3 +1,4 @@
+import {asCharacter} from './cast.js?v=11.5'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -24,7 +25,8 @@ function source(preset){
   const img=new Image()
   img.onload=()=>resolve(img)
   img.onerror=()=>{delete assets[preset];reject(new Error('Swing art unavailable'))}
-  img.src=new URL(preset==='woman'?'./art/woman.webp':'./art/golfer.webp',import.meta.url).href
+  const path=preset==='cast'?'./art/cast-v115.webp':preset==='woman'?'./art/woman.webp':'./art/golfer.webp'
+  img.src=new URL(path,import.meta.url).href
  })
 }
 const limit=x=>Math.max(0,Math.min(1,x))
@@ -33,13 +35,15 @@ const rgb=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16))
 const gloves={black:'#29303b',mint:'#67efbb',plaid:'#27385e'}
 const shoes={brown:'#935731',navy:'#233458',neon:'#dfff5a'}
 function style(player){
- const p=typeof player==='string'?{look:player}:player||{}
+ const p=typeof player==='string'?{look:player}:asCharacter(player||{})
  const preset=p.preset==='woman'?'woman':'man'
  const look={...find(p.look),preset,
   skin:valid(p.skin)?p.skin:'',hair:p.hair||'short',
   hairColor:valid(p.hairColor)?p.hairColor:'#302018',
   hat:p.hat||'match',beard:p.beard||'none',shades:p.shades||'none',
   glove:p.glove||'white',shoes:p.shoes||'white'}
+ // If a card cannot load its 3D portrait, the photo still wears its colors.
+ if(p.character&&valid(p.shirt)&&valid(p.cap))Object.assign(look,{id:p.character,shirt:p.shirt,cap:p.cap})
  // Keep the reusable, detailed portrait independent of dimensions so
  // dragging either slider needs just three scaled draws per update.
  return {...look,key:JSON.stringify(look),height:limit((p.height??50)/100)*2-1,build:limit((p.build??50)/100)*2-1}
@@ -342,10 +346,33 @@ function fit(ctx,source,kit,cell,crop=[0,0,740,1110]){
 const original=style('tide').key
 const requests=new WeakMap()
 let portraitKey
+// Baked from the on-course meshes with a studio light and a relaxed finish.
+// Each column holds a square portrait and the full-length golfer below it.
+// One shared image keeps the picker independent of the course's WebGL context.
+const guestColumns=['solstice','riptide','sundown','orbit','slugger','blitz']
 export async function previewLook(canvas,player,mode='full'){
  if(!canvas)return false
  const request={}
  requests.set(canvas,request)
+ let column=guestColumns.indexOf(player?.character)
+ if(column>=0){
+  const atlas=await source('cast').catch(()=>null)
+  if(requests.get(canvas)!==request)return false
+  if(atlas){
+   // The last two cells are printed in reverse for the southpaw CSS flip.
+   if(canvas.classList?.contains('mirrored')||canvas.classList?.contains('mg-left')){
+    if(player.character==='slugger')column=6
+    if(player.character==='orbit')column=7
+   }
+   const close=mode==='head'||mode==='portrait',h=close?320:480
+   const width=mode==='body'?240:320
+   canvas.width=width;canvas.height=h
+   const ctx=canvas.getContext('2d')
+   if(!ctx)return false
+   ctx.drawImage(atlas,column*320+(320-width)/2,close?0:320,width,h,0,0,width,h)
+   return true
+  }
+ }
  const kit=style(player)
  const image=await source(kit.preset).catch(()=>null)
  if(!image||requests.get(canvas)!==request)return false

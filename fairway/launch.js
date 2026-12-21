@@ -1,12 +1,12 @@
 import {longHoles} from './long-holes.js?v=11.3'
-import {careerHome} from './career-home.js?v=11.4.2'
+import {careerHome} from './career-home.js?v=11.5'
 import {confirmNewRound} from './round-menu.js?v=11.1'
-import {clubhouse} from './clubhouse.js?v=11.4.2'
-import {welcomeDaily} from './daily.js?v=11.4.2'
+import {clubhouse} from './clubhouse.js?v=11.5'
+import {welcomeDaily} from './daily.js?v=11.5'
 import {catalog} from './courses.js?v=11.1'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.4.2').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.5').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -26,7 +26,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.4.2')
+  dest.searchParams.set('v','11.5')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(practice)dest.searchParams.set('practice',practice)
@@ -129,7 +129,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  by('lieDemo').onclick=()=>open(catalog.find(c=>c.id==='augusta'),9,false,'fairway')
  by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,true)
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
- by('openWelcomeClub').onclick=()=>club.open({
+ const openClub=page=>club.open({page,
   slug:preferred.id,onCareer:career,
   isPractice:false,atWelcome:true,start:id=>open(catalog.find(c=>c.id===id)),changed:career.refresh,
   progress:(key,id)=>{
@@ -137,6 +137,16 @@ if(document.documentElement.hasAttribute('data-playing')){
    return progressed(s)?'Hole '+holeFor(s,course):''
   }
  })
- if(new URLSearchParams(location.search).has('choose'))show('play')
+ by('openWelcomeClub').onclick=()=>openClub()
+ by('openUpgrades').onclick=club.openUpgrades=()=>openClub('upgrades')
+ by('openCast').onclick=()=>openClub('characters')
+ if(club.catchup.events){
+  const note=by('earnedBack')
+  note.hidden=false
+  note.textContent='+'+club.catchup.total.toLocaleString('en-US')+' pts from '+club.catchup.events+' completed tournament'+(club.catchup.events===1?'':'s')
+ }
+ const query=new URLSearchParams(location.search)
+ if(query.has('choose'))show('play')
+ else if(!by('careerHub').open&&['upgrades','characters'].includes(query.get('club')))openClub(query.get('club'))
  addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 }

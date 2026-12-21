@@ -100,7 +100,7 @@ export function puttCupTime(path,pin){
 // dir already includes the player's signed miss. Forgiveness corrects only
 // that miss, never the player's chosen line, break, or the wind.
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
- driver,ballType,error=0,surface,lieLab,green:contours},greenOverride){
+ driver,ballType,error=0,surface,lieLab,green:contours,windResistance=0},greenOverride){
  if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
  const drive=!putt&&clubName==='Driver'
  if(drive&&driver==='forgiving'){error*=.5;dir-=error}
@@ -112,7 +112,9 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const factor=putt?1:1+spin*.055
  const lengthYd=length*factor+boost
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
- const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))
+ // Wind speed stays the same on the HUD, flag and course. Only the
+ // ball's response to wind changes, and putts never use this force.
+ const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))*(1-windResistance/100)
  // Let the slope matter as the putt slows. Preserve the tap-in response
  // inside a foot and ease up to the full break over the next eight feet.
  const breakScale=putt?length*1.5*(1+ease(min(1,max(0,(length*3-1)/8)))):0
@@ -164,8 +166,10 @@ export function lineUp(opts,u,v){
 
 // Reward precision without snapping several yards to the mark. Taper the
 // assist out continuously, so one pixel never jumps across the whole zone.
-export function swingPower(raw,goal,putt,milled){
- const radius=min(1,goal*1.5)*(putt?.010:.0065)*(putt&&milled?1.5:1)
+export function swingPower(raw,goal,putt,bonus=0){
+ // Old callers pass a boolean for a level-one milled putter.
+ if(typeof bonus==='boolean')bonus=putt&&bonus?50:0
+ const radius=min(1,goal*1.5)*(putt?.010:.0065)*(1+bonus/100)
  const miss=raw-goal,amount=abs(miss)
  if(amount<=radius)return goal
  const weight=1-ease(min(1,(amount-radius)/(3*radius)))

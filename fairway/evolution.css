@@ -1,0 +1,112 @@
+/* Home shortcuts, character selection, Clubhouse equipment and tour winnings */
+#welcomeActions :is(#openCast,#openUpgrades){
+ display:grid;grid-template-columns:auto auto;gap:2px 8px;text-align:left;align-items:center;justify-content:center;
+ min-height:54px;padding:8px 4px;background:linear-gradient(150deg,#184b46f7,#092c34fa);border-color:#bee4d573
+}
+#welcomeActions :is(#openCast,#openUpgrades) span{grid-column:2;font-size:11px;font-weight:610;color:#a3efdb}
+#welcomeActions :is(#openCast,#openUpgrades) svg{grid-row:1/3;color:#ffde9b;width:25px;height:25px}
+#earnedBack{font-size:12px;grid-column:1/-1;text-align:center;font-weight:640;color:#ffe0a5;padding:7px;background:#042933e8;border-radius:12px}
+#clubhouse .studioTabs{margin:10px 0}
+#clubhouse .studioTabs button{height:auto;min-height:40px}
+#clubhouse .castStage{isolation:isolate;position:relative;display:grid;grid-template-columns:44% 1fr;align-items:center;gap:0;
+ border:1px solid #e0f1e32e;min-height:154px;height:clamp(155px,21dvh,198px);border-radius:17px;overflow:hidden;
+ background:linear-gradient(110deg,var(--tone),#082932 74%)}
+#clubhouse .castStage:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 19% 27%,#fffae285,transparent 54%),linear-gradient(116deg,transparent 33%,#fff2 33%,#fff2 35%,transparent 35%,transparent 36%,#fff1 36%,#fff1 37%,transparent 37%,#051e29c9 58%),linear-gradient(transparent 60%,#001927bb)}
+#clubhouse .castStage:after{content:"";position:absolute;bottom:3%;left:5%;width:34%;height:9%;z-index:-1;background:radial-gradient(ellipse,#03111b9c,transparent 66%)}
+#clubhouse .castStage canvas{width:100%;height:100%;min-height:0;position:absolute;inset:0 auto 0 0;width:44%;padding:4px;object-fit:contain;background:none;border-radius:0;filter:drop-shadow(-2px 3px 4px #0004)}
+#clubhouse .castStage>div{grid-column:2;padding-right:14px;text-align:left;min-width:0}
+#clubhouse .castStage strong{font-size:clamp(24px,7vw,32px);line-height:1.12;margin:5px 0 3px;letter-spacing:-.7px;color:#fffaee}
+#clubhouse .castStage span{font-size:13px;color:#e2ece9}
+#clubhouse .castStage .gold{margin-top:13px;padding:6px 4px;min-height:42px;height:auto;font-size:clamp(12px,3.6vw,15px)}
+.castGrid,.kitGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+:is(#clubhouse,#myGolfer) .castGrid button{isolation:isolate;position:relative;height:clamp(110px,15.4dvh,148px);overflow:hidden;padding:0;
+ background:radial-gradient(ellipse at 50% 42%,#ffffff51,transparent 64%),linear-gradient(158deg,var(--tone),#082d37 83%);
+ border-radius:14px;border:1px solid #c8ded64a;display:flex;align-items:flex-end;min-width:0}
+:is(#clubhouse,#myGolfer) .castGrid canvas{position:absolute;inset:0 0 auto 0;width:100%;height:79%;object-fit:contain;object-position:center bottom;
+ border-radius:0;background:none;z-index:-1;padding-top:3px;filter:drop-shadow(-2px 2px 3px #01191d80)}
+:is(#clubhouse,#myGolfer) .castGrid span{
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;gap:1px;
+ background:linear-gradient(transparent,#04222ced 45%,#061f28);padding:27px 3px 8px;color:#fffaef;font-size:clamp(12px,3.65vw,16px);line-height:1.16
+}
+.castGrid em{font:630 9px/1.4 system-ui;letter-spacing:1.2px;color:#b6ded9;text-transform:uppercase}
+.castGrid i{position:absolute;top:5px;left:5px;font:740 10px/1 system-ui;background:#04212dd9;border-radius:6px;color:#ffdca2;min-width:20px;padding:4px 3px}
+:is(#clubhouse,#myGolfer) .castGrid button[aria-pressed=true],#clubhouse .kitGrid button[aria-pressed=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.castGrid [aria-pressed=true] b{color:var(--mint)}
+#clubhouse .useBase{width:100%;margin:10px 0 0;padding:6px 12px;height:auto;min-height:42px;justify-content:space-between;background:#0002;border:1px solid #9cbfaa70;font-size:13px;color:var(--mint);border-radius:12px}
+#clubhouse .useBase span{color:#fff}
+#myGolfer .yourStyle{display:flex;gap:4px;background:#032127;padding:4px;border-radius:14px;margin:0 0 12px}
+#myGolfer .yourStyle button{flex:1;border-radius:10px;padding-inline:4px;border:1px solid transparent;background:transparent;color:#dae7de}
+#myGolfer .yourStyle [aria-pressed=true]{background:#225750;color:var(--mint);border-color:#6de4c77a}
+#myGolfer .castGrid button{height:clamp(115px,17dvh,150px)}
+/* Faceplate and fittings. The three bars match the three purchase levels. */
+#clubPanel .kitStage{
+ background:radial-gradient(ellipse at 91% 9%,#3a746961,transparent 63%),linear-gradient(131deg,#113c40,#06232c);
+ border:1px solid #d4fae43d;border-radius:16px;padding:12px 14px 13px;text-align:left
+}
+.kitStage .kitHeading{display:flex;align-items:center;position:relative;min-height:50px}
+.kitHeading>div{max-width:68%;z-index:1}
+.kitHeading small{font-weight:700;color:#ffdd99;letter-spacing:1.4px}
+.kitHeading strong{font-size:clamp(21px,6vw,27px);letter-spacing:-.4px;color:#fffae8;margin-top:3px;line-height:1.09}
+#clubPanel .kitArt{display:block;width:100%;height:clamp(43px,6.4dvh,60px);pointer-events:none;filter:drop-shadow(0 4px 5px #010d1655)}
+#clubPanel .kitHeading .kitArt{position:absolute;width:33%;height:72px;right:0;top:50%;transform:translateY(-50%)}
+#clubPanel .kitStage p{font-size:13px;line-height:1.3;color:#ebf5ee;margin:10px 0 0}
+#clubPanel .kitStage p b{color:#a9f7dd}
+#clubPanel .kitStage p.kitNow{color:#bfdad2;font-size:12px}
+#clubPanel .kitStage p+p{margin-top:5px}
+.kitSale{display:flex;gap:8px;margin-top:11px;align-items:center}
+#clubPanel .kitSale button{height:auto;min-height:42px;line-height:1.2;padding:7px 5px;border-radius:12px}
+#clubPanel .kitSale .gold{font-size:clamp(13px,3.55vw,15px);flex:1}
+#clubPanel .kitSale .toggleKit{min-width:25%;font-size:13px;background:#20464a}
+.kitMax{margin:auto;color:var(--mint);font-size:14px}
+#clubhouse .kitGrid button{height:auto;padding:5px 4px 8px;display:flex;flex-direction:column;gap:2px;background:linear-gradient(145deg,#ffffff0c,#00000018),#0a2e34;border:1px solid #c3ecdf33;border-radius:13px;font-size:14px;font-weight:600}
+#clubhouse .kitGrid button[aria-pressed=true]{background:radial-gradient(ellipse at top,#468a75,#124640 85%)}
+.kitGrid button>span{font-size:11px;color:#ffdf9e;font-variant-numeric:tabular-nums}
+.levelBars{display:flex;gap:3px;margin-top:5px;width:70%}
+.levelBars i{flex:1;height:3px;border-radius:3px;background:#ffffff27}
+.levelBars .lit{background:#92efd1}
+.levelBars.stored .lit{background:#ffdd9c}
+.kitLevels{font:600 12px/1.4 system-ui;color:#d1e5df}
+.kitLevels summary{color:#ffe1a0;padding:14px 4px 9px;font-size:13px}
+.kitLevels div{display:flex;gap:9px;border-top:1px solid #8ebcaa36;padding:8px 4px;align-items:center}
+.kitLevels span{flex:1}
+.kitLevels em{font-style:normal;color:#ffdfa7}
+.kitLevels b{color:#a5f5d3}
+#clubhouse #clubNotice:not(:empty){font-weight:630;line-height:1.22}
+.tourBonus{display:block;margin:13px 0;padding:0 13px;border-radius:15px;background:linear-gradient(120deg,#215649,#0e3b3d);color:#eef3ec;border:1px solid #ffd99065;text-align:left}
+.tourBonus summary{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 0;font-size:14px;font-weight:680;cursor:pointer;list-style:none}
+.tourBonus summary::-webkit-details-marker{display:none}
+.tourBonus summary span:before{content:'▸';color:#ffdf9e;margin-right:6px}
+.tourBonus details[open] summary span:before{content:'▾'}
+.tourBonus summary b{color:#ffdf98;font-size:17px;letter-spacing:-.25px}
+.tourBonus ul{padding:0;margin:0 0 12px;list-style:none}
+.tourBonus li{padding:4px 0;display:flex;justify-content:space-between;font-size:13px}
+.tourBonus li b{color:#a3f3dc}
+.tourBonus p{color:#ffdf9c;font-size:12px;text-align:left}
+:is(#result,#careerHub) .clubWallet{width:100%;min-height:46px;height:auto;border:1px solid #96e2c24f;justify-content:space-between;padding:10px 12px;margin:12px 0 0;background:#70c9aa11;border-radius:14px;font-size:13px;color:#d3e8e2;font-weight:540;text-align:left;gap:4px}
+:is(#result,#careerHub) .tourBonus .clubWallet{border:0;border-radius:0;border-top:1px solid #d2f6e72b;background:transparent;padding:10px 0;margin:0}
+:is(#result,#careerHub) .clubWallet strong{font:730 13px/1.25 system-ui;color:#adf8df;text-align:right}
+.clubWallet b{color:#fff}
+@media(max-width:380px){
+ #clubhouse form strong{font-size:21px;gap:3px}
+ #clubhouse form strong img,#clubhouse form #balance svg{display:none}
+ #clubhouse #balance{font-size:12px}
+ #clubhouse .studioTabs button,.kitSale button{font-size:12px}
+ .tourBonus{padding:0 8px}
+ .tourBonus summary,:is(#result,#careerHub) .clubWallet{font-size:12px}
+ .tourBonus summary b{font-size:15px}
+ #clubhouse .kitGrid button{font-size:13px}
+ #welcomeActions :is(#openCast,#openUpgrades){font-size:14px;gap:2px 5px}
+}
+@media(max-height:780px){
+ #welcomeActions{gap:8px}
+ #welcome .welcome-brand .brandMark{height:clamp(46px,10dvh,76px)}
+ #welcome .welcome-inner{gap:13px}
+ #welcome .welcome-brand h1{margin:2px 0 7px}
+ #clubPanel .kitGrid button{padding:4px 3px 6px}
+ #clubPanel .kitArt{height:43px}
+ .kitGrid .levelBars{margin-top:2px}
+}
+@media(min-height:781px) and (max-height:885px){
+ #clubhouse .kitGrid button{padding:3px 4px 6px}
+ #clubPanel .kitGrid .kitArt{height:47px}
+}

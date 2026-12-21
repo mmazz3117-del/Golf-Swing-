@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.4.2">
-<link rel="modulepreload" href="./clubhouse.js?v=11.4.2">
-<link rel="modulepreload" href="./studio.js?v=10.6.1">
+<link rel="modulepreload" href="./launch.js?v=11.5">
+<link rel="modulepreload" href="./clubhouse.js?v=11.5">
+<link rel="modulepreload" href="./studio.js?v=11.5">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
-<link rel="modulepreload" href="./flight.js?v=10.4">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.4.2">
+<link rel="modulepreload" href="./flight.js?v=11.5">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.5">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -338,6 +338,7 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./career.css?v=11.4">
 <link rel="stylesheet" href="./my-golfer.css?v=11.3">
 <link rel="stylesheet" href="./sponsors.css?v=11.3">
+<link rel="stylesheet" href="./evolution.css?v=11.5">
 <link rel="stylesheet" href="./long-holes.css?v=11.3"><style>
 .newCourse{display:inline-block;vertical-align:middle;margin-left:6px;font:750 9px/1.45 system-ui;letter-spacing:.8px;text-transform:uppercase;color:#ffdd8e}
 .slopeKey{display:none;border-radius:18px;border:1px solid #d2f7ee45;background:#062c32ec;color:white;align-items:center;justify-content:center;padding:3px 11px 3px 3px;gap:9px;font:650 11px/1.25 system-ui;white-space:nowrap;pointer-events:none}
@@ -543,7 +544,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.4.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.5</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -598,7 +599,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <p>New Career Mode seasons feature 23 tournaments of 18 holes each. Choose Amateur for lighter winds and easier opponents, Club for standard play or Pro for stronger winds and tougher opponents. Once you start a tournament, changes apply to the next one. Resume tournament returns you to your ball or to the next tee after a completed hole. Tap the tournament name during play to check the leaderboard. Restart event clears only your unfinished tournament.</p>
  <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players, then tap the course name to pick a course. Find your last 10 rounds and best scores under Records. Each course saves each matchup separately on this device.</p>
  <p>Tap Surprise me on the Play tab to pick another course at random. You can still change it before you start.</p>
- <p>Use My Golfer to customize a player. In Locker, pick a shirt and accessories, then tap Save look. Open Saved to wear that combination again. Each golfer can keep 12 looks. For a different ball color, open Pro Shop and tap Colors.</p>
+ <p>Pick a free character in My Golfer or switch back to your own look. Pro Shop upgrades improve your equipment for the course and the tour. Daily Three keeps everyone on standard gear. In Locker, pick a shirt and accessories, then tap Save look. Open Saved to wear that combination again. Each golfer can keep 12 looks. For a different ball color, open Pro Shop and tap Colors.</p>
  <p>In Pro Shop, select a driver or ball and tap Try on range. Compare a clean drive, an off-center shot or a wedge, or swipe up on the range to try your own line. Replaying your swipe with different gear is free. Daily Three always uses standard equipment.</p>
  <p>Both players tee off. After that, whoever is farther from the cup plays next, even if that means taking two shots in a row. The lower score on each hole earns the first shot on the next tee. A tie keeps the same tee order.</p>
  <p>In a two-player game, pass the phone when the next name appears. Against the computer, tap Skip shot to jump to the result of that shot. The stroke still counts. Tap the score next to the shot number to open your scorecard. E means even par. A minus sign means under par and a plus means over. Out and In show totals for completed holes on the front and back nine. The player with the fewest total strokes wins.</p>
@@ -640,6 +641,9 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    </button>
    <button id="choosePractice">Practice</button>
    <button id="openWelcomeClub">Clubhouse</button>
+   <button id="openCast" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q7 5 12 8Q17 5 22 8L20 14Q17 19 12 15Q7 19 4 14ZM6 11L9 12M18 11L15 12"/></svg>Characters<span id="castName">6 free looks</span></button>
+   <button id="openUpgrades" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V7a5 5 0 0 1 10 0v2M4 8h16l1 13H3ZM9 15l3-3 3 3m-3-3v6"/></svg>Pro Shop<span id="shopBalance"></span></button>
+   <div id="earnedBack" role="status" hidden></div>
    <button id="islandDemo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18V3l12 4-12 4M4 16q-6 5 7 5t5-5"/></svg>Try the island green · Sawgrass 17 <span>›</span></button>
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
@@ -662,8 +666,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.4.2</div>
+  <div class="welcome-version">V11.5</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.4.2"></script></body></html>
+<script type="module" src="./launch.js?v=11.5"></script></body></html>

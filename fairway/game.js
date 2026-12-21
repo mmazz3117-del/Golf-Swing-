@@ -1,22 +1,23 @@
-import {breakFlow} from './break-flow.js?v=11.4.2'
+import {breakFlow} from './break-flow.js?v=11.5'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.4.2'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.5'
 import {levelFor} from './tour.js?v=11.4'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.4.2'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.5'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
-import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.4.2'
+import {equipLook,showLookFrame} from './looks.js?v=11.5'
+import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.4.2'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.5'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
-import {playRival} from './rival.js?v=10.4'
+import {playRival} from './rival.js?v=11.5'
 import {createWoods} from './woods.js?v=11.1'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=9.8'
@@ -36,10 +37,10 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=10.4'
-import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
+import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.4.2'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.5'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -102,8 +103,8 @@ if(career?.step>0){
  clubRoom.award(first,slot,career.receipt,j,scores[j],tourHoles[j].par)
 }
 // Cosmetic choices carry over, but a daily entry always has the same equipment.
-const fitted=(p,item)=>!daily&&isFitted(p,item)
-let golfer=first
+let golfer=first,fit
+const loadFittings=()=>performanceFor(daily?null:golfer)
 const opponents=paired&&Array.isArray(saved.opponents)?saved.opponents:[]
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
 const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:scores.length
@@ -255,7 +256,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.4.2')
+ u.searchParams.set('v','11.5')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -402,7 +403,7 @@ function showResult(){
  if(career){
   $('tourHome').hidden=career.final
   try{
-   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par))
+   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par),clubRoom.credit,()=>openClub({page:'upgrades'}))
   }catch(e){saveProblem(career.id,e)}
   return
  }
@@ -1786,12 +1787,13 @@ const shadow=mesh(new T.PlaneGeometry(2,2,4,4).rotateX(-PI/2),new T.MeshBasicMat
 shadow.frustumCulled=false
 const shadowPoints=shadow.geometry.attributes.position
 shadowPoints.setUsage(T.DynamicDrawUsage)
-// The original swing photographs are taken from the playing camera.
-// Keep the separate articulated model for the orbiting replay camera only.
+// Keep the original photographs for personalized golfers. The cast uses
+// its replay model at address, through impact and in the follow-through.
 const player={visible:false}
 let rivalTurn=false,stance=$('stance'),stroke=$('swing'),silhouette=$('shade')
 let replayRig,pose=0,transition=0
 function swing(a,release=0){pose=a;transition=release}
+const playingCharacter=()=>!rivalTurn&&!!golfer.character
 const golferScale=()=>clamp(4.6/cam.aspect,7.35,10.1)*min(.161,.267*cam.aspect)
 // The eight 740 x 1110 cells have different crops. Register them at the
 // planted foot and put the face of the club just behind the ball at address.
@@ -1800,16 +1802,22 @@ const footX=[55,0,55,55,6,2,4,-31],footY=[2,0,2,0,0,0,2,0]
 // wood below the grip. The shaft follows the hands in the original frames.
 const ironPoses={0:[433,681,1.10,1.21],1:[409,679,1,1],4:[403,679,.80,.82],5:[405,679,.76,.76]}
 function positionStance(clock){
- const sideView=!!replaying&&player.visible,hand=!rivalTurn&&golfer.left?-1:1
- if(sideView&&!replayRig)replayRig=createGolfer(T,scene,{...golfer,...outfitFor(golfer)})
- if(replayRig)replayRig.visible=replayRig.shadow.visible=sideView
- stance.hidden=!player.visible||sideView
- if(sideView){
-  const {dir,x:u0,z:v0,scale,swing,address}=replaying,co=cos(dir),si=sin(dir)
+ const modeled=player.visible&&(!!replaying||playingCharacter()),hand=!rivalTurn&&golfer.left?-1:1
+ if(modeled&&!replayRig)replayRig=createGolfer(T,scene,{...golfer,...outfitFor(golfer)})
+ if(replayRig)replayRig.visible=replayRig.shadow.visible=modeled
+ stance.hidden=!player.visible||modeled
+ if(modeled){
+  const {dir,x:u0,z:v0,scale,swing,address}=replaying||{
+   dir:angle+aim,x,z,scale:golferScale(),swing:{club:bag[club][1],power},address:1-transition
+  }
+  const co=cos(dir),si=sin(dir)
   const base=meshFloor(u0,v0)
   const elevation=(u,v)=>(meshFloor(u0+scale*(hand*u*co-v*si),v0-scale*(hand*u*si+v*co))-base)/scale
   replayRig.rotation.y=-dir;replayRig.position.set(u0,base,-v0);replayRig.scale.set(scale*hand,scale,scale)
-  replayRig.pose(pose,swing.club,reducedMotion?0:clock,elevation,sun.position,ballRadius/scale,address,transition,swing.power)
+  // The live ball has a minimum screen size. Align the clubface with its
+  // near edge, keeping replay geometry at the physical radius.
+  const radius=replaying?ballRadius:displayRadius(new V(u0,base+ballRadius,-v0))
+  replayRig.pose(pose,swing.club,reducedMotion?0:clock,elevation,sun.position,radius/scale,address,transition,swing.power,null,!replaying)
   return
  }
  if(stance.hidden)return
@@ -1980,7 +1988,8 @@ const highlights=[null,null]
 const groundView=lieLab&&!drill?approach({practice:isPractice,ready,reset:compareLie,current:()=>sight()}):null
 const driver=()=>daily?'stock':golfer.driver
 const ballType=()=>daily?'stock':golfer.ballType
-const opts=()=>({x,z,putt,lieLab,wind,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
+const powerAt=raw=>swingPower(raw,goal,putt,timingBonus(bag[club][1],fit))
+const opts=()=>({x,z,putt,lieLab,wind,windResistance:fit.ball,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
 // The uncorrected aim stays stable through drag, pinch, gear changes
 // and the power meter. Only the live path knows about break and drift.
 let cachedShot,cachedLine
@@ -2056,8 +2065,8 @@ function recommend(){
 }
 function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);lie=surface(x,z);putt=lie==='Green'
- bag=available(lie,shots,d)
- if(fitted(golfer,'woods'))bag=bag.map(([n,c])=>[n+(['Driver','3 wood'].includes(c)?10:0),c])
+ fit=loadFittings()
+ bag=fitBag(available(lie,shots,d),lie,fit)
  spin=power=aim=alignment=0;drag=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
  $('dist').textContent=measure(d)+' to pin';$('shot').textContent=drill&&shots===par-2?'For birdie':'Shot '+(shots+1)
@@ -3491,13 +3500,16 @@ function startMeter(){
   previous=now
   const v=((now-start)/1440)%2
   const amount=limit*(1-abs(v-1))
-  power=swingPower(clamp(amount,.012,1),goal,putt,putt&&fitted(golfer,'putter'))
+  power=powerAt(clamp(amount,.012,1))
   $('fill').style.width=power*100+'%'
   $('readout').textContent='Power · '+Math.round(power*100)+'%'
   $('power').textContent=measure(sight(power).total)
   // The club, golfer and power arc share this clock.
-  swing(-power*1.98)
-  if(!putt){positionStance(now*.001);overlay()}
+  // On a slow GPU leave the cast at its current pose while the meter
+  // runs. hit() completes the takeaway from that pose before impact.
+  const holdCast=!putt&&playingCharacter()&&tier===2
+  if(!holdCast)swing(-power*1.98)
+  if(!putt&&!playingCharacter()){positionStance(now*.001);overlay()}
   else if(tier===2)overlay()
   else draw()
   frame=requestAnimationFrame(tick)
@@ -3893,8 +3905,8 @@ canvas.onpointermove=e=>{
  // Give delicate chips and short putts enough travel above the gesture threshold.
  const full=min(h*.155,138),mark=max(22,goal*full)
  const raw=clamp(drag.pull<=mark?goal*drag.pull/mark:goal+(1-goal)*(drag.pull-mark)/max(1,full-mark),0,1)
- power=swingPower(raw,goal,putt,putt&&fitted(golfer,'putter'))
- alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(fitted(golfer,'grip')?.75:1)
+ power=powerAt(raw)
+ alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(1-fit.grip/100)
  update()
  if(drag.pull-dy>max(15,drag.pull*.42)){drag=null;if(putt)address();hit()}
 }
@@ -4098,7 +4110,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.4.2')
+ home.searchParams.set('v','11.5')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4178,24 +4190,24 @@ function releaseRig(){
 }
 function dress(){
  clubRoom.badge(golfer)
- equipLook(golfer)
+ // Release any previous photo layers when switching to a 3D character.
+ equipLook(playingCharacter()?'tide':golfer)
  ball.material.color.set(ballFor(golfer))
 }
-function openClub({showRecords=false}={}){
+function openClub({showRecords=false,page}={}){
  if(timing||busy||drag||planTouches.size)return
  $('courses').close()
- const equipment=()=>[fitted(golfer,'woods'),driver(),ballType()].join('/')
- const before=equipment()
+ const equipment=()=>[...Object.values(loadFittings()),driver(),ballType()].join('/')
+ const before=equipment(),targetPoint=planning?sight().end:null
  $('clubhouse').onclose=()=>{
   if(won){showResult();return}
   if(before!==equipment()){
-   const planned=planning,targetPoint=sight().end
    setup()
-   if(planned){setPlanning(true);target(...targetPoint);update()}
+   if(targetPoint){setPlanning(true);target(...targetPoint);update()}
   }
   else{matchLine();draw()}
  }
- clubRoom.open({slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>nav(dest),
+ clubRoom.open({slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>nav(dest),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''

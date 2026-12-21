@@ -1,12 +1,13 @@
 import {catalog} from './courses.js?v=11.1'
 import {tourFor,leaderboard,standings,courseAt,levelFor} from './tour.js?v=11.4'
 import {deals} from './sponsors.js?v=11.3'
-import {tourURL,me,placeLabel,total} from './career.js?v=11.4.2'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.5'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
 import {trophy} from './trophies.js?v=11.0'
 
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const prizeKind=e=>e.stage.toLowerCase()
+import {bonusCard} from './bonus-card.js?v=11.5'
 const $=id=>document.getElementById(id)
 export function table(rows,type='final',subset=false){
  const season=type==='season',live=type==='live'
@@ -39,7 +40,7 @@ export function tourLedger(c,holes,scores,p,shots,won){
  $('ledger').innerHTML=scorecard(board,{ledger:true})+
   (list.length?table(field,done?'final':'live'):'<p>Finish the first hole to see how you compare with the 15 simulated golfers.</p>')
 }
-export function tourResult(c,holes,scores,player,holeResult,award){
+export function tourResult(c,holes,scores,player,holeResult,award,credit,openShop){
  const done=scores.length===holes.length
  if(done)c.post(parList(holes))
  const field=fieldFor(c,holes,scores,player.name),you=me(field)
@@ -50,6 +51,7 @@ export function tourResult(c,holes,scores,player,holeResult,award){
  const ranked=me(standings(c.season,player.name))
  const last=done&&c.index===tourFor(c.season).length-1
  const points=award()
+ if(done)credit?.(player,c.season)
  const claim=won?(you.tied?'Shared victory':'Tournament won'):'Tournament complete'
  document.querySelector('#result small').textContent=c.event.name+' · '+(done?'Final':'Thru '+scores.length+' of '+holes.length)
  $('score').textContent=done?claim:holeResult
@@ -57,13 +59,15 @@ export function tourResult(c,holes,scores,player,holeResult,award){
  $('matchScore').textContent=placeLabel(you)+' of 16 · '+relative(you.relative)+' · '+(done?'+'+you.points+' tour pts':leader)
  $('total').textContent=done?(last&&ranked.rank===1?'Season champion':'Season rank '+placeLabel(ranked))+' · '+ranked.points+' tour pts':
   'Hole '+holes[c.step].tourHole+' · Par '+holes[c.step].par+' · '+scores.at(-1)+' strokes'
- $('card').innerHTML=(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
+ $('card').innerHTML=(done?bonusCard(c.season,c.index,player):'')+(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
   '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)+
   '<details class="tourField"><summary>My scorecard · '+total(scores)+' strokes</summary>'+scorecard(board)+'</details>'
+ const store=$('card').querySelector?.('[data-pro-shop]')
+ if(store)store.onclick=openShop
  const paid=player.receipt?.[c.key+'.'+c.index]
  const sponsor=paid?.bonus&&paid.run===c.receipt&&paid.hole===c.step&&deals.find(d=>d.id===paid.sponsor)
  const detail=sponsor?' (incl. +'+paid.bonus+' from '+sponsor.name+')':''
- $('earned').textContent=points?'+'+points+' Clubhouse pts'+detail+' · '+player.points+' available':''
+ $('earned').textContent=points?(done?'Last hole · ':'')+'+'+points+' Clubhouse pts'+detail+' · '+player.points.toLocaleString('en-US')+' available':''
  const nextVenue=!done&&courseAt(c.event,c.step+1)
  const nextLabel=nextVenue&&nextVenue!==c.venue?catalog.find(c=>c.id===nextVenue).name:'Next'
  $('again').textContent=done?(last?'Season results':'Next tournament'):nextLabel+' · Hole '+holes[c.step+1].tourHole

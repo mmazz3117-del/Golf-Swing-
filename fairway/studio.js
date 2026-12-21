@@ -1,4 +1,4 @@
-import {outfits} from './looks.js?v=10.6.1'
+import {outfits} from './looks.js?v=11.5'
 import {productArt} from './catalog-art.js?v=10.6'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
@@ -75,7 +75,7 @@ const stage=(p,view,info)=>`<div class="studioStage ${view==='head'?'portraitSta
 export function creator(p,section,edit,view){
  const face=section==='hair'
  return stage(p,view||(face?'head':'full'),`<small>${p.left?'Left':'Right'}-handed</small><strong>${escapeText(p.name)}</strong>
- <button id="rename">${edit} Edit player</button>`)+tabs('section',{body:'Body & swing',hair:'Hair & face'},section)+
+ <button id="rename">${edit} Edit player</button>`)+
  `<div class="fitFields">`+(face?
  field(p,'hair',cuts,'Style')+palette(p,'hairColor',shades,['Espresso','Chestnut','Copper','Blond','Silver','White'],'Color')+
  field(p,'beard',facial,'Facial hair')+field(p,'hat',{none:'Off',match:'Cap',visor:'Visor',bucket:'Bucket',flamingo:'Pink'},'Hat'):
@@ -146,7 +146,7 @@ export function locker(p,collection,preview,prices,view,showSaved){
 }
 
 export function shop(p,slot,preview,legacy){
- const head=tabs('bag',{driver:'Drivers',ballType:'Balls',clubs:'Upgrades',balls:'Colors'},slot)
+ const head=tabs('bag',{clubs:'Upgrades',driver:'Drivers',ballType:'Balls',balls:'Colors'},slot)
  if(!products[slot])return head+legacy()
  const kind=slot==='driver'?'driver':'ball',equipped=p[slot]
  const list=products[slot],current=list.find(([k])=>k===preview)||list.find(([k])=>k===equipped)

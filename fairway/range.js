@@ -1,11 +1,12 @@
-import {clubs,forecast} from './flight.js?v=10.4'
+import {clubs,forecast} from './flight.js?v=11.5'
+import {performanceFor} from './fittings.js?v=11.5'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
-function compare({driver,ballType,woods,grip,test,miss}){
+function compare({driver,ballType,fit,test,miss}){
  const wedge=test==='wedge',clubName=wedge?'Wedge':'Driver'
- const length=clubs.find(([,name])=>name===clubName)[0]+(!wedge&&woods?10:0)
- const error=miss*(grip?.75:1)
+ const length=clubs.find(([,name])=>name===clubName)[0]+(wedge?0:fit.woods)
+ const error=miss*(1-fit.grip/100)
  const shot={x:0,z:0,dir:error,error,length,clubName,wind:[0,0],grade:[0,0],
   height:()=>0,surface:(u,v)=>wedge&&Math.hypot(u,v-100)<17?'Green':Math.abs(u)<18?'Fairway':'Rough'}
  const stock=forecast(shot),trial=forecast({...shot,driver,ballType})
@@ -224,10 +225,10 @@ const rows=[
  ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance'}]
 ]
 
-export function openRange({driver='stock',ballType='stock',left=false,woods=false,grip=false,test}={}){
+export function openRange({driver='stock',ballType='stock',left=false,player,test}={}){
  if(document.getElementById('trialRange'))return
  const preset=test||(driver==='forgiving'?'miss':ballType==='soft'?'wedge':'clean')
- const state={driver,ballType,woods,grip,test:preset}
+ const state={driver,ballType,fit:performanceFor(player),test:preset}
  const dialog=document.createElement('dialog')
  dialog.id='trialRange'
  dialog.setAttribute('aria-labelledby','rangeTitle')

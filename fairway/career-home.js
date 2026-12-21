@@ -1,13 +1,15 @@
-import {previewLook} from './looks.js?v=10.6.1'
+import {previewLook} from './looks.js?v=11.5'
 import {sponsorStrip} from './sponsors.js?v=11.3'
 import {catalog} from './courses.js?v=11.1'
 import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tour.js?v=11.4'
-import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.4.2'
-import {esc,table,prizeKind} from './career-board.js?v=11.4.2'
+import {careerBook,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.5'
+import {esc,table,prizeKind} from './career-board.js?v=11.5'
 import {relative} from './scoreboard.js?v=11.0'
 import {venueArt} from './catalog-art.js?v=10.6'
 import {trophy} from './trophies.js?v=11.0'
 
+import {bonusCard,wallet} from './bonus-card.js?v=11.5'
+import {cast} from './cast.js?v=11.5'
 const $=id=>document.getElementById(id)
 const channels=['Schedule','Standings','Trophies']
 const two=n=>String(n).padStart(2,'0')
@@ -36,7 +38,9 @@ function rules(s,p){
  <p>Season ${s.number} covers ${holes(count)} in ${events.length} events. You compete against ${standings(s,p.name).length-1} simulated golfers on the same holes. The fewest strokes wins each event.</p>
  <p>Choose a difficulty before teeing off. It sets wind speed and how well your opponents score. The choice stays fixed for the whole event, even if you restart. Change it here any time for the next tournament.</p>
  <p>First place earns ${prize(e=>!e.major&&!e.final)} tour points, ${prize(e=>e.major)} at a major and ${prize(e=>e.final)} at the final. Everyone earns points. Tied golfers split the points for those places.</p>
- <p>Tour points decide the season title. Completing holes also earns Clubhouse points to spend on your golfer.</p>
+ <p>Tour points decide the season title. Spend Clubhouse points on gear. Each 18-hole finish adds 350 Clubhouse points on top of your hole and sponsor earnings.</p>
+ <p>A win adds 200, a podium finish 150, top five 100 or top ten 50. Play Club for 50 extra or Pro for 100. Majors add 100 and the final adds 125.</p>
+ <p>Birdies earn 15 extra, eagles 60, albatrosses 125 and aces 200. Each hole earns its highest bonus. Finish the season for 100 and win the title for another 250.</p>
  <p>Shots save on this device. You can restart an unfinished event from Courses. Posted results are final.</p>
  </details>`
 }
@@ -99,7 +103,8 @@ function schedule(s,p,archived=false){
    (current||s.active?seasonStats(s,p):overview(s,p))+startButton(s,current)
  }
  const prev=readEvent(s,current-1,p.name)
- if(prev&&!archived)content+=`<button class="lastStop" data-event="${current-1}">Last · ${esc(events[current-1].name)}<b>${placeLabel(prev.you)} · +${prev.you.points} pts ›</b></button>`
+ if(!archived)content+=wallet(p)
+ if(prev&&!archived)content+=`<button class="lastStop" data-event="${current-1}">Last · ${esc(events[current-1].name)}<b>${placeLabel(prev.you)} · +${prev.you.points} tour pts ›</b></button>`
  if(!archived)content+=sponsorStrip(p)+rules(s,p)
  content+=`<div class="tourHeading"><b>Tournaments</b><span>${current} of ${events.length} complete</span></div><div class="tourProgress"><i style="width:${100*current/events.length}%"></i></div>`
  content+='<ol class="tourSchedule">'+events.map((e,i)=>{
@@ -132,7 +137,7 @@ function eventDetails(s,i,p){
  const card=r||(current?s.active:null)
  return back+banner(e,e.stage+' · Event '+two(i+1)+' / '+events.length+(r?' · '+levelFor(s,i).name:''),current?currentStep(e,s.active):0)+
  metrics([numbers.length,'Holes'],[r?total(r.pars):e.par,'Par'],[purse(i,s),'Win pts'])+
- (current?startButton(s,i):'')+
+ (current?startButton(s,i):r?bonusCard(s,i,p):'')+
  `<p class="tourDescription">${esc(e.note)}</p>`+holeList(e,numbers,card)+
  (current?'':r?`<div class="tourHeading"><b>${placeLabel(r.you)} · ${total(r.scores)} strokes</b><span>+${r.you.points} tour pts</span></div>`+table(r.field):
   `<p class="tourDescription">Complete ${esc(events[i-1].name)} to enter this tournament.</p>`)
@@ -176,7 +181,11 @@ export function careerHome(club){
   try{s=careerBook(id).season}catch{}
   const i=s?.results.length||0
   profile.querySelector('b').textContent=p.created?p.name:'Create my golfer'
-  profile.querySelector('span').textContent=p.created?'My golfer':'Get started'
+  profile.querySelector('span').textContent=p.created?(cast.find(c=>c.id===p.character)?.name||'My golfer'):'Get started'
+  const walletLabel=$('shopBalance')
+  if(walletLabel)walletLabel.textContent=p.points.toLocaleString('en-US')+' pts'
+  const crew=$('castName')
+  if(crew)crew.textContent=cast.find(c=>c.id===p.character)?.name||'6 free looks'
   profile.classList.toggle('newGolfer',!p.created)
   portrait(profile)
   $('careerDetail').textContent=!p.created&&!s?'Set up golfer':!s?tour.length+' tournaments':i===tourFor(s).length?'Season '+s.number+' · Final':
@@ -226,6 +235,7 @@ export function careerHome(club){
   if(!b||!book)return
   const data=b.dataset
   try{
+   if('proShop'in data){club.openUpgrades?.();return}
    if('sponsor'in data)return change(3)
    if('level'in data){
     if(b.getAttribute('aria-pressed')==='true')return
@@ -262,6 +272,9 @@ export function careerHome(club){
   const u=new URL(location.href);u.searchParams.delete('tour');history.replaceState(null,'',u.href)
   open()
  }
- open.refresh=refreshButton
+ open.refresh=()=>{
+  refreshButton()
+  if(modal.open&&book)update(panel.scrollTop)
+ }
  return open
 }

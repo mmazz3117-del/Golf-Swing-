@@ -1,8 +1,10 @@
 // The editor owns a temporary copy until the entire golfer is saved.
-import {outfits,previewLook} from './looks.js?v=10.6.1'
-import {changeStyle,escapeText} from './studio.js?v=10.6.1'
+import {outfits,previewLook} from './looks.js?v=11.5'
+import {changeStyle,escapeText} from './studio.js?v=11.5'
 import {sponsorChoices,signSponsor} from './sponsors.js?v=11.3'
 
+import {cast} from './cast.js?v=11.5'
+import {castChoices} from './shop-floor.js?v=11.5'
 const free=new Set(['tide','coral','pine','iris','watchhill','newport','wickford','bristol'])
 const tones={'':'Original','#f7d1b1':'Light','#e6ae7e':'Warm','#b5754f':'Tan','#875039':'Deep','#573327':'Rich'}
 const shades={'#302018':'Espresso','#4a291d':'Chestnut','#a14e2e':'Copper','#d9b871':'Blond','#998d82':'Silver','#e0ddcf':'White'}
@@ -31,8 +33,10 @@ function identity(p){
  ${options(p,'left',{false:'Right-handed',true:'Left-handed'},'Swing')}`
 }
 
-function styleChoices(p,wardrobe){
- return group('Outfit',wardrobe.map(o=>swatch(p,'look',o.id,o.name,`linear-gradient(145deg,${o.cap} 36%,${o.shirt} 37%)`)).join(''),'mg-palette mg-outfits')+
+function styleChoices(p,wardrobe,guests){
+ const buttons='<div class="yourStyle"><button type="button" data-style-tab="regular" aria-pressed="'+!guests+'">My look</button><button type="button" data-style-tab="guests" aria-pressed="'+guests+'">Characters</button></div>'
+ if(guests)return buttons+castChoices(p.character,p.character)+'<p class="mg-tip">All six characters are free. Tap My look to play as your regular golfer.</p>'
+ return buttons+group('Outfit',wardrobe.map(o=>swatch(p,'look',o.id,o.name,`linear-gradient(145deg,${o.cap} 36%,${o.shirt} 37%)`)).join(''),'mg-palette mg-outfits')+
  palette(p,'skin',tones,'Skin tone')+options(p,'hair',hair,'Hair')+palette(p,'hairColor',shades,'Hair color')+options(p,'hat',hats,'Hat')+
  '<p class="mg-tip">Find more styles and gear in the Clubhouse.</p>'
 }
@@ -53,21 +57,22 @@ export function editGolfer(player,{step=1,first=false,onSave,onCancel}={}){
  const wardrobe=outfits.filter(o=>free.has(o.id)||draft.owned?.includes(o.id))
  const find=selector=>dialog.querySelector(selector)
  const headings=['Choose your golfer','Style your golfer','Pick a sponsor']
- let saved=false
+ let saved=false,guests=!!draft.character
 
  function preview(){
   dialog.querySelectorAll('canvas').forEach(canvas=>{
    const model={...draft}
-   if(canvas.dataset.model)changeStyle(model,'preset',canvas.dataset.model)
+   if(canvas.dataset.model){model.character='';changeStyle(model,'preset',canvas.dataset.model)}
+   if(canvas.dataset.actor)model.character=canvas.dataset.actor
    canvas.classList.toggle('mg-left',!!model.left)
    previewLook(canvas,model,'head')
   })
   const outfit=find('.mg-outfit')
-  if(outfit)outfit.textContent=wardrobe.find(o=>o.id===draft.look)?.name||''
+  if(outfit)outfit.textContent=cast.find(c=>c.id===draft.character)?.name||wardrobe.find(o=>o.id===draft.look)?.name||''
  }
 
  function draw(){
-  const content=step===1?identity(draft):step===2?styleChoices(draft,wardrobe):sponsorChoices(draft)
+  const content=step===1?identity(draft):step===2?styleChoices(draft,wardrobe,guests):sponsorChoices(draft)
   const action=step===1?'Choose your look':step===2?'Next · Sponsors':first?'Save golfer':'Save changes'
   dialog.innerHTML=`<div class="mg-header">
    <div><span class="mg-kicker">My golfer · ${step} of 3${step===3?' · Optional':''}</span>
@@ -121,6 +126,19 @@ export function editGolfer(player,{step=1,first=false,onSave,onCancel}={}){
   if('close' in b.dataset){dialog.close();return}
   if('back' in b.dataset){step--;draw();return}
   if('next' in b.dataset){next();return}
+  if(b.dataset.styleTab){
+   guests=b.dataset.styleTab==='guests'
+   if(!guests)draft.character=''
+   draw();return
+  }
+  if(cast.some(c=>c.id===b.dataset.guest)){
+   draft.character=b.dataset.guest
+   for(const [index,item] of dialog.querySelectorAll('[data-guest]').entries()){
+    item.setAttribute('aria-pressed',String(item===b))
+    item.querySelector('i').textContent=item===b?'✓':String(index+1).padStart(2,'0')
+   }
+   preview();return
+  }
   if(deal!==undefined){
    if(!signSponsor(draft,deal))return
   }else if(field==='look'){

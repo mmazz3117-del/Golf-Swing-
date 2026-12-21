@@ -1,4 +1,93 @@
-import {createHead} from './head.js?v=10.0'
+import {createHead} from './head.js?v=11.5'
+import {asCharacter} from './cast.js?v=11.5'
+
+// Tailor the fabric once per golfer. Each graphic wraps the same animated
+// rings as the golfer's spine, avoiding floating patches or extra draw calls.
+function jersey(T,{character,shirt,accent,pants,number,left}){
+ const canvas=document.createElement('canvas')
+ canvas.width=512;canvas.height=256
+ const g=canvas.getContext('2d')
+ g.fillStyle='#fff';g.fillRect(0,0,512,256)
+ g.beginPath();g.rect(0,0,512,228);g.clip()
+ g.fillStyle=shirt;g.fillRect(0,0,512,228)
+ const line=(points,col,width,fill=false)=>{
+  g.beginPath()
+  for(const [x,y] of points)g.lineTo(x,y)
+  if(fill){g.fillStyle=col;g.fill()}
+  else{g.lineWidth=width;g.strokeStyle=col;g.stroke()}
+ }
+ const disc=(x,y,r,c)=>{
+  g.fillStyle=c
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
+ }
+ const white='#fff8ea',dark='#14233c'
+ const stripe=(a,b,c)=>{g.fillStyle=c;g.fillRect(0,a,512,b)}
+ if(character==='slugger'){
+  for(let x=0;x<=512;x+=16)line([[x,0],[x,230]],'#ac6a70',1.35)
+  stripe(208,9,accent)
+ }else if(character==='blitz'){
+  stripe(14,9,accent);stripe(26,4,white)
+  for(const x of [128,384])line([[x-23,25],[x-10,220],[x+10,220],[x+23,25]],dark,0,true)
+ }else if(character==='orbit'){
+  stripe(5,24,dark);stripe(16,12,accent)
+  stripe(171,28,dark);stripe(180,10,accent)
+ }else if(character==='solstice'){
+  stripe(198,10,accent)
+ }else if(character==='riptide'){
+  stripe(192,3,accent);stripe(201,11,'#177c91')
+ }
+ // Wrap the two front halves at the placket. Reverse the jersey print when
+ // the golfer is mirrored, keeping numbers readable for both swing hands.
+ for(const x of [0,256,512]){
+  g.save();g.translate(x,0)
+  if(left)g.scale(-1,1)
+  if(number){
+   g.font='900 108px Arial, sans-serif';g.textAlign='center';g.lineJoin='round'
+   g.strokeStyle=character==='slugger'?dark:accent;g.lineWidth=9;g.strokeText(number,0,132)
+   g.strokeStyle=character==='slugger'?white:dark;g.lineWidth=5;g.strokeText(number,0,132)
+   g.fillStyle=character==='slugger'?accent:white;g.fillText(number,0,132)
+  }else if(character==='solstice'){
+   for(const s of [-1,1]){
+    line([[0,127],[s*91,44],[s*125,47],[0,172]],'#46167a',0,true)
+    line([[0,133],[s*90,58],[s*123,51],[0,145]],accent,0,true)
+   }
+   const star=Array.from({length:32},(_,i)=>{
+    const t=i*Math.PI/16,r=i%2?21:i%4?31:i%8?47:59
+    return [Math.cos(t)*r,73+Math.sin(t)*r*.9]
+   })
+   line(star,accent,0,true);disc(0,73,16,shirt);disc(0,73,12,white)
+  }else if(character==='riptide'){
+   for(const s of [-1,1]){
+    const wing=(y,c,w)=>line([[0,y],[s*47,y-47],[s*81,y-61],[s*119,y-103]],c,w)
+    wing(129,'#166487',37);wing(118,accent,12);wing(155,accent,4)
+   }
+   line([[0,39],[21,74],[0,100],[-21,74]],accent,0,true)
+   line([[0,56],[9,74],[0,84],[-9,74]],dark,0,true)
+  }else if(character==='orbit'){
+   line([[-37,0],[-55,40],[-55,161],[-41,176]],'#60778d',7)
+   line([[37,0],[55,40],[55,161],[41,176]],'#60778d',7)
+   disc(0,79,38,dark);disc(0,79,32,'#2e5884')
+   disc(2,76,20,accent)
+   g.beginPath();g.ellipse(0,79,38,8,-.34,0,Math.PI*2)
+   g.strokeStyle=white;g.lineWidth=4;g.stroke()
+   disc(18,62,4,white)
+  }else{
+   const yoke=[[-128,0],[-128,37],[-91,68],[-58,48],[0,80],[58,48],[91,68],[128,37],[128,0]]
+   line(yoke,accent,0,true)
+   line(yoke,dark,4)
+   if(x!==256){
+    line([[0,0],[0,224]],'#6a2919',5)
+    for(let y=60;y<220;y+=24)disc(0,y,3,white)
+   }
+  }
+  g.restore()
+ }
+ const cloth=new T.CanvasTexture(canvas)
+ cloth.colorSpace=T.SRGBColorSpace
+ cloth.anisotropy=2
+ return cloth
+}
+
 
 const isWood=name=>name==='Driver'||name==='3 wood'||name==='Hybrid'
 const stanceOffset=name=>isWood(name)?0:name==='5 iron'?.08:name==='7 iron'?.12:.17
@@ -7,6 +96,13 @@ const stanceOffset=name=>isWood(name)?0:name==='5 iron'?.08:name==='7 iron'?.12:
 // across the stance, and the target is along -Z. One dynamic mesh contains
 // all the fitted clothing, limbs, hands, shoes and shaft.
 export function createGolfer(T,scene,kitColors={}){
+ const dressed=asCharacter(kitColors)
+ const guest=dressed!==kitColors
+ kitColors=dressed
+ const accent=guest?kitColors.accent:0xbbe4dc
+ const flight=guest&&kitColors.character==='orbit'
+ const hero=guest&&['riptide','solstice'].includes(kitColors.character)
+ const sport=guest&&kitColors.number
  const {sin,cos,PI,min,max,sqrt,abs}=Math
  const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
  const X=v(1),Y=v(0,1),Z=v(0,0,1)
@@ -30,7 +126,9 @@ export function createGolfer(T,scene,kitColors={}){
  const mix=(a,b,t)=>a*(1-t)+b*t
  const sat=x=>max(0,min(1,x))
  const smooth=x=>(x=sat(x),x*x*(3-2*x))
- const ink=0x14263e,blue=0x213452,seam=0x34475e,white=0xf4f3ea,ivory=0xdde2e0
+ const blue=guest?kitColors.pants:0x213452,white=0xf4f3ea,ivory=0xdde2e0
+ const ink=guest?new T.Color(blue).multiplyScalar(.55):0x14263e
+ const seam=guest?new T.Color(blue).multiplyScalar(1.16):0x34475e
  const skin=kitColors.skin||0xbb754b,shirt=kitColors.shirt||0x009ba5
  const tan=kitColors.skin?new T.Color(skin).multiplyScalar(1.2):0xd18a5d
  const shade=kitColors.skin?new T.Color(skin).multiplyScalar(.56):0x965133
@@ -44,9 +142,16 @@ export function createGolfer(T,scene,kitColors={}){
  const plaid=kitColors.glove==='plaid',gold=new T.Color(0xffcc57)
  const fold=new T.Color(shirt).multiplyScalar(.57),edge=new T.Color(shirt).multiplyScalar(.75)
  const colors=[],index=[],palette=new Map()
- const pos=new Float32Array(13500)
+ const pos=new Float32Array(guest?15000:13500)
+ let shirtStart,shirtUV
  let cursor=0,init=true
  const circles={}
+ if(guest){
+  // Duplicate the front seam so the texture never spans the whole jersey
+  // across one triangle at the wrap boundary.
+  circles[25]=Array.from({length:25},(_,i)=>[cos(i*PI/12),sin(i*PI/12)])
+  kit.material.map=jersey(T,kitColors)
+ }
  // Each section is [elevation, depth radius, lateral radius, fabric,
  // forward offset, side offset, crease]. Shared indexed rings keep knees
  // and elbows continuous instead of using separate spheres for joints.
@@ -136,10 +241,10 @@ export function createGolfer(T,scene,kitColors={}){
   }
   loft(basis(ankle,0),[
    section(-.06,.048,.049,ink),section(-.051,.084,.073,ink),section(-.038,.081,.071,blue,0,.006),
-   section(.004,.087,.072,blue,-.002,.01),section(.032,.075,.066,0x192a43,0,.008),
+   section(.004,.087,.072,blue,-.002,.01),section(.032,.075,.066,guest?ink:0x192a43,0,.008),
    section(.075,.073,.058,blue),section(.18,.073,.061,blue,-.012),
    section(.29,.082,.066,blue,-.015),section(t-.085,.075,.065,blue,-.006,-.01),
-   section(t-.034,.081,.069,0x263854,0,.012),section(t-.013,.082,.068,ink,-.002,.01),
+   section(t-.034,.081,.069,guest?seam:0x263854,0,.012),section(t-.013,.082,.068,ink,-.002,.01),
    section(t+.008,.086,.072,blue,.002,.009),section(t+.046,.083,.073,blue,.003,-.012),
    section(.68,.093,.083,blue,.012),section(.81,.115,.095,blue,.011,.006),
    section(.91,.13,.101,blue,0,-.014),section(.992,.138,.105,blue,-.015),section(1.048,.098,.086,blue,-.02)
@@ -148,18 +253,27 @@ export function createGolfer(T,scene,kitColors={}){
  function arm(a,b,c,side,grip,relax=0){
   const upper=b.clone().sub(a),fore=c.clone().sub(b),L=upper.length(),M=fore.length()
   const sleeve=fit(frame(a,upper),sleeveFit),wrist=fit(frame(b,fore),mix(1,sleeveFit,.64))
+  const suit=flight||hero
+  const armColor=suit?shirt:skin
+  const stripe=guest&&(sport||suit)
+  const band=stripe?accent:shirt
+  const undershirt=flight?0x32465b:hero?blue:shade
+  const wristColor=suit?blue:skin
   loft(sleeve,[
    [-.078,0,0,shirt],[-.059,.06,.063,shirt],[-.025,.087,.087,shirt],[.025,.094,.092,shirt],
-   [.089,.093,.087,shirt,0,0,.007],[.134,.085,.083,shirt,0,0,-.012],
-   [.17,.088,.083,shirt,0,0,.001],[.186,.086,.085,edge],[.193,.086,.085,0xbbe4dc],
-   [.199,.086,.085,edge],[.207,.086,.085,edge],[.207,.058,.057,shade],
-   [.223,.064,.059,shade],[.263,.058,.055,skin],[L-.01,.049,.047,skin],
-   [L+.026,.043,.039,skin],[L+.046,0,0,skin]
+   [.089,.093,.087,shirt,0,0,.007],
+   ...(stripe?[[.111,.09,.085,shirt],[.115,.09,.085,band]]:[]),
+   [.134,.085,.083,band,0,0,-.012],
+   ...(stripe?[[.138,.085,.083,shirt,0,0,-.012]]:[]),
+   [.17,.088,.083,shirt,0,0,.001],[.186,.086,.085,edge],[.193,.086,.085,accent],
+   [.199,.086,.085,edge],[.207,.086,.085,edge],[.207,.058,.057,undershirt],
+   [.223,.064,.059,undershirt],[.263,.058,.055,armColor],[L-.01,.049,.047,armColor],
+   [L+.026,.043,.039,armColor],[L+.046,0,0,armColor]
   ])
   const glove=side===-1
   loft(wrist,[
-   [-.04,0,0,skin],[-.025,.04,.043,skin],[.009,.051,.049,skin],[.061,.055,.052,tan],
-   [.14,.046,.047,skin],[M-.07,.033,.036,skin],[M-.044,.03,.033,skin],
+   [-.04,0,0,armColor],[-.025,.04,.043,armColor],[.009,.051,.049,armColor],[.061,.055,.052,suit?shirt:tan],
+   [.14,.046,.047,wristColor],[M-.07,.033,.036,suit?accent:skin],[M-.044,.03,.033,wristColor],
    [M-.042,.034,.036,glove?ink:skin],[M-.036,.035,.037,glove?gloveColor:tan],
    [M-.005,.034,.036,glove?trim:skin],[M+.026,.03,.03,glove?trim:skin]
   ])
@@ -281,7 +395,7 @@ export function createGolfer(T,scene,kitColors={}){
    .66-.20*rise+2.31*lift+1.34*pull+.08*turn-.14*drop+.18*release,.02-.38*lift-.27*pull-.12*release)
   drawClub()
  }
- group.pose=function(amount,name,clock,ground,sun,ballRadius,settled=1,release=0,strength=1,reaction=null){
+ group.pose=function(amount,name,clock,ground,sun,ballRadius,settled=1,release=0,strength=1,reaction=null,clearBall=false){
   const watch=reaction?.watch
   const motion=reaction&&!watch&&response(reaction)
   // Let the lead leg carry the finish. The club comes off the shoulder
@@ -395,23 +509,31 @@ export function createGolfer(T,scene,kitColors={}){
    [.422,.111,.222,shirt],[.452,.085,.192,shirt],[.473,.071,.144,edge],[.485,.06,.091,edge]
   ]
   // Join rings using the same vertex order as the twisting spine.
-  const first=cursor/3
+  const first=cursor/3,strideTop=guest?25:24
+  if(init&&guest){
+   shirtStart=first
+   shirtUV=[]
+  }
   for(let n=0;n<top.length;n++){
    const [y,...section]=top[n]
    const f=rotateFrame(y+breathe*sat(y/.43),mix(pelvis,turn,smooth(y/.41)))
-   loft(f,[[0,...section]],24)
+   if(guest){
+    section[2]=n<2?0xbebebe:n>=13?0xe5e5e5:0xffffff
+    if(init)for(let q=0;q<25;q++)shirtUV.push(1-q/24,1-(.485-y)/.508*224/256)
+   }
+   loft(f,[[0,...section]],strideTop)
    if(n&&init)for(let i=0;i<24;i++){
-    const a=first+n*24+i,b=first+n*24+(i+1)%24
-    index.push(a-24,a,b,b,b-24,a-24)
+    const a=first+n*strideTop+i,b=first+n*strideTop+(i+1)%strideTop
+    index.push(a-strideTop,a,b,b,b-strideTop,a-strideTop)
    }
   }
   loft(chest,[[-.012,.094,.12,fold],[.028,.091,.107,edge],[.071,.086,.091,fold],
-   [.075,.087,.092,0xabe2db],[.078,.086,.091,edge],[.078,.057,.057,edge]],20)
+   [.075,.087,.092,guest?accent:0xabe2db],[.078,.086,.091,edge],[.078,.057,.057,edge]],20)
   for(const side of [-1,1]){
    line(at(chest,.084,.036,side*.039),at(chest,.135,-.044,side*.026),.009,fold)
-   line(at(chest,-.102,-.004,side*.076),at(chest,-.052,-.002,side*.195),.004,0xa2dbd6)
+   line(at(chest,-.102,-.004,side*.076),at(chest,-.052,-.002,side*.195),.004,guest?accent:0xa2dbd6)
   }
-  oval(offset(chest,.114,-.071,.114),.009,.023,.017,0xe3e6c9)
+  if(!guest)oval(offset(chest,.114,-.071,.114),.009,.023,.017,0xe3e6c9)
   const face=smooth((p-.32)/.63)*follow
   head.position.copy(at(chest,.053,motion?.17:.16,.007))
   head.position.z+=.032*windup+.035*weight
@@ -441,6 +563,10 @@ export function createGolfer(T,scene,kitColors={}){
    const address=v(start[0],start[1]*stature+heightShift*.81,start[2])
    const neutral=toe.clone().sub(address)
    const shaftLength=neutral.length()
+   // At the live down-the-line angle rest the blade beside the ball.
+   // Feed the offset into the same grip solve so both hands follow,
+   // the feet stay planted and the club returns to centre at impact.
+   if(clearBall&&guest)toe.x-=(ballRadius+(drive?.094:.078))*settled*(1-smooth(p*4))
    toe.x-=.009*waggle
    toe.z+=.031*waggle
    toe.y+=.003*waggle
@@ -498,6 +624,11 @@ export function createGolfer(T,scene,kitColors={}){
    if(cursor>pos.length)throw Error('Golfer mesh exceeds allocation')
    body.setAttribute('position',new T.BufferAttribute(pos.subarray(0,cursor),3).setUsage(T.DynamicDrawUsage))
    body.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   if(guest){
+    const uv=new Float32Array(cursor/3*2)
+    uv.set(shirtUV,shirtStart*2)
+    body.setAttribute('uv',new T.BufferAttribute(uv,2))
+   }
    body.setIndex(index);init=false
   }
   body.attributes.position.needsUpdate=true
