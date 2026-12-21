@@ -163,11 +163,63 @@ function shoes(id,{gradient}){
   path('M6 56Q32 58 51 63Q90 69 115 59L116 67Q96 78 54 72L9 67Q5 66 6 56Z',tread)+
   line('M13 62L32 64',ink,2.4)+line('M64 69Q94 72 109 66','#627d91',1.2))
 }
+// Shirt fabric, folded collar, placket and cuff stitching, in the same
+// color as the golfer's matching cap and shirt.
+function polo(color,cap,{gradient}){
+ const body='M46 8Q60 13 74 8L96 18Q101 23 111 43L93 52L85 40L86 84Q62 89 34 84L35 40L27 52L9 43Q22 17 25 18Z'
+ const folds=gradient(['#00142248','#ffffff23','#ffffff00','#00142233','#ffffff16','#00142277'],'100% 23%')
+ return path(body,clothColor(color),'#ffffff55',1.1)+path(body,folds)+
+  line('M35 34L32 40M85 34L88 40M35 80Q60 85 85 80M11 40L28 48M92 48L109 40','#0a233740',1.3)+
+  path('M46 8Q60 12 74 8L60 28Z','#0b243773')+
+  path('M46 7L60 24L54 29L40 16ZM74 7L60 24L66 29L80 16Z',clothColor(color),'#fffcf77a',1.1)+
+  line('M60 24L60 41','#051f354d',4)+oval(60,30,1.4,1.4,cream)+oval(60,37,1.4,1.4,cream)+
+  path('M68 39V32L76 35L69 37V39Z',clothColor(cap),'#ffffff73',.8)
+}
 export function productArt(kind,id,color){
  const p=paint()
  const shadow=p.radial(['#000b19c7','#000b194a','#000b1900'],50,50,50)
- const art=kind==='driver'?driver(id,p):kind==='ball'?ball(id,p):kind==='hat'?hat(id,color,p):
+ const art=kind==='polo'?polo(color,id,p):kind==='driver'?driver(id,p):kind==='ball'?ball(id,p):kind==='hat'?hat(id,color,p):
   kind==='shades'?shades(id,p):kind==='glove'?glove(id,p):kind==='shoes'?shoes(id,p):''
  return '<svg xmlns="http://www.w3.org/2000/svg" class="productArt" viewBox="0 0 120 96" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round"><defs>'+
   p.defs()+'</defs>'+oval(60,kind==='shades'?78:87,kind==='ball'?33:53,7,shadow)+art+'</svg>'
+}
+
+// Miniature course scenery for the tee ticket. Keep the flag and skyline
+// on the right so the venue name has room to wrap on a small screen.
+export function venueArt({id,style,season,tint}){
+ if(id==='ocean')return ''
+ const p=paint()
+ const links=style==='links',island=id==='sawgrass'
+ const coast=links||id==='cape'||id==='pebble'||id==='kawana'
+ const warm=island||id==='hazelton'||id==='fall-river'||id==='andrews'
+ const sky=p.gradient(warm?['#4a6782','#ffad7b','#ffde9c']:['#3174a4','#92c8db','#ffefc5'],'0% 58%')
+ const ground=p.gradient(['#b0ca70','#528942','#143e34'])
+ const lake=p.gradient(['#71acbc','#397d89','#29566a'])
+ const horizon=coast?48:62,flagX=247+season%4*4
+ const sunX=225+season%5*5
+ const pine='M0 0L-6 17L-3 16L-9 26L-5 25L-11 34L-1 32V42H1V32L11 34L5 25L9 26L3 16L6 17Z'
+ const trees=repeat(20,i=>{
+  const k=i+season*3,h=(k*17)%16,x=112+i*14
+  return group('translate('+x+' '+(57-h)+') scale(.78)',path(pine,['#164236','#286043','#2a5741'][k%3]))
+ })
+ const land=path('M0 58Q115 43 196 55T360 56V130H0Z',ground)+
+  path('M0 103Q150 51 360 76V130H0Z','#59944d')+
+  path('M221 60Q146 76 30 130H136Q190 76 221 60','#c4d483')
+ const water=path('M0 '+horizon+'H360V130H0Z',lake)+
+  repeat(12,i=>line('M'+(176+(i*73)%155)+' '+(horizon+i*3)+'h'+(i*7%36+6),'#ffedc77d',1.2))
+ const shore=path('M360 53Q297 49 284 55L293 63Q257 65 219 77L193 108L360 115Z','#c8ab74')+
+  path('M360 51Q297 49 277 54L284 59Q237 61 176 78L217 95L360 86Z','#839858')
+ const flowers=id==='augusta'?repeat(21,i=>oval(300+(i*17)%64,70+(i*7)%11,i%5+3,i%4+3,['#f884aa','#ffe8d2','#c04776'][i%3])):''
+ const hill=path('M0 42Q94 23 171 45T360 43V73H0Z','#496f6d')
+ const mountain=id==='kawana'?path('M143 51L190 38L231 10L264 33L315 53Z','#63829a')+
+  path('M205 28L231 10L249 22L237 21L234 25L225 21L220 26L218 23Z','#e6f4fb'):
+  id==='down'?path('M69 52L151 17L173 32L210 11L241 29L267 24L320 51Z','#446579'):''
+ const green=oval(flagX,82,55,9,island?'#714a31':'#588748')+oval(flagX,79,58,10,'#80af58')+oval(flagX,78,50,7,'#b1cf74')
+ const flag=line('M'+flagX+' 79V44','#fff9ce',1.7)+path('M'+flagX+' 43l19 5-19 6Z','#fd4c3a')+oval(flagX,79,3.4,1.1,'#293929')
+ return '<svg aria-hidden="true" class="venueArt" viewBox="0 0 360 128" preserveAspectRatio="none"><defs>'+p.defs()+'</defs>'+
+  path('M0 0H360V128H0Z',sky)+oval(sunX,27,14,14,'#fff0bd')+
+  path('M173 32Q193 25 211 31L221 32H164ZM248 19Q274 11 287 18L301 20H237Z','#f5fbef87')+
+  hill+mountain+(coast?water+shore:trees+(island?water:land))+
+  path('M0 68Q143 95 172 80T231 91Q289 105 360 87V128H0Z',tint)+
+  green+flowers+flag+'</svg>'
 }

@@ -16,10 +16,10 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=10.5">
-<link rel="modulepreload" href="./clubhouse.js?v=10.4">
-<link rel="modulepreload" href="./studio.js?v=10.0">
-<link rel="modulepreload" href="./catalog-art.js?v=10.0">
+<link rel="modulepreload" href="./launch.js?v=10.6">
+<link rel="modulepreload" href="./clubhouse.js?v=10.6">
+<link rel="modulepreload" href="./studio.js?v=10.6">
+<link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
 <link rel="manifest" href="../ocean-state.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/ocean-links-180.png">
@@ -46,19 +46,6 @@ body{position:fixed;left:0;top:0;height:100vh;height:100dvh;
 }
 canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
-#stance,#swing,#shade{position:absolute;pointer-events:none}
-#stance{aspect-ratio:2/3;background:
- radial-gradient(ellipse 14% 1.8% at 18% 91.1%,#101c0bd4,transparent),
- radial-gradient(ellipse 13% 1.6% at 33% 92.7%,#17210ac9,transparent)}
-#swing,#shade{inset:0;background:url('./art/golfer.webp') no-repeat;background-size:400% 200%}
-#swing{filter:saturate(.93) contrast(.96) drop-shadow(0 1px .6px #16281942)}
-.dusk #swing{filter:sepia(.22) saturate(1.16) brightness(.96) drop-shadow(0 1px 1px #381e0f50)}
-#stance.iron #swing{clip-path:polygon(0 0,100% 0,100% 61.25%,50% 61.25%,50% 100%,0 100%)}
-#iron{position:absolute;inset:0;width:100%;height:100%;display:none;stroke:none;overflow:visible}
-#stance.iron #iron{display:block}
-#shade{transform-origin:27% 91.6%;transform:matrix(1,0,.42,.17,0,0);filter:brightness(.1) blur(3px);opacity:.31}
-#stance.southpaw #shade{transform:matrix(1,0,-.42,.17,0,0)}
-#stance.iron #shade{clip-path:polygon(0 0,100% 0,100% 62%,50% 62%,50% 100%,0 100%)}
 main{pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:var(--header-top) clamp(16px,4.9vw,42px) max(22px,calc(var(--safe-bottom) + 5px),calc(var(--bottom-clip) + 12px))}
 header,footer{width:min(100%,740px)}
 section,.row,button{display:flex;align-items:center;gap:9px}
@@ -233,7 +220,7 @@ main{background:linear-gradient(to bottom,#042238aa,#07273849 14%,transparent 24
 .replaying #travel{font-size:26px}
 @media(max-height:530px){#tools #replay{position:absolute;right:0;top:40px;display:flex;height:31px}.timing #tools #replay,.planning #tools #replay{display:none}}
 /* Keep the tee box and heavy renderer out of the default launch. */
-html:not([data-playing]) body>canvas,html:not([data-playing]) #stance,html:not([data-playing]) main,html:not([data-playing]) #load,html[data-playing] #welcome{display:none}
+html:not([data-playing]) body>canvas,html:not([data-playing]) main,html:not([data-playing]) #load,html[data-playing] #welcome{display:none}
 #welcome{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
  padding:max(24px,calc(var(--safe-top) + 12px)) max(22px,env(safe-area-inset-right)) max(22px,calc(var(--safe-bottom) + 8px)) max(22px,env(safe-area-inset-left));
  display:flex;flex-direction:column;background:#082e38}
@@ -319,7 +306,7 @@ html:not([data-playing]) #welcome{background:
 .touring #controls,.touring #bar{display:none}
 @media(max-width:440px){header small{letter-spacing:1px;font-size:9px}}
 </style>
-<link rel="stylesheet" href="./clubhouse.css?v=10.0">
+<link rel="stylesheet" href="./clubhouse.css?v=10.6">
 <link rel="stylesheet" href="./range.css?v=10.0">
 <link rel="stylesheet" href="./records.css?v=9.7">
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
@@ -329,20 +316,6 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./honors.css?v=10.2"></head>
 <body>
 <canvas></canvas>
-<div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
-<svg id="iron" viewBox="0 0 740 1110" focusable="false">
- <defs>
-  <linearGradient id="chrome" x1="0" y1="0" x2=".22" y2="1">
-   <stop stop-color="#253040"/><stop offset=".23" stop-color="#fefffe"/><stop offset=".44" stop-color="#bfc7d0"/><stop offset=".7" stop-color="#586779"/><stop offset="1" stop-color="#141f27"/>
-  </linearGradient>
- </defs>
- <g id="shaft" stroke-linecap="round">
-  <path d="M0 0L222 252" stroke="#23303b" stroke-width="6.4"/>
-  <path d="M1 0L223 252" stroke="url(#chrome)" stroke-width="4.4"/>
-  <path d="M211 240L222 252Q224 255 231 255L259 255Q269 255 267 244L264 232Q263 228 257 231L230 243Q227 245 224 242L216 235Z" stroke="#232c32" stroke-width="2" fill="url(#chrome)"/>
-  <path d="M228 247L261 235M233 251L262 241" stroke="#3a4858" stroke-width="2"/>
- </g>
-</svg></div>
 <canvas id="overlay"></canvas><main>
 <header><section>
 <div class="row"><svg id="crest" viewBox="0 0 34 46"><path d="M8 36l4-21h10l4 21M11 15h12m-11-2V7h10v6M9 7l8-5 8 5zM17 1v2M17 18v3M10 27l14-5m-15 9 16-5M1 38q4-4 8 0t8 0 8 0 8 0M4 43q3-3 7 0t7 0 7 0 6 0M1 9l7 2M3 16l5-2m18-3 7-2m-7 5 5 2"/></svg>
@@ -480,7 +453,7 @@ html:not([data-playing]) #welcome{background:
  <form method="dialog"><button value="cancel">Cancel</button><button class="gold" value="buy">Buy &amp; equip</button></form>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>Ocean State Links <small class="version">V10.5</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>Ocean State Links <small class="version">V10.6</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -527,7 +500,9 @@ html:not([data-playing]) #welcome{background:
  </div>
  <details><summary>How to play</summary>
  <p>Open Clubhouse to choose a player, edit a name or use a left-handed swing. Choose Solo, vs CPU or 2 players, then tap the course name to pick a course. Find your last 10 rounds and best scores under Records. Each course saves each matchup separately on this device.</p>
- <p>In My Golfer and Locker, pick a golfer to save their appearance. Any outfit works with any swing. In Pro Shop, select a driver or ball and tap Try on range. Compare a clean drive, an off-center shot or a wedge, or swipe up on the range to try your own line. Replaying your swipe with different gear is free. Daily Three always uses standard equipment.</p>
+ <p>Tap Surprise me on the Play tab to pick another course at random. You can still change it before you start.</p>
+ <p>Use My Golfer to customize a player. In Locker, pick a shirt and accessories, then tap Save look. Open Saved to wear that combination again. Each golfer can keep 12 looks. For a different ball color, open Pro Shop and tap Colors.</p>
+ <p>In Pro Shop, select a driver or ball and tap Try on range. Compare a clean drive, an off-center shot or a wedge, or swipe up on the range to try your own line. Replaying your swipe with different gear is free. Daily Three always uses standard equipment.</p>
  <p>Both players tee off. After that, whoever is farther from the cup plays next, even if that means taking two shots in a row. The lower score on each hole earns the first shot on the next tee. A tie keeps the same tee order.</p>
  <p>In a two-player game, pass the phone when the next name appears. Against the computer, tap Skip shot to jump to the result of that shot. The stroke still counts. Tap the score next to the shot number to open your scorecard. E means even par. A minus sign means under par and a plus means over. Out and In show totals for completed holes on the front and back nine. The player with the fewest total strokes wins.</p>
  <p>On Augusta 9, tap the lie before swinging. Deep rough reduces spin control, downhill lies lower the flight and a firm green adds roll. In Practice, tap the lie to try the same approach from another spot.</p>
@@ -535,7 +510,8 @@ html:not([data-playing]) #welcome{background:
  <p>Slide sideways to aim, then lift. Start a new swipe straight down to pull the club back. Sweep up to hit or lift early to cancel.</p>
  <p>For a two-tap swing, tap Swing, then Hit! as the meter reaches the white mark. Inside one foot, tap in for a stroke.</p>
  <p>Tap Aim and drag the ring, or tap a spot. Pinch or tap + and − to zoom around it. Drag anywhere while zoomed in for fine control, or use the arrows. Tap the magnification to see the full hole.</p>
- <p>The diamond shows carry and the ring shows your target before wind and hazards. The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
+ <p>Carry is how far the ball flies before it first lands at the gold diamond. The dotted line shows how far it could roll from there. The ring marks where it would stop before wind and hazards. To clear water, aim for the diamond to land on the far bank with room to spare.</p>
+ <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
  <p>On the green, the straight line ends at your chosen distance on level ground. In Aim, dots point downhill. Longer trails mean steeper slopes. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
  <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
@@ -586,8 +562,8 @@ html:not([data-playing]) #welcome{background:
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V10.5</div>
+  <div class="welcome-version">V10.6</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=10.5"></script></body></html>
+<script type="module" src="./launch.js?v=10.6"></script></body></html>

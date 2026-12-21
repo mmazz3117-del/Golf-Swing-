@@ -1,5 +1,4 @@
-// Wardrobe colorways shared by both eight-pose swing sheets.
-// The color chips are also used by the locker and the replay camera.
+// Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
  {id:'coral',name:'Coral coast',shirt:'#e44742',cap:'#203356'},
@@ -12,7 +11,11 @@ export const outfits=[
  {id:'rose',name:'Dune rose',shirt:'#ed85a6',cap:'#fff7dd'},
  {id:'surf',name:'Sea glass',shirt:'#78e3ba',cap:'#073b42'},
  {id:'claret',name:'Claret',shirt:'#9e2049',cap:'#f7cc76'},
- {id:'slate',name:'Storm grey',shirt:'#444d59',cap:'#90dbff'}
+ {id:'slate',name:'Storm grey',shirt:'#444d59',cap:'#90dbff'},
+ {id:'watchhill',name:'Watch Hill',shirt:'#fb975c',cap:'#193e52'},
+ {id:'newport',name:'Newport',shirt:'#4788c0',cap:'#fff0cc'},
+ {id:'wickford',name:'Wickford',shirt:'#8caf58',cap:'#263e2c'},
+ {id:'bristol',name:'Bristol',shirt:'#d52353',cap:'#f8f7ed'}
 ]
 const find=id=>outfits.find(item=>item.id===id)||outfits[0]
 const assets={}
@@ -336,7 +339,6 @@ function fit(ctx,source,kit,cell,crop=[0,0,740,1110]){
  }
  ctx.restore()
 }
-const original=style('tide').key
 const requests=new WeakMap()
 let portraitKey
 export async function previewLook(canvas,player,mode='full'){
@@ -366,57 +368,3 @@ export async function previewLook(canvas,player,mode='full'){
  return true
 }
 
-// Cache only the current player's eight poses at phone display density.
-// The much smaller projected shadow shares the same pose and accessories.
-let active,cell=1,requestId=0
-function recycle(detach=false){
- if(!active)return
- for(const frame of active.frames)if(frame)frame.width=frame.height=0
- active.frames=[]
- if(!detach)return
- for(const ctx of [active.ctx,active.shade]){
-  if(!ctx)continue
-  if(ctx.canvas.parentElement)ctx.canvas.parentElement.style.backgroundImage=''
-  ctx.canvas.remove()
-  ctx.canvas.width=ctx.canvas.height=0
- }
- active=null
-}
-export function showLookFrame(next){
- cell=next
- if(!active||active.cell===cell)return
- const {ctx,shade,image,kit,frames}=active
- const frame=frames[cell]??=paint(image,kit,cell,.6)
- fit(ctx,frame,kit,cell)
- if(shade){
-  shade.clearRect(0,0,222,333)
-  shade.drawImage(ctx.canvas,0,0,222,333)
- }
- active.cell=cell
-}
-function layer(el,width,height){
- if(!el)return
- const ctx=canvas2d(width,height)
- if(!ctx)return
- el.append(ctx.canvas)
- el.style.backgroundImage='none'
- return ctx
-}
-export async function equipLook(player,el=document.getElementById('swing')){
- const kit=style(player),token=++requestId
- if(!el)return false
- // The original Harbor teal atlas can run directly from CSS.
- if(kit.key===original&&!kit.height&&!kit.build){recycle(true);return true}
- if(active?.el===el&&active.kit.key===kit.key&&active.kit.build===kit.build&&active.kit.height===kit.height)return true
- const image=await source(kit.preset).catch(()=>null)
- if(!image||token!==requestId)return false
- if(active&&active.el!==el)recycle(true)
- else if(active?.kit.key!==kit.key)recycle()
- const ctx=active?.ctx||layer(el,444,666)
- if(!ctx)return false
- const shade=active?.shade||layer(el.parentElement?.querySelector('#shade'),222,333)
- const frames=active?.frames||[]
- active={kit,el,ctx,shade,image,frames}
- showLookFrame(cell)
- return true
-}

@@ -1,5 +1,5 @@
-import {outfits} from './looks.js?v=10.0'
-import {productArt} from './catalog-art.js?v=10.0'
+import {outfits} from './looks.js?v=10.6'
+import {productArt} from './catalog-art.js?v=10.6'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
@@ -13,6 +13,7 @@ const pieces={
  shoes:{white:'Pearl',brown:'Saddle',navy:'Navy',neon:'Neon'}
 }
 const collections={
+ Coast:['bucket','sport','mint','white','watchhill','newport','wickford','bristol'],
  Classic:['match','aviator','white','brown','tide','pine','amber','claret'],
  Tour:['visor','sport','black','navy','coral','midnight','alpine','slate'],
  Wild:['flamingo','neon','plaid','neon','iris','rose','surf','royal']
@@ -90,27 +91,58 @@ const action=(key,name,owned,fee,wearing,p)=>{
  const label=wearing?'Equipped':owned?'Equip '+name:fee>p.points?`Need ${fee-p.points} pts`:`Buy · ${fee} pts`
  return `<button class="gold" data-buy="${key}" ${disabled?'disabled':''}>${label}</button>`
 }
-export function locker(p,collection,preview,prices,view){
+// A favorite stores only what was worn. It never replaces the golfer's
+// appearance, ball, equipment, points or ownership information.
+const wear=['look',...Object.keys(pieces)]
+export const outfitSnapshot=p=>Object.fromEntries(wear.map(k=>[k,p[k]]))
+export const matchesLook=(p,s)=>wear.every(k=>p[k]===s[k])
+export const collectionFor=look=>Object.keys(collections).find(k=>collections[k].slice(4).includes(look))||'Coast'
+export function restoreFavorites(old,owns){
+ const result=[]
+ if(Array.isArray(old))for(const item of old){
+  if(!item||!owns(item.look)||!Object.keys(pieces).every(k=>choices[k].includes(item[k])))continue
+  if(!result.some(s=>matchesLook(item,s)))result.push(outfitSnapshot(item))
+  if(result.length===12)break
+ }
+ return result
+}
+const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7 3.5 12C-2 5.2 7.5-.8 12 6.3 16.5-.8 26 5.2 20.5 12Z"/></svg>'
+function savedLooks(p){
+ if(!p.favorites.length)return '<p class="tip">Wear a shirt and accessories you like, then tap Save look to keep the combination here.</p>'
+ return '<div class="savedLooks">'+p.favorites.map((item,i)=>{
+  const shirt=outfits.find(o=>o.id===item.look)
+  const on=matchesLook(p,item)
+  const detail=Object.entries(pieces).map(([part,values])=>values[item[part]]).join(' · ')
+  return '<div><button data-wear="'+i+'" aria-pressed="'+on+'">'+productArt('polo',shirt.cap,shirt.shirt)+
+   '<span><b>'+shirt.name+'</b><small>'+detail+'</small></span><em>'+(on?'Wearing':'Wear')+'</em></button>'+
+   '<button data-forget="'+i+'" aria-label="Unsave '+shirt.name+' look '+(i+1)+'">'+heart+'</button></div>'
+ }).join('')+'</div>'
+}
+export function locker(p,collection,preview,prices,view,showSaved){
  const kit=collections[collection]
  const selected=outfits.find(o=>o.id===(preview||p.look))
  const fee=prices[selected.id]||0
- const wearing=p.look===selected.id
- const tabsRow=tabs('collection',{Classic:'Classic',Tour:'Tour',Wild:'Wild'},collection)
- const hero=stage(p,view||'full',`<small>${wearing?'Wearing':'Preview'}</small><strong>${selected.name}</strong>${action(selected.id,'outfit',!fee||p.owned.includes(selected.id),fee,wearing,p)}`)
+ const wearing=p.look===selected.id,saved=p.favorites.some(f=>matchesLook(p,f))
+ const tabsRow=tabs('collection',{Coast:'Coast',Classic:'Classic',Tour:'Tour',Wild:'Wild'},collection)
+ const hero=stage(p,view||'full',`<small>${wearing?'Wearing':'Preview'}</small><strong>${selected.name}</strong>`+
+  (wearing?`<button class="saveLook" data-save-look aria-pressed="${saved}">${heart}${saved?'Saved':'Save look'}</button>`:
+   action(selected.id,'outfit',!fee||p.owned.includes(selected.id),fee,false,p)))
  const items=Object.entries(pieces).map(([part,options],i)=>{
   const k=kit[i],on=p[part]===k
   return option('piece',k,productArt(part,k,selected.cap)+`<span>${options[k]}</span><small>${on?'Wearing':part==='hat'?'Hat':part==='shades'?'Shades':part==='glove'?'Glove':'Shoes'}</small>`,on,`data-part="${part}"`)
  }).join('')
  const outfitsRow=kit.slice(4).map(id=>{
   const o=outfits.find(o=>o.id===id)
-  const state=p.look===id?'Wearing':!prices[id]||p.owned.includes(id)?'Owned':prices[id]+' pts'
-  return option('preview',id,`<i style="--shirt:${o.shirt};--cap:${o.cap}"></i><span>${o.name}</span><small>${state}</small>`,selected.id===id)
+  const state=p.look===id?'Wearing':!prices[id]?'Free':p.owned.includes(id)?'Owned':prices[id]+' pts'
+  return option('preview',id,productArt('polo',o.cap,o.shirt)+`<span>${o.name}</span><small>${state}</small>`,selected.id===id)
  }).join('')
- return hero+tabsRow+`<div class="tierTitle">Accessories · Free</div><div class="swatches accessories">${items}</div>
- <div class="tierTitle">Outfits</div><div class="swatches outfitRow">${outfitsRow}</div>
+ const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
+ if(showSaved)return hero+title+savedLooks(p)
+ return hero+tabsRow+title+`<div class="swatches outfitRow">${outfitsRow}</div>
+ <div class="tierTitle">Accessories · Free</div><div class="swatches accessories">${items}</div>
  <details class="otherItems"><summary>All accessories</summary><div class="fitFields">
  ${Object.entries(pieces).map(([part,items],i)=>field(p,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
- <p class="tip">Mix any collection. Tap an accessory again to reset it. Outfits change your shirt and matching cap.</p>`
+ <p class="tip">Tap a shirt to try it on. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
 }
 
 export function shop(p,slot,preview,legacy){

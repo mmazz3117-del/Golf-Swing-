@@ -55,34 +55,53 @@
  #takeTurn{font-size:14px;white-space:nowrap}
 }
 /* Clubhouse. Keep the title and tab strip in reach while the panel scrolls. */
-#clubhouse,.subClub{background:linear-gradient(147deg,#154944,#092f35 46%,#061f27);border:1px solid #e8fff538;box-shadow:0 26px 90px #01121477}
-#clubhouse{width:min(95vw,448px);max-height:min(92dvh,calc(100% - var(--safe-top) - var(--safe-bottom) - 20px));padding:16px 0;overflow:hidden}
+#clubhouse,.subClub{background:radial-gradient(130% 78% at 10% 0%,#1b514b 0%,#0a3438 60%,#072a32 100%);border:1px solid #e8fff538;box-shadow:0 26px 90px #01121477}
+#clubhouse{width:min(96vw,486px);max-height:min(92dvh,calc(100% - var(--safe-top) - var(--safe-bottom) - 20px));padding:16px 0;overflow:hidden}
 #clubhouse[open]{display:flex;flex-direction:column}
-#clubhouse form{gap:10px;flex:none;margin:0 18px 6px}
-#clubhouse form strong{font-size:28px;color:#fff9e7;letter-spacing:-.6px}
-#clubhouse form button{border-color:#b9e8d359;height:38px;width:38px;padding:0;flex:none}
+#clubhouse form{gap:10px;flex:none;margin:0 16px 12px}
+#clubhouse form strong{font-size:clamp(23px,6.8vw,31px);color:#fff9e7;letter-spacing:-.6px;display:flex;align-items:center;gap:8px}
+#clubhouse form strong svg{color:#ffdf98;width:24px;height:35px;stroke-width:1.6}
+#clubhouse form button{border-color:#b9e8d359;height:40px;width:40px;padding:0;flex:none;background:#07263168}
 #clubhouse button,#purchase button,#naming button{backdrop-filter:none;-webkit-backdrop-filter:none}
 #clubhouse button:active{filter:brightness(1.2)}
 #clubhouse button:focus-visible{outline:2px solid #ffe498;outline-offset:-2px}
-#balance{margin-left:auto;color:#ffe3a4;font-size:14px;display:flex;align-items:center;gap:5px}
+#balance{margin-left:auto;color:#ffdf98;font-size:14px;display:flex;align-items:center;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #balance svg{height:22px;width:22px;stroke-width:1.5}
 #balance path{fill:#ffde8d;stroke:none}
 #clubhouse nav,.lineup,.swatches,.switches,.rivals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#clubhouse nav{flex:none;gap:0;grid-template-columns:.68fr 1.25fr .94fr 1.14fr 1fr;padding:0 10px;border-bottom:1px solid #e2f4e62b}
-#clubhouse nav button{background:none;color:#c8dad6;font-size:clamp(11px,3.3vw,14px);padding:0;height:44px;border:none;border-radius:0}
-#clubhouse nav button[aria-pressed=true]{color:#ffe3a4;box-shadow:inset 0 -3px #ffda8b;font-weight:750}
-#clubPanel{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 16px 2px}
+#clubhouse nav{
+ flex:none;gap:2px;grid-template-columns:.78fr 1.15fr 1fr 1.1fr 1fr;
+ padding:0 10px;background:#001d2563;border-block:1px solid #e2f4e621
+}
+#clubhouse nav button{
+ position:relative;flex-direction:column;gap:5px;background:none;color:#c5ddd9;font-size:clamp(11px,3.25vw,14px);
+ white-space:nowrap;padding:6px 0 8px;height:60px;border:none;border-radius:0
+}
+#clubhouse nav svg{width:21px;height:21px;stroke-width:1.7}
+#clubhouse nav button[aria-pressed=true]{
+ color:#ffe3a4;background:linear-gradient(transparent,#ffde8e19);font-weight:750
+}
+#clubhouse nav button[aria-pressed=true]:after{
+ content:"";position:absolute;height:3px;bottom:0;background:#ffd483;width:84%;border-radius:3px
+}
+#clubPanel{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 16px 3px;scroll-padding-top:15px}
 #clubhouse .gold,.subClub .gold{color:#082d2e;background:linear-gradient(150deg,#ffebbc,#ffcf75);font-weight:750}
 #clubhouse .gold{width:100%;height:46px;font-size:15px;border-radius:14px}
 .lineup{margin:12px 0}
 .lineup button,.rivals button,.swatches button{margin:0;border-radius:14px;flex-direction:column;padding:8px 1px;gap:4px;height:auto;font-size:12px;background:#bbdfd210;border:1px solid #b5e4d428}
-#clubhouse .avatar{gap:8px;background:none;border-color:transparent;padding:6px 1px}
-#clubhouse .avatar canvas{width:clamp(40px,11vw,50px);height:auto;aspect-ratio:1/1;box-shadow:0 0 0 1px #c6e6dd60}
+#clubhouse .avatar{gap:7px;min-width:0;background:none;border-color:transparent;padding:9px 2px 6px;position:relative}
+#clubhouse .avatar[aria-pressed=true]{border-color:#9af1d52e;background:#6ceece10}
+#clubhouse .avatar[aria-pressed=true]:after{
+ content:"";position:absolute;top:10px;left:calc(50% + 12px);width:14px;height:14px;border-radius:9px;
+ background:#98f2d5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='%23043133' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+ box-shadow:0 0 0 2px #0d3238
+}
+#clubhouse .avatar canvas{width:clamp(40px,11.3vw,52px);height:auto;aspect-ratio:1/1;box-shadow:0 0 0 1px #c6e6dd60}
 #clubhouse .avatar[aria-pressed=true] canvas{box-shadow:0 0 0 2px #103c3d,0 0 0 4px #96efd2}
 #clubhouse .avatar[aria-pressed=true]{color:#a7ffde}
 .avatar span,.swatches span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.identity{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-block:1px solid #cee9de26}
-.identity b{display:block;font-size:16px;overflow-wrap:anywhere}
+.identity{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0 12px;border-bottom:1px solid #cee9de26}
+.identity b{display:block;font-size:17px;overflow-wrap:anywhere}
 .identity span{font-size:12px;color:#c0d9d6;font-weight:500}
 #rename{padding:0 12px;background:#00191e38;border:1px solid #bde6d741;color:#baf6e1;font-size:13px;gap:6px;flex:none}
 #rename svg{width:15px}
@@ -94,10 +113,47 @@
 .subClub strong{font-size:22px}
 #clubhouse .tip{font-size:13px;color:#c1d7d1;margin:11px 1px;line-height:1.45}
 #clubhouse .tip+.tip{margin:4px 1px 0;font-size:12px;color:#b4cbc7;border-top:1px solid #cee9de26;padding-top:10px}
-.ticket{text-align:center;margin:12px 0 10px;background:linear-gradient(110deg,#04202cbc,#05242cd9),url('./art/beacon-coast.webp') center 55%/cover;border-radius:14px;padding:14px 8px;color:#fff9e7}
+.ticket{
+ text-align:left;margin:0 0 10px;isolation:isolate;overflow:hidden;
+ background:#14463f url('./art/beacon-coast.webp') 10% 41%/115% auto;
+ border-radius:16px;color:#fff9e7;text-shadow:0 1px 4px #02192199
+}
+.ticket .venueArt,.ticket:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:none}
+.ticket .venueArt{z-index:-2}
+.ticket:before{
+ content:"";z-index:-1;background:linear-gradient(0deg,#001923cb,transparent 55%),
+ linear-gradient(90deg,#011d29ef 0%,#002333bc 42%,#021b280d 76%)
+}
+#clubPanel[data-section=play] .lineup{margin:7px 0}
+#clubPanel[data-section=play] .identity{padding-bottom:9px}
+#clubPanel[data-section=play] .tierTitle{margin:10px 0 5px}
+#clubPanel[data-section=play] .lockerTitle{margin:3px 0 2px}
+#clubPanel[data-section=play] .tip{margin:7px 1px 0}
+.venueTitle{padding:11px 10px 10px 12px;margin-right:85px;display:grid;align-content:center;min-height:82px;overflow-wrap:anywhere}
+.courseChange{position:absolute;right:11px;top:14px;display:flex;gap:3px;align-items:center;font-size:13px;font-weight:650;padding:7px 8px 7px 10px;border:1px solid #e2f3ec66;background:#012535b5;border-radius:22px}
+.ticketStats{display:flex;align-items:center;padding:8px 0;gap:0;text-align:center;background:#03232980;backdrop-filter:blur(4px);border-top:1px solid #fffcf835}
+.ticketStats span{flex:1;font-weight:650;font-size:13px;line-height:1.4}
+.ticketStats span+span{border-left:1px solid #fffcf847}
 .ticket small,.tierTitle{font-size:11px;color:#ffdc98;text-transform:uppercase;letter-spacing:1.35px;margin:0 0 4px;overflow-wrap:anywhere}
-.ticket strong{font-size:22px}
+.ticket strong{font-size:clamp(22px,6.25vw,28px);letter-spacing:-.4px;line-height:1.12;text-wrap:balance}
 .tierTitle{margin:15px 0 7px}
+.tierTitle.lockerTitle{display:flex;justify-content:space-between;align-items:center;margin:7px 0 3px}
+.lockerTitle button{color:#a1f3db;letter-spacing:0;font-size:13px;padding:0 4px;height:40px;gap:6px;background:none;border:none}
+.lockerTitle button svg{width:17px}
+.lockerTitle button[aria-expanded=true] svg{fill:#fdaf8c;stroke:#fdaf8c}
+#clubPanel .playModes button{gap:6px;padding-inline:1px;white-space:nowrap}
+.playModes svg{width:18px;flex:none}
+#clubPanel #playNow{height:48px;font-size:16px;box-shadow:0 5px 14px #00191c55}
+#playNow svg{stroke-width:2}
+#clubPanel .sphere{
+ width:38px;height:38px;position:relative;
+ background:radial-gradient(ellipse at 32% 24%,#fffa,transparent 35%),
+ radial-gradient(circle at 36% 30%,var(--ball) 20%,color-mix(in srgb,var(--ball),#324561 5%) 48%,#29323d 112%)
+}
+.sphere:after{
+ content:"";position:absolute;inset:1.5px;border-radius:50%;opacity:.42;
+ background:radial-gradient(at 1.6px 1.7px,#0522395c .65px,#fffe 1px,transparent 1.6px) 0 0/5px 4px
+}
 .switches,.rivals{grid-template-columns:repeat(3,minmax(0,1fr))}
 .switches{background:#041e23ba;border-radius:14px;gap:3px;padding:3px;border:1px solid #bddfd224}
 .switches button{font-size:14px;color:#d8e8e2;padding:4px;min-height:40px;height:auto;overflow-wrap:anywhere;background:none;border:none;border-radius:10px}
@@ -124,12 +180,17 @@
  #clubPanel{padding-inline:11px}
  #clubhouse form{margin-inline:13px}#clubhouse form strong{font-size:23px}
  .switches button,#balance{font-size:13px}
+ #clubhouse form strong{gap:5px}#clubhouse form strong svg{width:20px}
+ #clubhouse nav{padding-inline:5px}#clubhouse nav button{gap:4px;height:54px}
+ .playModes svg{width:16px}
+ .courseChange{right:8px;font-size:12px;padding-inline:6px}
+ .venueTitle{margin-right:73px}
  .lineup button,.swatches button{font-size:11px}
  .gearlist button{padding:8px;gap:7px}
 }
 @media(max-height:680px){
  #clubhouse{padding-block:9px}#clubhouse form{margin-bottom:0}.lineup{margin:5px 0}
- #clubhouse .avatar canvas{width:36px}#clubhouse .tip{margin:7px 0}.ticket{padding:9px 6px}
+ #clubhouse .avatar canvas{width:36px}#clubhouse .tip{margin:7px 0}.venueTitle{padding-block:9px;min-height:71px}
 }
 @media(max-width:420px){#tools:has(#replay:not([hidden])) #locker span{display:none}#tools:has(#replay:not([hidden])) #locker{padding:3px}}
 @media(max-width:380px){#tools{gap:4px}#tools #wind{padding-right:6px}#tools #replay{padding:0 7px}}
@@ -141,9 +202,9 @@
 .hand input{width:20px;height:20px;accent-color:#9ef0d7}
 @media(max-width:350px){#tools #locker span{display:none}#tools #locker{padding:3px}}
 /* The entire course ticket opens the native course picker. */
-.ticket{position:relative;border:1px solid #b9e8d344;padding-inline:30px}
+.ticket{position:relative;border:1px solid #b9e8d344}
 .ticket select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}
-.ticket svg{position:absolute;right:11px;top:calc(50% - 9px);color:#ffdf9a}
+.courseChange svg{width:15px;height:15px;color:#ffdf9a;stroke-width:2.1}
 .ticket:focus-within{outline:2px solid #ffdf9a}
 /* Keep tabs in place as their contents change. */
 #clubhouse[open]{margin-top:max(calc(var(--safe-top) + 8px),4dvh,calc(50dvh - 366px));margin-bottom:auto;max-height:min(92dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px),765px)}
@@ -156,7 +217,7 @@
 /* Live fitting room. Keep the model and sliders together on a phone. */
 #clubhouse{--edge:#bddfd22d;--mint:#96efd2;--cream:#fff7e8}
 #clubPanel:has(.studioStage,.studioTabs) .lineup{margin:9px 0 6px}
-#clubPanel:has(.studioStage,.studioTabs) .avatar{gap:5px;padding-block:4px}
+#clubPanel:has(.studioStage,.studioTabs) .avatar{gap:6px;padding-block:6px}
 #clubhouse .studioStage{height:clamp(148px,21.5dvh,184px);border-radius:16px;display:flex;align-items:center;overflow:hidden;isolation:isolate;position:relative;margin:0 0 10px;
  background:linear-gradient(95deg,#06223005 18%,#04253235 33%,#062632ef 61%,#072d37 98%),url('./art/beacon-coast.webp') 50% 65%/cover;
  box-shadow:inset 0 0 0 1px #d7e8ce33}
@@ -190,7 +251,11 @@
 .slider input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:#ffda8b;border:2px solid #fff0c5;box-shadow:0 2px 5px #03191c73}
 .slider input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#ffda8b;border:2px solid #fff0c5}
 #clubPanel .accessories,#clubPanel .outfitRow{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#clubPanel .accessories button,#clubPanel .outfitRow button{font-size:clamp(10px,2.9vw,12px);min-height:88px;padding-block:7px}
+#clubPanel .accessories button,#clubPanel .outfitRow button{font-size:clamp(11px,3vw,13px);min-height:88px;padding-block:7px}
+#clubPanel .outfitRow button{background:radial-gradient(ellipse at top,#46737845,#041e277d)}
+#clubPanel .outfitRow button[aria-pressed=true]{border-color:var(--mint);background:#75f2ca24}
+#clubPanel .outfitRow span,#clubPanel .accessories span{white-space:normal;line-height:1.12}
+#clubPanel .outfitRow .productArt{height:49px}
 .productArt{display:block;stroke:none;fill:none;width:100%;height:44px;filter:drop-shadow(1px 4px 5px #0004);pointer-events:none}
 .otherItems{margin-top:10px}
 .otherItems summary{font-size:13px;cursor:pointer;border-block:1px solid var(--edge);padding:12px 1px;color:var(--mint)}
@@ -231,3 +296,35 @@
 .studioZoom svg{width:28px;height:28px;padding:5px;background:#052b36c9;border-radius:50%;color:#ffecbc;border:1px solid #e7fff44a}
 #clubhouse .portraitStage canvas{mask-image:linear-gradient(to right,transparent,#000 15%);-webkit-mask-image:linear-gradient(to right,transparent,#000 15%)}
 @media(max-height:600px){#clubhouse .studioStage{height:110px}}
+
+/* Each combination belongs to just one golfer. */
+#clubhouse .saveLook{color:#fff1d0;background:#142c33c9;border-color:#ffda8399;gap:6px;border-radius:12px}
+#clubhouse .saveLook[aria-pressed=true]{color:#ffcfbc;border-color:#ffb89761;background:#ffae800f}
+.saveLook[aria-pressed=true] svg,.savedLooks button[data-forget] svg{stroke:#fda188;fill:#fda188}
+.savedLooks>div{display:flex;align-items:center;border-top:1px solid var(--edge);gap:5px;padding:5px 0}
+.savedLooks button{padding:6px 0;min-width:0;background:none;border:0}
+.savedLooks button[data-wear]{height:auto;min-height:62px;flex:1;text-align:left}
+.savedLooks .productArt{width:18%;height:auto}
+.savedLooks span{flex:1;min-width:0}
+.savedLooks b{font-size:14px}
+.savedLooks small{font:500 12px/1.35 system-ui;letter-spacing:0;text-transform:none;margin:3px 0 0;color:#c4dad5}
+.savedLooks em{color:#ffdd98;font-style:normal}
+.savedLooks [aria-pressed=true] em{color:var(--mint)}
+.savedLooks button[data-forget]{width:40px;height:44px}
+#clubhouse .studioStage button:not(.studioZoom){min-height:40px}
+@media(min-height:520px){#clubPanel:has(.studioStage){scroll-padding-top:calc(clamp(148px,21.5dvh,184px) + 8px)}}
+@media(max-width:359px){
+ #clubhouse form strong svg,.playModes svg{display:none}
+ #clubhouse form{gap:5px}#balance svg{width:18px}
+}
+@media(max-height:530px){
+ #clubhouse form{margin-bottom:6px}
+ #clubhouse form strong{font-size:22px}
+ #clubhouse nav button{height:39px;flex-direction:row;gap:4px}
+ #clubhouse nav svg{display:none}
+ #clubhouse[open]{margin-top:calc(var(--safe-top) + 7px)}
+}
+@media(min-width:660px) and (min-height:531px){
+ #clubhouse nav button:hover,.lineup button:hover,.swatches button:hover,.productGrid button:hover{background:#96efd218}
+ .ticket:hover{border-color:var(--mint)}
+}

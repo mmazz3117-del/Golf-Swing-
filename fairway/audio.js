@@ -60,7 +60,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   try { enabled = localStorage.getItem(key) !== 'off' } catch {}
   const wanted = () => enabled && !away && !document.hidden
   const running = () => wanted() && ac?.state === 'running'
-  const voices = new Set()
+  const voices = new Map()
   // The golf sprite contains four strikes, three turf textures and a swish,
   // each trimmed to its transient on a 400 ms grid. Fetch independently of
   // the gallery and never wait on the network at the moment of contact.
@@ -185,7 +185,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
       gain.disconnect()
       stereo?.disconnect()
     }
-    voices.add(source)
+    voices.set(source,gain)
     const when = ac.currentTime + delay
     if (cue?.slot != null) {
       source.playbackRate.value = cue.speed
@@ -297,7 +297,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     clearTimeout(recovery)
     clearTimeout(breezeTimer)
     clearTimeout(birds)
-    for (const source of voices) {
+    for (const source of voices.keys()) {
       try { source.stop() } catch {} // Context may have closed.
     }
     voices.clear()
@@ -564,32 +564,91 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
       }
     },.08)
   }
-  function stopRoll() { rollSource?.stop(); rollSource = null }
-  function roll({lie, ms = 800, power = 1, putt} = {}) {
+  function stopRoll() {
+    if (!rollSource) return
+    // Cup, hazard, skip or a second shot can interrupt a roll mid-sample.
+    // Release the previous voice briefly to avoid a click under the cup.
+    const gain = voices.get(rollSource)?.gain, now = ac.currentTime
+    if (running() && gain?.linearRampToValueAtTime) {
+      gain.setValueAtTime(gain.value,now)
+      gain.linearRampToValueAtTime(0,now+.013)
+      rollSource.stop(now+.014)
+    } else rollSource.stop()
+    rollSource = null
+  }
+
+  // Use the quiet grass after the three recorded touchdowns as the contact
+  // texture. Overlap windows of different lengths, never the attack itself.
+  // These grains go into one short buffer, so no timers or per-frame audio.
+  function grassGrain(out, i, tape, cut, pace) {
+    const sr = hits.sampleRate, tail = .041 + random()*.087
+    const step = sr/rate*(.8+.57*pace-.11*cut+.087*noise())
+    const start = (sampleStart(cut<.2?4:cut<.7?5:6)+tail)*sr, n = index(.026+.023*random())
+    // Compensate for the natural decay of each original field recording.
+    const level = (3.5+random())*Math.exp((tail-.044)*12)
+    for (let j=0; j<n && i+j<out.length; ++j) {
+      const t=j/n, taper=4*t*(1-t)
+      const cursor=start+j*step, k=Math.floor(cursor)
+      const s=tape[k]+(tape[k+1]-tape[k])*(cursor-k)
+      out[i+j] += s*taper*taper*level
+    }
+  }
+  function roll({lie, ms = 800, power = 1, putt, path, from = 0, surface, sample} = {}) {
     stopRoll()
-    if (ms < 45 || lie === 'Water') return
-    const dur = Math.min(ms/1000,5), green = lie === 'Green'
-    rollSource = render(dur,(putt ? .15 : .031)*(.49+.51*limit(power)),out=>{
-      // Let friction soften and decelerate continuously. Irregular blades
-      // catch the rolling cover, especially on the longer fairway cut.
-      let lo = 0, hi = 0, grain = 0
+    if (!active || !running() || lie==='Water' || lie==='Sand' || lie==='Out') return
+    // A replay holds the camera after the ball stops. A normal shot may
+    // finish early in a hazard. Do not stretch the sound into either hold.
+    const stop = path?.sandAt ?? path?.penaltyAt ?? 1
+    const span = sample ? ms-sample(1).after : path ? Math.min(ms,(stop-from)*path.ms) : ms
+    if (!(span >= 45)) return
+    const duration = Math.min(span*.001,8)
+    const tape = hits?.getChannelData?.(0)
+    const volume = (putt ? .137 : .059)*(.77+.23*limit(power))
+    rollSource = render(duration,volume,out=>{
+      let pace=0,cut=0,nextGrain=0,space=0,pressure=0
+      let low=0,mid=0,body=0,brush=0,tuft=0,bed=0
       for (let i=0;i<out.length;i++) {
-        const v = 1-i/out.length, s = noise()
-        lo += .046*(s-lo)
-        hi += (.135+(green ? .31 : .52)*v)*(s-hi)
-        grain += .006*(noise()-grain)
-        out[i] = (hi-lo)*v*(.68+grain*2.6)*Math.min(1,i/240)
-      }
-      for (let t=.008;t<dur;t+=(.004+.024*random())*(1+3*t/dur)) {
-        rustle(out,t,.006+random()*.012,140,2560,(1-t/dur)*(green ? .32 : .6))
-      }
-      if (!putt) {
-        // Muffle the distant rolling texture under the last contact.
-        let bed = 0
-        for (let i=0; i<out.length; ++i) {
-          bed += (.29-.14*i/out.length)*(out[i]-bed)
-          out[i] = bed
+        // Read the simulated speed and grass beneath the moving ball
+        // every 10 ms. Blend the timbre when it crosses the fringe.
+        if (i%240===0) {
+          const msNow=i*1000/rate
+          const t=sample ? sample(msNow/ms).t : path ? limit(from+msNow/path.ms) : msNow/span
+          const [x,z]=path ? path.at(t) : [0,0]
+          const zone=surface && path ? surface(x,z) : lie
+          const nap=zone==='Green' ? 0 : zone==='Rough' ? 1 : .42
+          cut=i===0 ? nap : cut+.34*(nap-cut)
+          let speed
+          if (path?.speedAt) speed=path.speedAt(t)
+          else if (path) {
+            const earlier=Math.max(from,t-.005)
+            const [u,v]=path.at(earlier)
+            speed=t>earlier ? Math.hypot(u-x,v-z)*1000/(path.ms*(t-earlier)) :
+              2*Math.hypot(path.end[0]-x,path.end[1]-z)/duration
+          } else speed=(1-t)*(.5+7*limit(power))
+          pace=Math.sqrt(limit(speed/(putt?9:28)))
         }
+        if (tape && i>=nextGrain) {
+          grassGrain(out,i,tape,cut,pace)
+          nextGrain=i+index((.009+random()*.008)*(1.25-.35*pace))
+        }
+        // Irregular groups of blades deform and release over distance.
+        // As the ball slows the contacts spread out and lose their top end.
+        space-=.000045+.00036*pace*pace
+        if (space<=0) {
+          space=.002+random()*(.012+.018*cut)
+          pressure=noise()*(.68+.47*cut)
+        }
+        pressure*=.94
+        tuft+=.002*(noise()-tuft)
+        const s=pressure+noise()*(.26+.18*cut)
+        low+=.063*(s-low)
+        mid+=(.149+.135*pace)*(s-mid)
+        body+=.23*(mid-low-body)
+        brush+=(.21+.22*pace)*(s-mid-brush)
+        bed+=.068*(out[i]-bed)
+        const sound=out[i]-.28*bed + body*(tape ? .56 : 1.19) + brush*(.33+.2*cut)
+        const edge=Math.min(1,i/504,(out.length-1-i)/840)
+        out[i]=sound*pace*(.61+.39*pace)*edge*edge*(.97+tuft*3)*(1-.25*cut)
       }
     })
   }
