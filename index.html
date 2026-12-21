@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.11.7">
+<link rel="modulepreload" href="./launch.js?v=11.11.8">
 <link rel="modulepreload" href="./clubhouse.js?v=11.11.6">
 <link rel="modulepreload" href="./studio.js?v=11.11.6">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -345,7 +345,7 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./range.css?v=10.0">
 <link rel="stylesheet" href="./records.css?v=11.11.4">
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
-<link rel="stylesheet" href="./daily.css?v=10.1">
+<link rel="stylesheet" href="./daily.css?v=11.11.8">
 <link rel="stylesheet" href="./aim.css?v=9.9">
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
@@ -620,7 +620,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.11.7</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.11.8</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -710,21 +710,18 @@ body.islandIntro #overlay{visibility:hidden}
   <div class="welcome-actions" id="welcomeActions">
    <button id="myProfile" aria-haspopup="dialog"><canvas aria-hidden="true"></canvas><b>Create my golfer</b><span>Get started</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-4 1zM14 6l4 4"/></svg></button>
    <button id="continueRound" class="primary" hidden>Continue Round<span id="continueDetail"></span></button>
-   <button id="chooseCourse" class="primary">Play / Choose Course</button>
+   <button id="chooseCourse" class="primary">Play a Course</button>
    <button id="chooseCareer" aria-haspopup="dialog"><span id="homeCup" aria-hidden="true"></span><span>Career Mode</span><span id="careerDetail">35 tournaments</span></button>
-   <button id="chooseDaily">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
-    <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
-   </button>
    <button id="choosePractice">Practice</button>
    <button id="openWelcomeClub">Clubhouse</button>
-   <button id="openCast" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q7 5 12 8Q17 5 22 8L20 14Q17 19 12 15Q7 19 4 14ZM6 11L9 12M18 11L15 12"/></svg>Golfers<span id="castName">21 free looks</span></button>
-   <button id="openUpgrades" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V7a5 5 0 0 1 10 0v2M4 8h16l1 13H3ZM9 15l3-3 3 3m-3-3v6"/></svg>Pro Shop<span id="shopBalance"></span></button>
    <div id="earnedBack" role="status" hidden></div>
-   <button id="islandDemo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18V3l12 4-12 4M4 16q-6 5 7 5t5-5"/></svg>Watch the flyby · Sawgrass 17 <span>›</span></button>
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
+   <button id="chooseDaily" hidden aria-haspopup="dialog">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
+    <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
+   </button>
    <div id="longHoles" hidden></div>
    <div id="puttDrills" hidden>
     <small>Putting practice · For birdie</small>
@@ -741,11 +738,12 @@ body.islandIntro #overlay{visibility:hidden}
    </div>
    <p id="homeCourse" hidden></p>
    <button id="lieDemo" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 18q10-1 20 3M6 18l-2-6m5 7-1-5m4 5 3-6m2 7 4-5"/><circle cx="11" cy="9" r="5"/></svg><span><b>Compare lies at Augusta 9</b><span>Fairway, rough &amp; downhill approaches</span></span><i>›</i></button>
+   <button id="islandDemo" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18V3l12 4-12 4M4 16q-6 5 7 5t5-5"/></svg>Watch the flyby · Sawgrass 17 <span>›</span></button>
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.11.7</div>
+  <div class="welcome-version">V11.11.8</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.11.7" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.11.8" onerror="errorLoading()"></script></body></html>

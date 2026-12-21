@@ -12,7 +12,7 @@ import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
 import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.5'
-import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=11.11.7'
+import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=11.11.8'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
@@ -294,7 +294,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.11.7')
+ u.searchParams.set('v','11.11.8')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)

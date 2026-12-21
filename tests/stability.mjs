@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.7/)
+ assert.match(html,/V11\.11\.8/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -325,7 +325,7 @@ import {homeScreenURL} from '../fairway/round-menu.js'
 check('Home Screen drops game-mode parameters, without switching origin or deleting a save',()=>{
  for(const mode of ['?play=round&course=melbourne','#fairway.v5.triggs=checkpoint','?career=0&event=sample','?daily=sample','?course=triggs&practice=2']){
   const url=homeScreenURL('https://example.com/Golf-Swing-/index.html'+mode)
-  assert.equal(url,'https://example.com/Golf-Swing-/index.html?v=11.11.7')
+  assert.equal(url,'https://example.com/Golf-Swing-/index.html?v=11.11.8')
  }
 })
 

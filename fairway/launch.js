@@ -7,7 +7,7 @@ import {welcomeDaily} from './daily.js?v=11.9.2'
 import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.11.7').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.11.8').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -27,7 +27,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.11.7')
+  dest.searchParams.set('v','11.11.8')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
@@ -107,6 +107,8 @@ if(document.documentElement.hasAttribute('data-playing')){
   by('homeRegions').hidden=by('homeChoices').hidden=Boolean(entry)
   by('longHoles').hidden=by('puttDrills').hidden=mode!=='practice'||!!entry
   by('lieDemo').hidden=mode!=='practice'||Boolean(entry&&entry.id!=='augusta')
+  by('chooseDaily').hidden=mode!=='play'||Boolean(entry)
+  by('islandDemo').hidden=mode!=='practice'||entry?.id!=='sawgrass'
   by('homeCourse').hidden=by('homeHoles').hidden=!entry
   if(entry){
    by('homeCourse').textContent=entry.name
@@ -142,8 +144,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   }
  })
  by('openWelcomeClub').onclick=()=>openClub()
- by('openUpgrades').onclick=club.openUpgrades=()=>openClub('upgrades')
- by('openCast').onclick=()=>openClub('characters')
+ club.openUpgrades=()=>openClub('upgrades')
  if(club.catchup.events){
   const note=by('earnedBack')
   note.hidden=false
