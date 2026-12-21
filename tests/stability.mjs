@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.8/)
+ assert.match(html,/V11\.11\.9/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -340,4 +340,31 @@ check('Difficulty scales actual putting slopes and keeps saved rounds at their o
  const slope=id=>Math.hypot(...green(id).slope(2,404))
  assert.ok(slope('amateur')<slope('club')&&slope('club')<slope('pro'))
  assert.ok(roundDifficulties.amateur.wind<1&&roundDifficulties.pro.wind>1)
+})
+
+import {createRoundAudioSession,roundAudioHost,ROUND_SESSION,ROUND_FRAME} from '../fairway/round-audio-session.js'
+check('Flyover session uses one audio context and honors manual mute',()=>{
+ let count=0,resumes=0,mute=false
+ class Sound{
+  constructor(){this.state='suspended';count++}
+  resume(){this.state='running';resumes++;return Promise.resolve()}
+ }
+ const s=createRoundAudioSession(Sound,()=>({getItem:()=>mute?'off':'on'}))
+ assert.equal(s.context,undefined)
+ const first=s.open()
+ assert.equal(s.open(),first)
+ assert.equal(resumes,1)
+ mute=true
+ assert.equal(s.open(),undefined)
+ assert.equal(count,1)
+ mute=false;first.state='suspended'
+ assert.equal(s.open(),first)
+ assert.equal(resumes,2)
+ first.state='closed'
+ assert.notEqual(s.open(),first)
+ assert.equal(count,2)
+ const host={context:()=>s.context}
+ const parent={[ROUND_SESSION]:host}
+ assert.equal(roundAudioHost({parent,frameElement:{id:ROUND_FRAME}}),host)
+ assert.equal(roundAudioHost({parent,frameElement:{id:'unrelated'}}),null)
 })

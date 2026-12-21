@@ -121,9 +121,10 @@ export function dailyRound(request,profile){
   const trace={conditions,run:final?null:run,best:personal}
   notice=persist(key,{...progress,best,trace,rev:(latest.rev||0)+1})
  }
- function advance(scores){
+ function advance(scores,navigate){
   save({scores,x:0,z:0,shots:0,complete:false})
   // Keep a temporary fragment only for browsers where both stores are blocked.
+  if(navigate)return navigate(location.hash.startsWith('#'+key+'=')?location.href:url.href)
   if(location.hash.startsWith('#'+key+'='))return location.reload()
   location.replace(url.href)
  }
@@ -223,7 +224,7 @@ export function dailyResult(daily,scores,label){
  if(done)daily.share(by('dailyShare'),by('dailyStatus'),scores)
  by('result').focus({preventScroll:true})
 }
-export function welcomeDaily(player){
+export function welcomeDaily(player,startRound=href=>location.assign(href)){
  const by=id=>document.getElementById(id)
  function refresh(){
   const d=dailyRound('today',player.id)
@@ -242,7 +243,7 @@ export function welcomeDaily(player){
   by('dailyBestStatus').replaceChildren()
   if(d.best)d.share(by('dailyBestShare'),by('dailyBestStatus'),d.best)
   by('dailyStart').textContent=d.finished?'Play again':d.started?'Resume Daily Three':'Start Daily Three'
-  by('dailyStart').onclick=()=>d.finished?d.advance([]):location.assign(d.url)
+  by('dailyStart').onclick=()=>d.finished?d.advance([],startRound):startRound(d.url)
   by('dailyBook').showModal()
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!by('dailyBook').open)refresh()})

@@ -51,7 +51,7 @@ function contact(out, start, hz, decay, strength, pressure = .002) {
   }
 }
 
-export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady} = {}) {
+export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady, session} = {}) {
   const island = slug === 'sawgrass' && hole === 16
   const cliffs = slug === 'pebble' && hole === 7
   const grove = slug === 'triggs' && hole === 5
@@ -333,6 +333,13 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   function unlock() {
     if (!Audio || !wanted()) return
     try {
+      if(session){
+        const shared=session.openAudio()
+        if(shared&&shared!==ac){
+          if(ac){ac.removeEventListener('statechange',changed);silence()}
+          ac=shared;ac.addEventListener('statechange',changed)
+        }
+      }
       if (!ac || ac.state === 'closed') {
         if (ac) { ac.onstatechange = null; silence() }
         ac = new Audio()
@@ -350,7 +357,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     const pausedByPage = !wanted()
     silence()
     // A rapid hide/show can finish suspending after the page is visible.
-    if (ac?.state === 'running') ac.suspend().then(() => {
+    if (ac?.state === 'running' && (!session || !enabled)) ac.suspend().then(() => {
       if (pausedByPage) retry()
     }, () => {})
   }
@@ -409,7 +416,8 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
         silence()
         context.onstatechange = null
         ac = null
-        context.close?.().catch(() => {})
+        if(session)context.removeEventListener('statechange',changed)
+        else context.close?.().catch(() => {})
       }, 1250)
       context.suspend().then(() => {
         if (context === ac && wanted()) unlock()
@@ -430,8 +438,11 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
       document.addEventListener(event,gesture,{passive:true,capture:true})
     }
     document.addEventListener('visibilitychange',() => document.hidden ? stop() : retry())
-    globalThis.addEventListener?.('pagehide',() => { away = true; stop() })
-    globalThis.addEventListener?.('pageshow',() => { away = false; retry() })
+    globalThis.addEventListener?.('pagehide',() => {
+      away = true; stop()
+      if(session){ac?.removeEventListener('statechange',changed);ac=null}
+    })
+    globalThis.addEventListener?.('pageshow',e => { away = false; if(session&&e.persisted)unlock();else retry() })
     globalThis.addEventListener?.('focus',retry)
   }
 

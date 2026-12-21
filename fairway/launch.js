@@ -1,18 +1,27 @@
+import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.11.9'
 import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
 import {longHoles} from './long-holes.js?v=11.6'
-import {careerHome} from './career-home.js?v=11.11.5'
+import {careerHome} from './career-home.js?v=11.11.9'
 import {confirmNewRound} from './round-menu.js?v=11.11.7'
 import {clubhouse} from './clubhouse.js?v=11.11.6'
-import {welcomeDaily} from './daily.js?v=11.9.2'
+import {welcomeDaily} from './daily.js?v=11.11.9'
 import {catalog} from './courses.js?v=11.6'
 
+const host=roundAudioHost()
+if(host){
+ host.update(location.href)
+ const insets=host.insets()
+ document.documentElement.style.setProperty('--host-safe-top',insets.top)
+ document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
+}
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.11.8').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.11.9').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
+ const startRound=roundFrameHost()
  const club=clubhouse()
- const career=careerHome(club)
- welcomeDaily(club.players[club.config.first])
+ const career=careerHome(club,startRound)
+ welcomeDaily(club.players[club.config.first],startRound)
  const saved=id=>{
   try{return JSON.parse(localStorage.getItem(id))||{}}catch{return {}}
  }
@@ -27,7 +36,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.11.8')
+  dest.searchParams.set('v','11.11.9')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
@@ -36,7 +45,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   if(lie)dest.searchParams.set('lie',lie)
   if(aim)dest.searchParams.set('aim','1')
   if(intro||practice&&!aim&&!putt&&!lie)dest.searchParams.set('intro','1')
-  location.assign(dest.href)
+  startRound(dest.href)
  }
  const make=(label,click)=>{
   const b=document.createElement('button');b.type='button';b.textContent=label

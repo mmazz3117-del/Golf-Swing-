@@ -32,7 +32,8 @@ import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=11.11.2'
+import {createGolfAudio} from './audio.js?v=11.11.9'
+import {roundAudioHost} from './round-audio-session.js?v=11.11.9'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -47,9 +48,10 @@ const coast=[
 ]
 import {createGreen} from './greens.js?v=11.11.7'
 import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.6'
+const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.2'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.11.9'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -63,7 +65,7 @@ if(params.has('career')){
 const daily=!career&&params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
 if(daily){
- if(params.get('daily')!==daily.day)history.replaceState(null,'',daily.url)
+ if(params.get('daily')!==daily.day){history.replaceState(null,'',daily.url);roundHost?.update(location.href)}
  document.body.classList.add('daily')
 }
 const selected=catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
@@ -289,12 +291,12 @@ function storeRound(extra={}){
  if(daily){daily.save({scores,...state,...extra});return}
  const value=JSON.stringify({scores,run,opponents,difficulty:roundDifficulty,...state,...extra})
  try{localStorage.setItem(key,value)}catch{
-  try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(value))}catch{}
+  try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(value));roundHost?.update(location.href)}catch{}
  }
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.11.8')
+ u.searchParams.set('v','11.11.9')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -2838,7 +2840,7 @@ function playWaitingShot(){
  $('watchShot').hidden=true
  begin()
 }
-const audio=createGolfAudio({slug,hole,coast:!inland||!!layout.sea,windMph,onReady:()=>{showSound();playWaitingShot()}})
+const audio=createGolfAudio({session:roundHost,slug,hole,coast:!inland||!!layout.sea,windMph,onReady:()=>{showSound();playWaitingShot()}})
 $('watchShot').onclick=()=>{
  audio.unlock()
  // Never trap the player if sound is unavailable on this device.
@@ -4342,7 +4344,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- location.assign(homeScreenURL(location.href))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.11.9'))
+ else location.assign(homeScreenURL(location.href,'11.11.9'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4438,7 +4441,7 @@ function startCourseIntro(manual=false,after){
  cam.far=3600;cam.updateProjectionMatrix()
  panel.hidden=false;skip.onclick=end
  audio.startFlyover()
- if(audio.startedThisSession){
+ if(roundHost?.context()||audio.startedThisSession){
   audio.unlock()
   musicFallbackTimer=setTimeout(()=>{if(introActive){musicFallback=true;showSound()}},1500)
  }
@@ -4455,4 +4458,5 @@ function startCourseIntro(manual=false,after){
 $('load').textContent=''
 $('courseOverview').onclick=()=>startCourseIntro(true)
 if(!paired)startCourseIntro()
+if(roundHost?.context())audio.unlock()
 startAmbient()

@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.11.8">
+<link rel="modulepreload" href="./launch.js?v=11.11.9">
 <link rel="modulepreload" href="./clubhouse.js?v=11.11.6">
 <link rel="modulepreload" href="./studio.js?v=11.11.6">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -31,7 +31,7 @@ if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('prac
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;left:0;top:0;height:100vh;height:100dvh;
  --bottom-clip:0px;
- --safe-top:env(safe-area-inset-top,0px);--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-clip));
+ --safe-top:max(env(safe-area-inset-top,0px),var(--host-safe-top,0px));--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--host-safe-bottom,0px),var(--bottom-clip));
  --header-top:max(18px,calc(var(--safe-top) + 15px));
  background:#082e38;color:#fff;font:600 14px system-ui,sans-serif;touch-action:none;font-variant-numeric:tabular-nums}
 /* On a Home Screen launch WebKit can start one status bar short.
@@ -100,6 +100,10 @@ header{text-shadow:0 1px 5px #00182e88}
 @media(max-width:355px){#view:before{display:none}#stats,#dist{font-size:10px}#club{font-size:15px}#guide{font-size:11px}#view svg{display:none}small{letter-spacing:1px}}
 @media(max-height:520px){main{padding:6px max(15px,env(safe-area-inset-right)) max(9px,var(--safe-bottom)) max(15px,env(safe-area-inset-left))}#guide{margin:0;padding:3px}#stats{margin:0;padding:3px}strong{font-size:19px}#bar{margin-top:6px}#crest{display:none}#power,#club{font-size:17px}}
 [hidden]{display:none!important}
+#onpar-round{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#082e38}
+html[data-round-frame-open] #welcome{display:none}
+html[data-round-frame-open] dialog{display:none}
+
 #overlay,#breakFlow{pointer-events:none}
 #stats{font-size:11px}#dist{font-size:12px}
 #wind{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:22px;background:#062533bd;font-size:12px}
@@ -395,11 +399,11 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 #islandIntro{position:fixed;inset:0;z-index:10;pointer-events:auto;color:#fff9e9}
 body.islandIntro main{visibility:hidden}
 body.islandIntro #overlay{visibility:hidden}
-.introTitle{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(30px,calc(env(safe-area-inset-bottom) + 16px));display:grid;gap:5px;padding:15px 19px;background:#082e38f0;border-left:4px solid #f3d689;border-radius:0 10px 10px 0}
+.introTitle{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(30px,calc(var(--safe-bottom) + 16px));display:grid;gap:5px;padding:15px 19px;background:#082e38f0;border-left:4px solid #f3d689;border-radius:0 10px 10px 0}
 .introTitle small{font:750 11px/1.3 system-ui;letter-spacing:.18em;color:#f3d689}
 .introTitle strong{font:bold clamp(25px,7vw,43px)/1.1 Georgia,serif}
 .introTitle span{font:650 14px/1.3 system-ui}
-#introActions{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 8px));display:flex;gap:8px}#introActions button{pointer-events:auto;min-height:44px;padding:0 16px;color:#082e38;background:#f8e5ac;border-color:#f8e5ac;font:700 14px system-ui}
+#introActions{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,calc(var(--safe-top) + 8px));display:flex;gap:8px}#introActions button{pointer-events:auto;min-height:44px;padding:0 16px;color:#082e38;background:#f8e5ac;border-color:#f8e5ac;font:700 14px system-ui}
 </style>
 <link rel="stylesheet" href="./play-hud.css?v=11.11.7">
 <link rel="stylesheet" href="./pro-shop.css?v=11.11.1">
@@ -620,7 +624,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.11.8</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.11.9</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -742,8 +746,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.11.8</div>
+  <div class="welcome-version">V11.11.9</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.11.8" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.11.9" onerror="errorLoading()"></script></body></html>

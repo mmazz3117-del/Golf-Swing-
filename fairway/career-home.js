@@ -189,7 +189,7 @@ function rankings(s,p){
  `<p class="tourDescription">Finish the opening event to set the rankings. Meet your ${rows.length-1} opponents.</p><div class="tourRoster">`+rows.filter(r=>r.id!=='you').map(r=>'<span>'+esc(r.name)+'</span>').join('')+'</div>')+
  (s.results.length?'':rules(s,p))
 }
-export function careerHome(club){
+export function careerHome(club,startRound=href=>location.assign(href)){
  const modal=$('careerHub'),panel=$('seasonContent'),player=$('seasonPlayer')
  const query=new URLSearchParams(location.search)
  const linked=query.has('tour')?Number(query.get('tour')):-1
@@ -340,7 +340,7 @@ export function careerHome(club){
    }
    if('start'in data){
     const active=book.season?.active?book.resume():book.start()
-    remember();location.assign(eventURL(id,active));return
+    remember();startRound(eventURL(id,active));return
    }else if('channel'in data)reset(+data.channel)
    else if('event'in data){
     resultsOpen=!!panel.querySelector('[data-results]')?.open
