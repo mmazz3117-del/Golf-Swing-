@@ -1,3 +1,4 @@
+import {extendBag,woodSwing} from './club-models.js?v=11.11'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
 import {finishCamera} from './player-camera.js?v=11.10.4'
@@ -16,10 +17,10 @@ import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
-import {createGolfer,prepareFabric} from './golfer.js?v=11.9.2'
+import {createGolfer,prepareFabric} from './golfer.js?v=11.11'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.9.2'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.9.2'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -44,7 +45,7 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=10.4'
-import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.9.2'
@@ -1898,7 +1899,7 @@ function positionStance(clock){
  stance.style.top=(h*(1-origin.y)*.5-918*sizeAtBall+1017*inset)+'px'
  stance.style.width=740*scale+'px'
  stance.style.opacity=busy&&!replaying?1-ease(sat((distanceTravelled-.073)/.042)):1
- const wood=['Driver','3 wood','Hybrid'].includes(replaying?.swing?.club??bag[club][1])
+ const wood=woodSwing(replaying?.swing?.club??bag[club][1])
  const iron=ironPoses[cell]&&!wood
  // The rising shaft runs off the edge of the original crop. Finish
  // it outside the photograph using the same fit as the two hands.
@@ -2118,7 +2119,7 @@ function recommend(){
 function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);lie=surface(x,z);putt=lie==='Green'
  fit=loadFittings()
- bag=fitBag(available(lie,shots,d),lie,fit)
+ bag=fitBag(extendBag(available(lie,shots,d),shots?lie:'Tee',daily?null:golfer),lie,fit).sort(([a],[b])=>a-b)
  spin=power=aim=alignment=0;drag=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
  $('dist').textContent=measure(d);$('shot').textContent=drill&&shots===par-2?'For birdie':'Shot '+(shots+1)
@@ -4281,7 +4282,7 @@ function dress(){
 function openClub({showRecords=false,page}={}){
  if(timing||busy||drag||planTouches.size)return
  $('courses').close()
- const equipment=()=>[...Object.values(loadFittings()),driver(),ballType()].join('/')
+ const equipment=()=>[...Object.values(loadFittings()),driver(),ballType(),...(daily?[]:Object.values(golfer.clubChoices||{}))].join('/')
  const before=equipment(),targetPoint=planning?sight().end:null
  $('clubhouse').onclose=async()=>{
   if(won){showResult();return}

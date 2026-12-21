@@ -1,6 +1,6 @@
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.9.2'
-import {modelStore} from './shop-floor.js?v=11.9.2'
+import {modelStore} from './shop-floor.js?v=11.11'
 import {productArt} from './catalog-art.js?v=11.7'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
@@ -8,7 +8,7 @@ const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
 const shades=['#302018','#4a291d','#a14e2e','#d9b871','#998d82','#e0ddcf']
 const cuts={short:'Short',waves:'Waves',bun:'Bun',pony:'Pony',buzz:'Buzz'}
 const facial={none:'None',stubble:'Stubble',mustache:'Mustache',beard:'Beard'}
-const pieces={
+export const pieces={
  hat:{match:'Team cap',none:'No hat',visor:'Visor',bucket:'Bucket',flamingo:'Flamingo'},
  shades:{none:'No shades',aviator:'Aviators',sport:'Sport',neon:'Neon wrap'},
  glove:{white:'White',black:'Onyx',mint:'Mint',plaid:'Plaid'},
@@ -157,7 +157,13 @@ export function locker(p,collection,preview,prices,view,showSaved){
  <p class="tip">Gloves go on the lead hand. Tap a glove for a close-up. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
 }
 
+export function accessoryStore(p){
+ const kit=asCharacter(p)
+ return '<h3>Gear for your golfer</h3>'+Object.entries(pieces).map(([part,items])=>'<div class="shopAccessory"><h4>'+({hat:'Hats',shades:'Sunglasses',glove:'Gloves',shoes:'Shoes'}[part])+'</h4><div class="shopTiles">'+Object.entries(items).map(([id,label])=>option('shop-style',id,'<span class="shopPlate">'+productArt(part,id)+'</span><span class="shopCost"><b>'+label+'</b></span>',kit[part]===id,'data-part="'+part+'"')).join('')+'</div></div>').join('')+'<button data-bag="fits">Shop grips and performance fittings</button>'
+}
 export function shop(p,slot,preview,extras){
- const head=tabs('bag',{clubs:'Upgrades',driver:'Drivers',ballType:'Balls',balls:'Colors'},slot)
+ const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'
+ const head='<div class="shopHero"><small>EQUIPMENT &amp; APPAREL</small><h2>Pro Shop</h2><p>Build your bag. Make it yours.</p></div>'+tabs('bag',{clubs:'Clubs',ballType:'Balls',accessories:'Accessories'},department==='balls'?'ballType':department)+
+ (department==='clubs'?'<div class="clubCategories" role="group" aria-label="Club categories">'+Object.entries({driver:'Drivers',woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',fits:'Fittings'}).map(([id,label])=>option('bag',id,label,slot===id)).join('')+'</div>':department==='balls'?tabs('bag',{ballType:'Ball models',balls:'Colors'},slot):'')
  return head+(products[slot]?modelStore(p,slot,preview,products[slot]):extras())
 }

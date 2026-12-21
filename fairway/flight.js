@@ -1,3 +1,4 @@
+import {byClub} from './club-models.js?v=11.11'
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
 // The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
@@ -102,6 +103,7 @@ export function puttCupTime(path,pin){
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  driver,ballType,error=0,surface,lieLab,green:contours,windResistance=0},greenOverride){
  if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
+ const variant=!putt&&byClub(clubName)
  const drive=!putt&&clubName==='Driver'
  if(drive&&driver==='forgiving'){error*=.5;dir-=error}
  const ground=lieLab&&!putt&&surface?readLie(x,z,dir,surface,height):null
@@ -114,7 +116,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
  // Wind speed stays the same on the HUD, flag and course. Only the
  // ball's response to wind changes, and putts never use this force.
- const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))*(1-windResistance/100)
+ const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))*(1-windResistance/100)*(variant?.wind??1)
  // Let the slope matter as the putt slows. Preserve the tap-in response
  // inside a foot and ease up to the full break over the next eight feet.
  const breakScale=putt?length*1.5*(1+ease(min(1,max(0,(length*3-1)/8)))):0
@@ -126,6 +128,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const green=!putt&&(ground||ballType==='soft')&&(greenOverride??(surface?.(cx,cz)==='Green'))
  const soft=ballType==='soft'&&green
  let roll=soft?.45:!putt&&ballType==='distance'?1.4:1
+ roll*=variant?.roll??1
  if(ground){
   // Preserve the ball material's relative effect. The club's rough
   // distance penalty is already included by available().
@@ -133,7 +136,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
   roll*=(1+(1-ground.spin)*.75)*(green?1.35:1)
   ground.bounce=(green?1.16:1)*(1+(1-ground.spin)*.10)
  }
- const loft=lofts[clubName]||.135
+ const loft=variant?.loft??(lofts[clubName]||.135)
  const land=height(cx,cz),apex=length*(loft-spin*.029)*(ground?.launch??1)
  const bounce=length*(1-air)*(clubName==='Chip'?.046:.073)*roll
  function at(t){
@@ -323,8 +326,7 @@ export function solve(opts,u,v){
  let desired=fitBall({...opts,clubName:null},u,v)
  const i=bag.findIndex(([length])=>length>=desired.length-.01)
  const clubIndex=i<0?bag.length-1:i
- if(bag[clubIndex][1]==='Driver'&&opts.driver==='tour'){
-  desired=fitBall({...opts,clubName:'Driver'},u,v)
- }
+ const selected=bag[clubIndex][1]
+ if((selected==='Driver'&&opts.driver==='tour')||byClub(selected))desired=fitBall({...opts,clubName:selected},u,v)
  return {...desired,clubIndex}
 }

@@ -1,6 +1,7 @@
+import {clubModels} from './club-models.js?v=11.11'
 import {cast} from './cast.js?v=11.9.2'
 import {gearArt} from './gear-art.js?v=11.9.2'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.9.2'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.11'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -64,7 +65,7 @@ function catalogBar(caption,sort,colors=false){
 const ordered=(rows,sort)=>rows.sort((a,b)=>sort==='price'?a.cost-b.cost:sort==='level'?b.level-a.level:sort==='equipped'?Number(b.equipped)-Number(a.equipped):0).map(r=>r.card).join('')
 const levelBar=(n,active)=>'<span class="shopLevels '+(active?'':'stored')+'" aria-hidden="true">'+[1,2,3].map(i=>'<i class="'+(i<=n?'lit':'')+'"></i>').join('')+'</span>'
 const headings={woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',grip:'Grips',ball:'Wind balls',shoes:'Shoes',glove:'Gloves'}
-const effects={woods:'Driver and 3 wood',hybrid:'Hybrid distance',irons:'5, 7 and 9 irons',wedges:'Chip, pitch and wedge timing',putter:'Putting accuracy',grip:'Swipe accuracy',ball:'Drift in the wind',shoes:'Rough and sand',glove:'Wood, hybrid and iron timing'}
+const effects={woods:'Driver and fairway woods',hybrid:'Hybrid distance',irons:'5, 7 and 9 irons',wedges:'Chip, pitch and wedge timing',putter:'Putting accuracy',grip:'Swipe accuracy',ball:'Drift in the wind',shoes:'Rough and sand',glove:'Wood, hybrid and iron timing'}
 function upgradeRack(p,item){
  const {id,levels}=item
  const active=fittedLevel(p,id),owned=ownedLevel(p,id)
@@ -136,4 +137,29 @@ export function colorStore(p,balls,sort='slot'){
  return displayCase(gearArt('color',color),'Ball color in play',name,'<p>Pick the color you see best. All colors play the same.</p>')+
   catalogBar('Ball colors',sort,true)+
   `<div class="shopTiles colorTiles" role="group" aria-label="Choose ball color">${ordered(rows,sort)}</div>`
+}
+
+export function clubModelStore(p,family,preview){
+ const variants=clubModels.filter(m=>m.family===family)
+ const stock=variants[0].base
+ const equipped=p.clubChoices?.[family]||'standard'
+ const id=preview||equipped
+ const model=variants.find(m=>m.id===id)
+ const art=m=>gearArt(family,m?.art??0)
+ const owned=m=>p.owned.includes(m.id)
+ const selected=id===equipped
+ const detail=model?model.detail+' Stock full-swing range: '+model.yards+' yd before fittings.':'Your standard '+stock+' stays in the bag. You can add one extra '+({woods:'wood',hybrid:'hybrid',wedges:'wedge'}[family])+' to play alongside it.'
+ const actions=model?'<button id="testGear" data-trial="'+model.id+'">Try on range</button>'+
+  '<button class="gold" data-buy="'+model.id+'" '+(selected||(!owned(model)&&p.points<model.fee)?'disabled':'')+'>'+
+  (selected?'In bag':owned(model)?'Equip':p.points<model.fee?'Need '+price(model.fee-p.points):'Buy · '+price(model.fee))+'</button>':
+  '<button class="gold" data-standard-club="'+family+'" '+(selected?'disabled':'')+'>'+(selected?'Stock only':'Remove extra club')+'</button>'
+ const grid=[null,...variants].map(m=>{
+  const key=m?.id||'standard'
+  return '<button data-item="'+key+'" aria-pressed="'+(key===id)+'"><span class="shopPlate">'+art(m)+
+   (key===equipped?tick:'')+'</span><span class="shopSpec">'+(m?.name||'Stock only')+'</span><span class="shopCost"><b>'+
+   (key===equipped?'In bag':!m?'Free':owned(m)?'Owned':price(m.fee))+'</b></span></button>'
+ }).join('')
+ return displayCase(art(model),selected?'In your bag':'Preview',model?.name||stock,'<p>'+detail+'</p>',actions)+
+  '<div class="shopTools"><b>Compare '+headings[family].toLowerCase()+'</b><span>Free range trials</span></div>'+
+  '<div class="shopTiles modelTiles">'+grid+'</div><p class="tip">Stock clubs stay available. Use the club picker during a round to find your fitted clubs.</p>'
 }

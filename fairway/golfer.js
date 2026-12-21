@@ -1,3 +1,4 @@
+import {woodSwing} from './club-models.js?v=11.11'
 import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.9.2'
 import {createHead} from './head.js?v=11.9.2'
 import {asCharacter} from './cast.js?v=11.9.2'
@@ -231,7 +232,7 @@ function jersey(T,look){
 }
 
 
-const isWood=name=>name==='Driver'||name==='3 wood'||name==='Hybrid'
+const isWood=woodSwing
 const stanceOffset=name=>isWood(name)?0:name==='5 iron'?.08:name==='7 iron'?.12:.17
 
 // Right-handed golfer in local metres. The ball is on the origin, +X is

@@ -1,3 +1,4 @@
+import {byClub} from './club-models.js?v=11.11'
 // Level one keeps the original ownership key. A later tier replaces the
 // effect of earlier tiers, and removing an item parks the entire family.
 function fitting(id,name,prices,values,describe){
@@ -6,7 +7,7 @@ function fitting(id,name,prices,values,describe){
  }))}
 }
 export const fittings=[
- fitting('woods','Tour woods',[150,850,1700],[10,12,14],n=>'+'+n+' yd with driver and 3 wood'),
+ fitting('woods','Tour woods',[150,850,1700],[10,12,14],n=>'+'+n+' yd with driver and fairway woods'),
  fitting('hybrid','Hybrid',[275,650,1350],[3,6,9],n=>'+'+n+' yd with the hybrid'),
  fitting('irons','Irons',[350,800,1600],[2,4,6],n=>'+'+n+' yd with 5, 7 and 9 irons'),
  fitting('wedges','Wedges',[300,750,1450],[15,30,45],n=>n+'% wider timing window for chips, pitches and wedges'),
@@ -64,13 +65,14 @@ export function performanceFor(p){
 export function fitBag(bag,lie,fit){
  const recovery=lie==='Sand'||lie==='Rough'?1+fit.shoes/100:1
  return bag.map(([yards,name])=>{
-  const extra=name==='Driver'||name==='3 wood'?fit.woods:
-   name==='Hybrid'?fit.hybrid:name.endsWith(' iron')?fit.irons:0
+  const family=byClub(name)?.family
+  const extra=name==='Driver'||name==='3 wood'||family==='woods'?fit.woods:
+   name==='Hybrid'||family==='hybrid'?fit.hybrid:name.endsWith(' iron')?fit.irons:0
   return [(yards+extra)*recovery,name]
  })
 }
 export function timingBonus(name,fit){
  if(name==='Putter')return fit.putter
- if(['Wedge','Sand wedge','Pitch','Chip'].includes(name))return fit.wedges
+ if(byClub(name)?.family==='wedges'||['Wedge','Sand wedge','Pitch','Chip'].includes(name))return fit.wedges
  return fit.glove
 }

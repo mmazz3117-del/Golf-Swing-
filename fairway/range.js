@@ -1,9 +1,18 @@
-import {clubs,forecast} from './flight.js?v=11.5'
-import {performanceFor} from './fittings.js?v=11.9.2'
+import {clubModel} from './club-models.js?v=11.11'
+import {clubs,forecast} from './flight.js?v=11.11'
+import {performanceFor} from './fittings.js?v=11.11'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
-function compare({driver,ballType,fit,test,miss}){
+export function compare({driver,ballType,fit,test,miss,variant}){
+ if(variant){
+  const bonus=variant.family==='woods'?fit.woods:variant.family==='hybrid'?fit.hybrid:0
+  const length=variant.yards+bonus
+  const shot={x:0,z:0,dir:miss,error:miss,length,wind:[8,0],grade:[0,0],height:()=>0,surface:()=>'Fairway'}
+  const trial=forecast({...shot,clubName:variant.name,ballType})
+  const stock=forecast({...shot,clubName:variant.base,length:clubs.find(([,n])=>n===variant.base)[0]+bonus,ballType})
+  return {trial,stock,length,wedge:false,result:trial.total.toFixed(1)+' yd total',note:variant.name+' vs. stock '+variant.base+' · same swing, 8 mph crosswind'}
+ }
  const wedge=test==='wedge',clubName=wedge?'Wedge':'Driver'
  const length=clubs.find(([,name])=>name===clubName)[0]+(wedge?0:fit.woods)
  const error=miss*(1-fit.grip/100)
@@ -225,10 +234,11 @@ const rows=[
  ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance'}]
 ]
 
-export function openRange({driver='stock',ballType='stock',left=false,player,test}={}){
+export function openRange({driver='stock',ballType='stock',left=false,player,test,clubId}={}){
  if(document.getElementById('trialRange'))return
  const preset=test||(driver==='forgiving'?'miss':ballType==='soft'?'wedge':'clean')
- const state={driver,ballType,fit:performanceFor(player),test:preset}
+ const variant=clubModel(clubId)
+ const state={driver,ballType,fit:performanceFor(player),test:preset,variant}
  const dialog=document.createElement('dialog')
  dialog.id='trialRange'
  dialog.setAttribute('aria-labelledby','rangeTitle')
@@ -237,7 +247,7 @@ export function openRange({driver='stock',ballType='stock',left=false,player,tes
   '<button type="button" data-close autofocus>Back to shop</button></div>'+
   '<div class="rangeScene"><canvas width="800" height="400" aria-hidden="true"></canvas>'+
   '<div class="rangeHint" role="status"></div></div>'+
-  '<div class="rangeChoices">'+rows.map(([key,label,options])=>
+  '<div class="rangeChoices">'+(variant?rows.filter(([key])=>key==='test').map(([key,label,options])=>[key,label,Object.fromEntries(Object.entries(options).filter(([x])=>x!=='wedge'))]):rows).map(([key,label,options])=>
    '<div role="group" aria-label="'+label+'"><span>'+label+'</span>'+
    Object.entries(options).map(([value,title])=>'<button type="button" data-key="'+key+'" data-value="'+value+'">'+title+'</button>').join('')+
    '</div>').join('')+'</div>'+
@@ -259,9 +269,9 @@ export function openRange({driver='stock',ballType='stock',left=false,player,tes
    [path.carry,path.total-path.carry,path.total,Math.abs(path.end[0])].map(n=>'<td>'+n.toFixed(1)+'</td>').join('')+'</tr>'
   stats.innerHTML=line('Trial',setup.trial)+line('Stock',setup.stock)
   render(c,sky,setup,0)
-  hint.textContent=(setup.wedge?'100 yd flag':'Calm')+' · Swipe up ↑'
+  hint.textContent=(variant?'8 mph crosswind':setup.wedge?'100 yd flag':'Calm')+' · Swipe up ↑'
   note.textContent=setup.note
-  hit.textContent=swipe!=null?'Replay swipe':'Hit '+(setup.wedge?'wedge':state.test==='miss'?'off-center drive':'clean drive')
+  hit.textContent=swipe!=null?'Replay swipe':'Hit '+(variant?variant.name:setup.wedge?'wedge':state.test==='miss'?'off-center drive':'clean drive')
  }
  function finish(){
   cancelAnimationFrame(frame);frame=0

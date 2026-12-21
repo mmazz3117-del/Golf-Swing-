@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.10\.4/)
+ assert.match(html,/V11\.11/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -174,4 +174,48 @@ check('Original flyover cue is gentle, finite and ends in silence',()=>{
  const g=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startCourseIntro(')[1]
  assert.match(g,/audio\.stopFlyover\(\)/)
  assert.match(g,/audio\.startFlyover\(\)/)
+})
+
+import {available,lineUp} from '../fairway/flight.js'
+import {fitBag,performanceFor,timingBonus} from '../fairway/fittings.js'
+import {extendBag,clubModels,restoreClubChoices,woodSwing} from '../fairway/club-models.js'
+import {compare} from '../fairway/range.js'
+import {clubModelStore} from '../fairway/shop-floor.js'
+import {accessoryStore} from '../fairway/studio.js'
+check('A fitted club survives reload only if owned and in the correct category',()=>{
+ const saved={owned:['wood7','hybrid4','wedge60','woods','wedges'],clubChoices:{woods:'wood7',hybrid:'hybrid4',wedges:'wedge60'}}
+ assert.deepEqual(restoreClubChoices(JSON.parse(JSON.stringify(saved))),saved.clubChoices)
+ assert.deepEqual(restoreClubChoices({owned:['wood7'],clubChoices:{hybrid:'wood7',wedges:'wedge60'}}),{})
+ const basic=available('Fairway',1,200)
+ assert.deepEqual(extendBag(basic,'Fairway',null),basic)
+ const fit=performanceFor(saved)
+ const bag=fitBag(extendBag(basic,'Fairway',saved),'Fairway',fit)
+ assert.ok(bag.some(([yd,n])=>n==='7 wood'&&yd===227))
+ assert.ok(bag.some(([,n])=>n==='3 wood'))
+ assert.equal(timingBonus('60° lob wedge',fit),15)
+ assert.ok(woodSwing('4 hybrid'))
+ assert.ok(!extendBag(available('Rough',1,200),'Rough',saved).some(([,n])=>n==='7 wood'))
+ for(const lie of ['Green','Sand'])assert.deepEqual(extendBag(available(lie,1,6),lie,saved),available(lie,1,6))
+})
+check('All eight range trials use real trajectories and unique club IDs',()=>{
+ assert.equal(new Set(clubModels.map(m=>m.id)).size,8)
+ for(const variant of clubModels){
+  const shot=compare({variant,fit:performanceFor(null),test:'clean',miss:0})
+  assert.notEqual(shot.trial.total,shot.stock.total)
+  assert.ok(Number.isFinite(shot.trial.end[0]))
+  assert.match(shot.note,/same swing/)
+  const opts={x:0,z:0,putt:false,spin:0,height:()=>0,surface:()=>'Fairway',bag:[[variant.yards,variant.name]]}
+  const result=lineUp(opts,0,variant.yards*.7)
+  assert.equal(result.clubIndex,0)
+  assert.ok(Number.isFinite(result.length))
+ }
+})
+check('Shop previews, equipment buttons and the accessory selector expose the right category',()=>{
+ const p={points:1000,owned:['wood7'],clubChoices:{woods:'wood7'}}
+ const html=clubModelStore(p,'woods','wood5')
+ assert.match(html,/data-trial="wood5"/)
+ assert.match(html,/data-buy="wood5"/)
+ assert.doesNotMatch(html,/data-item="hybrid4"/)
+ assert.match(clubModelStore(p,'woods','standard'),/Remove extra club/)
+ assert.match(accessoryStore(p),/data-shop-style="flamingo"/)
 })

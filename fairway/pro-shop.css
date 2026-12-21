@@ -179,3 +179,46 @@
  #clubPanel .rackHead{position:sticky;top:0;z-index:2;background:#0a3036;border-bottom:1px solid #beece322}
  #clubPanel .fitCard{scroll-margin-top:50px}
 }
+
+/* Coastal blue catalog. Scope to Pro Shop so play, locker and records keep their styling. */
+#clubhouse[data-section=gear]{
+ background:#edf7f8;color:#122d3a;border-color:#b9d6df;
+ --shopInk:#122d3a;--shopBlue:#126378;--shopLine:#bcd8dc
+}
+#clubhouse[data-section=gear] form strong,#clubhouse[data-section=gear] #balance{color:#194452}
+#clubhouse[data-section=gear] #balance path{fill:#126378}
+#clubhouse[data-section=gear] form button{background:#fff;color:#122d3a;border-color:var(--shopLine)}
+#clubhouse[data-section=gear] nav{background:#dcf0f2;border-color:var(--shopLine)}
+#clubhouse[data-section=gear] nav button{color:#315565}
+#clubhouse[data-section=gear] nav button[aria-pressed=true]{background:#c5e4eb;color:#163d50}
+#clubhouse[data-section=gear] nav button[aria-pressed=true]:after{background:#126378}
+#clubPanel[data-section=gear]{--shopGold:#28596d;--shopMint:#126378;--shopText:#122d3a;--shopEdge:#bdd8df}
+#clubPanel[data-section=gear] .shopHero{padding:16px 17px 13px;border-radius:0 0 16px 16px;background:linear-gradient(113deg,#b3dce9,#7dbed7 66%,#65afcb);border-bottom:3px solid #b4e983;color:#122d3a;text-align:left}
+.shopHero small{font-weight:800;letter-spacing:.12em;font-size:10px}
+.shopHero h2{font:820 clamp(32px,9vw,48px)/1.05 system-ui;letter-spacing:-.055em;margin:5px 0}
+.shopHero p{margin:0;font-size:13px}
+#clubPanel .clubCategories{display:flex;gap:5px;flex-wrap:wrap;padding:0 0 9px}
+#clubhouse[data-section=gear] .studioTabs button,#clubPanel .clubCategories button{
+ min-height:44px;border:1px solid var(--shopLine);background:#fff;color:#122d3a
+}
+#clubPanel .clubCategories button{padding:4px 10px;border-radius:22px;font-size:13px;min-height:40px}
+#clubhouse[data-section=gear] :is(.studioTabs,.clubCategories) button[aria-pressed=true]{background:var(--shopBlue);border-color:var(--shopBlue);color:white}
+#clubPanel[data-section=gear] .shopFeature,#clubPanel[data-section=gear] .fitCard{background:#fff;border-color:var(--shopLine);color:var(--shopInk)}
+#clubPanel[data-section=gear] .shopIntro strong,#clubPanel[data-section=gear] .rackHead h3,#clubPanel[data-section=gear] .fitSpecs b{color:var(--shopInk)}
+#clubPanel[data-section=gear] :is(.shopIntro p,.fitSpecs,.fitSpecs em,.rackHead span,.shopTools,.shopTools span,.shopCost,.shopCost b,.tip){color:#315565}
+#clubPanel[data-section=gear] :is(.shopHelp,.kitLevels) summary{color:#235466}
+#clubPanel[data-section=gear] .rackHead{background:#edf7f8;border-color:var(--shopLine)}
+#clubPanel[data-section=gear] .shopTiles button{background:#fff;color:var(--shopInk);border-color:var(--shopLine)}
+#clubPanel[data-section=gear] .shopTiles button[aria-pressed=true],#clubPanel[data-section=gear] .fitCard[aria-current=true]{border-color:var(--shopBlue);box-shadow:0 0 0 1px var(--shopBlue);background:#fbfeff}
+#clubPanel[data-section=gear] .shopPlate,#clubPanel[data-section=gear] .shopTiles button[aria-pressed=true] .shopPlate{background:radial-gradient(ellipse at 44% 40%,#fff,#e0f3f5 67%,#c8e6eb)}
+#clubPanel[data-section=gear] .shopTiles [aria-pressed=true] .shopCost b{color:var(--shopBlue)}
+#clubPanel[data-section=gear] .fitCost.buyPts,#clubhouse[data-section=gear] .gold{background:#cdf1a7;color:#193624;border-color:#87b365}
+#clubhouse[data-section=gear] .gold:disabled,#clubPanel[data-section=gear] .fitCost.shortPts{background:#e2ecee;color:#466373;border-color:var(--shopLine)}
+#clubPanel[data-section=gear] .fitCost.shortPts span{color:#466373}
+#clubPanel[data-section=gear] .fitCost:not(.buyPts):not(.shortPts):not(.fitCard[aria-current=true] .fitCost){background:#cceaf0;color:#163d50}
+#clubPanel[data-section=gear] .shopFeature #testGear,#clubPanel[data-section=gear] [data-bag=fits]:not(.clubCategories button){background:#fff;color:var(--shopBlue);border-color:var(--shopLine)}
+#clubPanel[data-section=gear] .shopAccessory{margin:8px 0 14px}
+#clubPanel[data-section=gear] .shopAccessory h4{margin:0 0 5px}
+#clubPanel[data-section=gear] .shopAccessory .productArt{height:54px;width:100%;filter:none}
+#clubPanel[data-section=gear] .shopAccessory .shopCost{justify-content:center;white-space:normal}
+#clubhouse[data-section=gear] button:focus-visible{outline:2px solid var(--shopBlue);outline-offset:-2px}
