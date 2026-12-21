@@ -1,19 +1,20 @@
-import {breakFlow} from './break-flow.js?v=11.5'
+import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.5'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.5.1'
 import {levelFor} from './tour.js?v=11.4'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.5'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.5.1'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
+import {finishCamera} from './player-camera.js?v=11.5.1'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.5'
+import {equipLook,showLookFrame} from './looks.js?v=11.5.1'
 import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.5'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.5'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.5.1'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -40,7 +41,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.5'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.5.1'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -256,7 +257,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.5')
+ u.searchParams.set('v','11.5.1')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -1802,7 +1803,7 @@ const footX=[55,0,55,55,6,2,4,-31],footY=[2,0,2,0,0,0,2,0]
 // wood below the grip. The shaft follows the hands in the original frames.
 const ironPoses={0:[433,681,1.10,1.21],1:[409,679,1,1],4:[403,679,.80,.82],5:[405,679,.76,.76]}
 function positionStance(clock){
- const modeled=player.visible&&(!!replaying||playingCharacter()),hand=!rivalTurn&&golfer.left?-1:1
+ const modeled=player.visible&&playingCharacter(),hand=!rivalTurn&&golfer.left?-1:1
  if(modeled&&!replayRig)replayRig=createGolfer(T,scene,{...golfer,...outfitFor(golfer)})
  if(replayRig)replayRig.visible=replayRig.shadow.visible=modeled
  stance.hidden=!player.visible||modeled
@@ -1826,14 +1827,20 @@ function positionStance(clock){
  const cell=pose< -1.34?3:pose<-.44?2:pose<-.11&&!transition?0:pose<.04?1:pose<.26?4:pose<.67?5:pose<1.44?6:7
  showLookFrame(cell)
  cam.updateMatrixWorld()
- const origin=new V(x,meshFloor(x,z)+ballRadius,-z)
+ // During replay the next lie and club are already live. The photograph
+ // must register against the ball at the saved start of this swing.
+ const u=replaying?.x??x,v=replaying?.z??z
+ const origin=new V(u,meshFloor(u,v)+ballRadius,-v)
  const size=displayRadius(origin)
  origin.y+=size-ballRadius
  origin.applyMatrix4(cam.matrixWorldInverse)
- const radius=size*h/(-2*origin.z*Math.tan(cam.fov*PI/360))
+ const density=h/(-2*origin.z*Math.tan(cam.fov*PI/360))
+ const radius=size*density
  origin.applyMatrix4(cam.projectionMatrix)
  const edge=w*(1+origin.x)*.5-radius
- const sizeAtBall=min(.33*h/740,.525*w/740,(edge-4)/650)
+ const room=hand<0?w-edge-2*radius:edge
+ const sizeAtBall=replaying?min(.475*h/740,(room-6)/685,1.76*replaying.scale*density/740):
+  min(.33*h/740,.525*w/740,(edge-4)/650)
  // The takeaway was framed more tightly. Match the height of the
  // other photographs while keeping the planted foot on the same spot.
  const scale=cell===0?sizeAtBall*.928:sizeAtBall
@@ -1845,8 +1852,8 @@ function positionStance(clock){
  stance.style.left=(hand<0?edge+2*radius-(740-face)*sizeAtBall+550*inset:edge-face*sizeAtBall+190*inset)+'px'
  stance.style.top=(h*(1-origin.y)*.5-918*sizeAtBall+1017*inset)+'px'
  stance.style.width=740*scale+'px'
- stance.style.opacity=busy?1-ease(sat((distanceTravelled-.073)/.042)):1
- const wood=['Driver','3 wood','Hybrid'].includes(bag[club][1])
+ stance.style.opacity=busy&&!replaying?1-ease(sat((distanceTravelled-.073)/.042)):1
+ const wood=['Driver','3 wood','Hybrid'].includes(replaying?.swing?.club??bag[club][1])
  const iron=ironPoses[cell]&&!wood
  // The rising shaft runs off the edge of the original crop. Finish
  // it outside the photograph using the same fit as the two hands.
@@ -2368,7 +2375,6 @@ function slopeMap(px,py){
  const top=planning?safeTop:max(safeTop,project(endX,endZ,height(x,z)-height(endX,endZ))[1]-10)
  if(top>=bottom)return
  const tracks=[]
- const drawn=[]
  const cupEdge=project(cupRadius*c,pin-cupRadius*s,.003)
  const lip=cupEdge[2]?max(planning?16:8,hypot(cupEdge[0]-px,cupEdge[1]-py)+4):0
  const clearance=max(10,ball.scale.x*focal/max(ballDepth,.01)+5)
@@ -2444,59 +2450,6 @@ function slopeMap(px,py){
   prev=row
  }
  ink.stroke();ink.restore()
- // Sparse arrows summarize the full downhill vector, including with
- // Reduce Motion enabled. Keep the space between them for the moving grid.
- const spacing=clamp(w/2.65,95,min(195,h*.34))
- const cols=clamp(Math.floor(w/(spacing*2)),1,5)
- const occupied=(a,b)=>drawn.some(([p,q])=>(a-p)**2+(b-q)**2<32**2)
- function sample(U,Z,scale){
-  const [a,b,show]=project(U,Z,.003)
-  if(!show||a<17||a>w-17||b<safeTop||b>bottom||surface(U,Z)!=='Green')return
-  if(hypot(a-px,b-py)<30||hypot(a-bx,b-by)<(planning?28:42)||occupied(a,b))return
-  if(!planning&&(abs(a-w/2)<19||b>by-12))return
-  const [gx,gz]=green.slope(U,Z),steep=hypot(gx,gz)
-  if(steep<.0008)return
-  const dr=clamp(scale*.14,.008,.13)/steep
-  const [qx,qy,ok]=project(U-gx*dr,Z-gz*dr,.003)
-  if(!ok||hypot(qx-a,qy-b)<.001)return
-  const tier=steep<.01?0:steep<.02?1:2
-  const color=['#88f1ff','#ffdb63','#ff846b'][tier]
-  const k=compact?.85:1
-  const half=(6.8+5.7*sat(steep/.032))*k,head=(4.1+.72*tier)*k
-  const dx=qx-a,dy=qy-b
-  ink.save()
-  ink.translate(a,b);ink.rotate(atan2(dy,dx))
-  ink.globalAlpha=(planning?.98:.94)*clamp(min(b-safeTop,bottom-b)/22,.55,1)
-  ink.lineCap=ink.lineJoin='round';ink.setLineDash([])
-  ink.beginPath()
-  ink.moveTo(-half,0);ink.lineTo(half,0)
-  ink.moveTo(half-head,-head*.86);ink.lineTo(half,0);ink.lineTo(half-head,head*.86)
-  ink.strokeStyle='#062f2aef';ink.lineWidth=4.5+tier*.35;ink.stroke()
-  ink.strokeStyle=color;ink.lineWidth=2.05+tier*.32;ink.stroke()
-  slopeFlow.add(a,b,dx,dy,half,tier,ink.globalAlpha,w,h)
-  ink.restore()
-  drawn.push([a,b])
- }
- if(planning){
-  const step=spacing*dist/focal
-  for(let i=-cols;i<cols;i++)for(let j=-5;j<=5;j++){
-   sample(u+step*((i+.5)*c+j*s),v+step*(j*c-(i+.5)*s),step)
-  }
- }else{
-  // Sample in perspective so distant arrows do not stack at the cup.
-  // Leave the putter, ball, lip and centre of the sightline unobstructed.
-  const reach=max(1.08,d*1.22)
-  const rows=compact?2:clamp(Math.round(h/280),3,6)
-  for(let j=0;j<rows;j++){
-   const q=(j+.48)/rows
-   const along=back*reach*q/(back+reach*(1-q))
-   const across=spacing*(ballDepth+along*.93)/focal
-   for(let i=-cols;i<cols;i++){
-    const dx=(i+.5)*across
-    sample(x+along*s+dx*c,z+along*c-dx*s,across)
-   }
-  }
- }
  if(!preview&&ballInFront){
   const [a,b]=sight().end
   const target=project(a,b,meshFloor(a,b)-height(a,b)+.003)
@@ -3061,8 +3014,8 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
    document.body.classList.add('cutaway')
    if(holed||penalty||watch){
     player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
-    const sceneShot=watch?watchShot:golferReaction
-    cut=sceneShot({T,scene,score:penalty?par+1:shots,par,x,z,dir:angle+aim,
+    const sceneShot=golfer.character?(watch?watchShot:golferReaction):finishCamera
+    cut=sceneShot({T,scene,watch,penalty,view:()=>({w,h}),score:penalty?par+1:shots,par,x,z,dir:angle+aim,
      golfer:{...golfer,...outfitFor(golfer)},cam,meshFloor,putt,sun,club:bag[club][1],power})
    }else cut=ballCut(u,v)
   }
@@ -3728,12 +3681,15 @@ $('replay').onclick=()=>{
  feedback()
  let audible=false,impacted=false
  animate(3540,t=>{
-  const across=ease(t),yaw=1.24-1.19*across
-  const radius=max(4.02,2.54/cam.aspect)+.6*across
-  const center=-.72-.16*across
-  const eye=local(center+radius*sin(yaw),1.13+.77*across,radius*cos(yaw))
+  const across=ease(t),cast=playingCharacter()
+  // The guest models can orbit. Keep the photographer's angle for the
+  // custom golfer and move the camera toward the original impact point.
+  const yaw=cast?1.24-1.19*across:0
+  const radius=cast?max(4.02,2.54/cam.aspect)+.6*across:max(4.05,2.70/cam.aspect)*(1.04-.14*across)
+  const center=cast?-.72-.16*across:-.52-.06*across
+  const eye=local(center+radius*sin(yaw),cast?1.13+.77*across:2.10-.15*across,radius*cos(yaw))
   eye.y=max(eye.y,meshFloor(eye.x,-eye.z)+.82)
-  cam.position.copy(eye);cam.lookAt(local(center,1.06,0))
+  cam.position.copy(eye);cam.lookAt(local(center,cast?1.06:.82,0))
   const up=ease(sat((t-.04)/.34)),down=sat((t-.4)/.18)
   take.address=1-ease(sat((t-.35)/.15))
   if(t>=.50&&!audible&&t<.58){audio.swing({...data,delay:(.58-t)*3.54});audible=true}
@@ -4110,7 +4066,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.5')
+ home.searchParams.set('v','11.5.1')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }

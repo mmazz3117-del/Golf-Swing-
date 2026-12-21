@@ -82,6 +82,7 @@ function dye(frame,cell,kit,pose,scale){
  const shoe=Object.hasOwn(shoes,kit.shoes)&&ramp(shoes[kit.shoes])
  const fadeTone=ramp(kit.skin||'#bf8157')
  const cuff=kit.preset==='woman'?546:532
+ const rearHair=cell===7&&kit.preset==='man'&&kit.hairColor!=='#302018'
  const brim=(kit.preset==='woman'?[13,11,8,10,15,14,9,11]:[13,10,9,20,14,12,6,9])[cell]
  const gold=ramp('#ffdb68'),red=ramp('#e84e54')
  for(let y=0;y<height;y++){
@@ -127,7 +128,10 @@ function dye(frame,cell,kit,pose,scale){
     if(!mix||kit.id==='tide')continue
     light=(.07*r+.68*g+.25*b)/155
     color=shirt
-   }else if(head&&u< -7&&u> -97&&t<46&&(u< -32||u< -12&&t<14)&&r<142&&g<89&&b<79&&r>=b){
+   }else if(head&&u< -7&&u> -97&&t<46&&(
+    (u< -32||u< -12&&t<14)&&r<142&&g<89&&b<79&&r>=b||
+    // At the finish, dark hair wraps behind the ear in the rear view.
+    rearHair&&u< -16&&t<42&&v<23)){
     if(kit.hair==='buzz'&&u< -40&&t>10){
      const fade=limit((t-9)/31)
      color=fadeTone;light=(.3+v/88)*(.66+.34*fade);mix=.42+.58*fade
@@ -448,5 +452,20 @@ export async function equipLook(player,el=document.getElementById('swing')){
  const frames=active?.frames||[]
  active={kit,el,ctx,shade,image,frames}
  showLookFrame(cell)
+ return true
+}
+
+// Reuse the equipped player's original photograph and the same wardrobe
+// masks for post-shot coverage. The detail camera has its own canvas so it
+// never changes the swing frame, the next player's kit or a saved portrait.
+export async function finishPortrait(ctx,player,followThrough,live){
+ const kit=style(player)
+ const image=await source(kit.preset).catch(()=>null)
+ if(!image||!live())return false
+ const cell=followThrough?7:0
+ // paint at native resolution uses the portrait work surface.
+ portraitKey=undefined
+ const frame=paint(image,kit,cell,1)
+ fit(ctx,frame,kit,cell)
  return true
 }

@@ -1,7 +1,7 @@
 // Only the marks move. Grid projection, gradients and the 3D scene all
 // stay cached while the player reads a putt. Coordinates are CSS pixels.
 export function breakFlow(layer,motion,buttons=[],redraw=()=>{}){
- const marks=[],rails=[]
+ const rails=[]
  let pen,frame=0,last=-Infinity,w=0,h=0,clip,glow
  // A conscious choice to play the putting lines does not opt the player
  // into any other animation or change their device accessibility setting.
@@ -40,7 +40,7 @@ export function breakFlow(layer,motion,buttons=[],redraw=()=>{}){
  layer.addEventListener?.('contextlost',()=>{pen=null;stop()})
  layer.addEventListener?.('contextrestored',()=>{pen=null;redraw()})
  function clear(){
-  marks.length=rails.length=0
+  rails.length=0
   clip=glow=null
   if(pen&&!layer.hidden)pen.clearRect(0,0,w,h)
  }
@@ -50,11 +50,11 @@ export function breakFlow(layer,motion,buttons=[],redraw=()=>{}){
   layer.hidden=true
  }
  function wake(){
-  if(!frame&&(marks.length||rails.length)&&!paused()&&!document.hidden)frame=requestAnimationFrame(paint)
+  if(!frame&&rails.length&&!paused()&&!document.hidden)frame=requestAnimationFrame(paint)
  }
  function paint(now){
   frame=0
-  if(!(marks.length||rails.length)||paused()||document.hidden||document.querySelector('dialog[open]')){
+  if(!rails.length||paused()||document.hidden||document.querySelector('dialog[open]')){
    stop()
    return
   }
@@ -66,52 +66,21 @@ export function breakFlow(layer,motion,buttons=[],redraw=()=>{}){
   layer.hidden=false
   pen.clearRect(0,0,w,h)
   pen.lineJoin=pen.lineCap='round'
-  if(rails.length){
-   pen.save()
-   clip(pen)
-   pen.beginPath()
-   // Clip the moving streak to each cell. A shared travel clock keeps
-   // its tip moving continuously even as the grade changes along a row.
-   for(const r of rails){
-    const t=((now+r.phase)%r.cycle)/r.period
-    if(t>1+r.tail)continue
-    const s=Math.max(0,t-r.tail),e=Math.min(1,t)
-    pen.moveTo(r.x+r.dx*s,r.y+r.dy*s)
-    pen.lineTo(r.x+r.dx*e,r.y+r.dy*e)
-   }
-   pen.lineWidth=4.1;pen.strokeStyle=glow.shadow;pen.stroke()
-   pen.lineWidth=2.5;pen.strokeStyle=glow.line;pen.stroke()
-   // Keep the vector arrows crisp where a line passes beneath one.
-   pen.globalCompositeOperation='destination-out'
-   pen.beginPath()
-   for(const m of marks){
-    pen.moveTo(m.x-m.dx*m.half,m.y-m.dy*m.half)
-    pen.lineTo(m.x+m.dx*m.half,m.y+m.dy*m.half)
-   }
-   pen.lineWidth=12;pen.strokeStyle='#000';pen.stroke()
-   pen.restore()
+  pen.save()
+  clip(pen)
+  pen.beginPath()
+  // Clip the moving streak to each cell. A shared travel clock keeps
+  // its tip moving continuously even as the grade changes along a row.
+  for(const r of rails){
+   const t=((now+r.phase)%r.cycle)/r.period
+   if(t>1+r.tail)continue
+   const s=Math.max(0,t-r.tail),e=Math.min(1,t)
+   pen.moveTo(r.x+r.dx*s,r.y+r.dy*s)
+   pen.lineTo(r.x+r.dx*e,r.y+r.dy*e)
   }
-  for(const m of marks){
-   // Each tier has a stable speed. A slight row offset makes nearby
-   // arrows sweep together without the entire grid flashing at once.
-   const t=(now/m.period+m.y*.0016)%1
-   const alpha=Math.min(1,t*7,(1-t)*7)*m.alpha
-   const p=(2*t-1)*(m.half-1)
-   const a=m.x+m.dx*p,b=m.y+m.dy*p
-   const dx=m.dx*m.size,dy=m.dy*m.size
-   pen.globalAlpha=alpha
-   pen.beginPath()
-   pen.moveTo(a-dx+dy,b-dy-dx)
-   pen.lineTo(a,b)
-   pen.lineTo(a-dx-dy,b-dy+dx)
-   pen.lineWidth=3.7
-   pen.strokeStyle='#062e2ec7'
-   pen.stroke()
-   pen.lineWidth=1.95
-   pen.strokeStyle='#fffef1'
-   pen.stroke()
-  }
-  pen.globalAlpha=1
+  pen.lineWidth=4.1;pen.strokeStyle=glow.shadow;pen.stroke()
+  pen.lineWidth=2.5;pen.strokeStyle=glow.line;pen.stroke()
+  pen.restore()
  }
  document.addEventListener('visibilitychange',()=>document.hidden?stop():wake())
  document.addEventListener('close',wake,true)
@@ -143,14 +112,6 @@ export function breakFlow(layer,motion,buttons=[],redraw=()=>{}){
     rails.push(rail)
     previous.set(row,rail)
    }
-   wake()
-  },
-  add(x,y,dx,dy,half,tier,alpha,width,height){
-   if(paused())return
-   size(width,height)
-   const length=Math.hypot(dx,dy)
-   marks.push({x,y,dx:dx/length,dy:dy/length,half,alpha,size:Math.min(3.25,half*.34),
-    period:[1580,1110,770][tier]})
    wake()
   }
  }

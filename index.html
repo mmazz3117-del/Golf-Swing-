@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.5">
-<link rel="modulepreload" href="./clubhouse.js?v=11.5">
-<link rel="modulepreload" href="./studio.js?v=11.5">
+<link rel="modulepreload" href="./launch.js?v=11.5.1">
+<link rel="modulepreload" href="./clubhouse.js?v=11.5.1">
+<link rel="modulepreload" href="./studio.js?v=11.5.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=11.5">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.5">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.5.1">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -46,6 +46,11 @@ body{position:fixed;left:0;top:0;height:100vh;height:100dvh;
 }
 canvas,main,#load{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none}
+.finishPlayer{position:absolute;top:0;left:0;width:740px;height:1110px;transform-origin:0 0;pointer-events:none;will-change:transform;
+ background:radial-gradient(ellipse 18% 1.7% at 22% 91%,#10200aab,transparent)}
+.finishPlayer canvas:first-child{transform-origin:25% 91.6%;transform:matrix(1,0,.53,.185,0,0);filter:brightness(.09) blur(5px);opacity:.28}
+.finishPlayer canvas:last-child{filter:saturate(.93) contrast(.96) drop-shadow(0 1px 1px #16281942)}
+.dusk .finishPlayer canvas:last-child{filter:sepia(.22) saturate(1.12) brightness(.95)}
 #stance,#swing,#shade{position:absolute;pointer-events:none}
 #stance{aspect-ratio:2/3;background:
  radial-gradient(ellipse 14% 1.8% at 18% 91.1%,#101c0bd4,transparent),
@@ -342,9 +347,6 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./long-holes.css?v=11.3"><style>
 .newCourse{display:inline-block;vertical-align:middle;margin-left:6px;font:750 9px/1.45 system-ui;letter-spacing:.8px;text-transform:uppercase;color:#ffdd8e}
 .slopeKey{display:none;border-radius:18px;border:1px solid #d2f7ee45;background:#062c32ec;color:white;align-items:center;justify-content:center;padding:3px 11px 3px 3px;gap:9px;font:650 11px/1.25 system-ui;white-space:nowrap;pointer-events:none}
-.slopeKey i{font-style:normal;display:flex;align-items:center;gap:4px}
-.slopeKey i:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--dot,#88f1ff)}
-.slopeKey i+i{--dot:#ffdb63}.slopeKey i+i+i{--dot:#ff846b}
 .slopeKey button.gridMotion,#tools .slopeKey button.gridMotion{
  display:flex;position:relative;flex:none;gap:6px;height:31px;min-width:95px;padding:0 9px;
  color:#a2f4e3;background:#145048;border:1px solid #7ae3cd60;box-shadow:none;
@@ -363,7 +365,6 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  .slopeKey{font-size:10px;gap:6px;padding:3px 7px 3px 3px}
  .slopeKey button.gridMotion,#tools .slopeKey button.gridMotion{font-size:10px;min-width:83px;height:29px;padding:0 6px}
 }
-@media(max-width:348px){.slopeKey i{gap:3px}.slopeKey i:before{width:6px;height:6px}}
 @media(max-height:530px){
  .readingGreen footer .slopeKey,.readingGreen.planning #tools .slopeKey{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(9px,var(--safe-bottom));top:auto;max-width:35vw;flex-wrap:wrap;padding:4px;gap:4px 7px;border-radius:15px}
 }
@@ -405,7 +406,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 </section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
 <div id="tools"><div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
-<span class="slopeKey" role="group" aria-label="Putting grid. White marks travel downhill when playing. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><button type="button" class="gridMotion">Play lines</button><i>Gentle</i><i>Medium</i><i>Steep</i></span>
+<span class="slopeKey" role="group" aria-label="Putting grid. White marks move downhill. Faster marks mean a steeper slope."><button type="button" class="gridMotion">Play lines</button>Faster = steeper</span>
 <span id="aimHint">Drag to aim · Pinch to zoom</span>
 <button hidden id="lieAim" aria-haspopup="dialog" aria-controls="lieBook"></button>
 <button hidden id="traceAim"></button>
@@ -487,7 +488,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
-<span class="slopeKey" role="group" aria-label="Putting grid. White marks travel downhill when playing. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><button type="button" class="gridMotion">Play lines</button><i>Gentle</i><i>Medium</i><i>Steep</i></span>
+<span class="slopeKey" role="group" aria-label="Putting grid. White marks move downhill. Faster marks mean a steeper slope."><button type="button" class="gridMotion">Play lines</button>Faster = steeper</span>
 <div id="guide"></div>
 <section id="controls">
 <button id="bag"><span id="lie"></span><span id="club"></span></button>
@@ -544,7 +545,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.5</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.5.1</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -611,7 +612,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <p>Carry is how far the ball flies before it first lands at the gold diamond. The dotted line shows how far it could roll from there. The ring marks where it would stop before wind and hazards. To clear water, aim for the diamond to land on the far bank with room to spare.</p>
  <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
- <p>On the green, the straight line ends at your chosen distance on level ground. Watch the white marks move downhill along the grid in both views. Movement across your line shows which way the putt will break. Arrows show the overall slope. Blue means a gentle slope under 1%, gold means 1% to under 2%, and coral means 2% or more. Faster marks mean a steeper slope in that direction. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
+ <p>On the green, the straight line ends at your chosen distance on level ground. Watch the white marks move downhill along the grid in both views. Movement across your line shows which way the putt will break. Faster marks mean a steeper slope. Follow the grid from the ball to the cup to spot changes in direction. Add pace uphill and ease off downhill.</p>
  <p>Tap Play lines or Pause lines on the green to control the moving marks. In Courses, turn Shot cutaways on to see your golfer after drives and putts. Tap Next to skip a scene. Both settings follow Reduce Motion until you choose otherwise.</p>
  <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
@@ -666,8 +667,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.5</div>
+  <div class="welcome-version">V11.5.1</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.5"></script></body></html>
+<script type="module" src="./launch.js?v=11.5.1"></script></body></html>
