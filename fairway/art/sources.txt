@@ -29,3 +29,6 @@ On Par Links V11.7
 players-v117.webp and invitational-v117.webp — original AI-generated portraits of fictional adult golfers.
 cast-v117.webp — original On Par Links character models shown in the Classics collection.
 equipment-v117.webp — original product artwork for clubs, accessories and balls.
+
+On Par Links V11.8
+cheers-v118.webp — original AI-generated face textures for the celebration camera, based on the game's fictional golfers.

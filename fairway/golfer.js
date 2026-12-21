@@ -1,9 +1,11 @@
-import {createHead} from './head.js?v=11.5'
+import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.8'
+import {createHead} from './head.js?v=11.8'
 import {asCharacter} from './cast.js?v=11.7'
 
 // Tailor the fabric once per golfer. Each graphic wraps the same animated
 // rings as the golfer's spine, avoiding floating patches or extra draw calls.
-function jersey(T,{character,shirt,accent,pants,number,left}){
+function jersey(T,look){
+ const {character,shirt,accent,number,left,polo}=look
  const canvas=document.createElement('canvas')
  canvas.width=512;canvas.height=512
  const g=canvas.getContext('2d')
@@ -23,7 +25,8 @@ function jersey(T,{character,shirt,accent,pants,number,left}){
  }
  const white='#fff8ea',dark='#14233c'
  const stripe=(a,b,c)=>{g.fillStyle=c;g.fillRect(0,a,512,b)}
- if(character==='slugger'){
+ if(polo)poloFront(g,look)
+ else if(character==='slugger'){
   for(let x=0;x<=512;x+=16)line([[x,0],[x,230]],'#ac6a70',1.35)
   stripe(208,9,accent)
  }else if(character==='blitz'){
@@ -39,7 +42,7 @@ function jersey(T,{character,shirt,accent,pants,number,left}){
  }
  // Wrap the two front halves at the placket. Reverse the jersey print when
  // the golfer is mirrored, keeping numbers readable for both swing hands.
- for(const x of [0,256,512]){
+ if(!polo)for(const x of [0,256,512]){
   g.save();g.translate(x,0)
   if(left)g.scale(-1,1)
   if(number){
@@ -125,6 +128,7 @@ function jersey(T,{character,shirt,accent,pants,number,left}){
   tuck(x,395,d*101,-8,4,.14);tuck(x,386,d*78,-19,5,.1)
   tuck(x,463,d*121,-21,6,.18);tuck(x,486,d*115,-13,6,.17)
  }
+ if(polo)poloSleeve(g,look)
  for(const d of [-1,1]){
   const edge=d===1?328:495
   tuck(edge,271,d*72,39,10,.18);tuck(edge,383,d*123,-69,10,.18)
@@ -152,7 +156,7 @@ const stanceOffset=name=>isWood(name)?0:name==='5 iron'?.08:name==='7 iron'?.12:
 // across the stance, and the target is along -Z. One dynamic mesh contains
 // all the fitted clothing, limbs, hands, shoes and shaft.
 export function createGolfer(T,scene,kitColors={}){
- const dressed=asCharacter(kitColors)
+ const dressed=ceremonyKit(asCharacter(kitColors))
  const guest=dressed!==kitColors
  kitColors=dressed
  const accent=guest?kitColors.accent:0xbbe4dc
@@ -175,7 +179,7 @@ export function createGolfer(T,scene,kitColors={}){
   const cheek=front*falloff(y+22,18)*falloff(z-39,23)
   const eye=front*falloff(y-8,12)*falloff(z-31,18)
   const jaw=(1-front*.85)*falloff(y+90,53)
-  const light=1-.31*eye-.27*jaw-.1*falloff(z-67,7)
+  const light=1-(faceMesh.material.map?.04:.31)*eye-.27*jaw-.1*falloff(z-67,7)
   const c=faceData.color
   c.setXYZ(i,c.getX(i)*(light+.11*cheek),c.getY(i)*(light-.07*cheek),c.getZ(i)*(light-.04*cheek))
  }
@@ -234,12 +238,13 @@ export function createGolfer(T,scene,kitColors={}){
  const fabricUV=guest?new Float32Array(pos.length/3*2):null
  // A mirrored half-cylinder is continuous at both fold lines. The solid
  // white lower margin of the map shades all untextured vertices normally.
- function clothUV(start,rows,n,x,width){
+ function clothUV(start,rows,n,x,width,sleeve){
   if(!init||!guest)return
   let j=start/3*2
   for(let a=0;a<rows;a++)for(let q=0;q<n;q++){
    fabricUV[j++]=(x+width*(1-abs(2*q/n-1)))/512
-   fabricUV[j++]=1-(493-249*a/(rows-1))/512
+   const t=sleeve?(sleeve[a][0]+.049)/.244:a/(rows-1)
+   fabricUV[j++]=1-(493-249*t)/512
   }
  }
  let cursor=0,init=true
@@ -354,7 +359,7 @@ export function createGolfer(T,scene,kitColors={}){
   clothUV(cursor,panels.length,20,12,286)
   loft(basis(ankle,0),panels,20)
  }
- function arm(a,b,c,side,grip,relax=0){
+ function arm(a,b,c,side,grip,relax=0,open=false){
   const upper=b.clone().sub(a),fore=c.clone().sub(b),L=upper.length(),M=fore.length()
   // Carry the seam through a bent elbow by parallel transport. Let the
   // central ring bisect the joint so no spherical caps poke through skin.
@@ -367,7 +372,7 @@ export function createGolfer(T,scene,kitColors={}){
   const hinge=around(.5),wrist=around(1)
   const suit=flight||hero
   const armColor=suit?shirt:skin
-  const stripe=guest&&(sport||suit)
+  const stripe=!kitColors.polo&&guest&&(sport||suit)
   const band=stripe?accent:shirt
   const undershirt=flight?0x32465b:hero?blue:shade
   const wristColor=suit?blue:skin
@@ -382,7 +387,8 @@ export function createGolfer(T,scene,kitColors={}){
    [.185,.078,.075,edge],[.188,.078,.075,accent],[.191,.078,.075,edge],
    [.195,.077,.074,edge],[.195,.061,.061,undershirt]
   ]
-  clothUV(cursor,cap.length,20,331,159)
+  if(kitColors.polo&&init)for(const ring of cap)ring[3]=ring[3]===edge?0xdadada:ring[3]===undershirt?0x989898:0xffffff
+  clothUV(cursor,cap.length,20,331,159,kitColors.polo?cap:null)
   loft(sleeve,cap,20)
   const glove=side===-1
   loft(sleeve,[
@@ -394,11 +400,27 @@ export function createGolfer(T,scene,kitColors={}){
    [.125,.047,.043,armColor,0,0,0,wrist],[M*.52,.041,.039,wristColor,0,0,0,wrist],
    [M-.088,.034,.033,wristColor,0,0,0,wrist],[M-.074,.033,.032,suit?accent:skin,0,0,0,wrist],
    [M-.064,.031,.032,suit?accent:skin,0,0,0,wrist],[M-.061,.031,.032,wristColor,0,0,0,wrist],
-   [M-.047,.03,.031,wristColor,0,0,0,wrist],[M-.044,.032,.034,glove?ink:skin,0,0,0,wrist],
-   [M-.04,.033,.035,glove?gloveColor:skin,0,0,0,wrist],[M-.005,.033,.034,glove?trim:skin,0,0,0,wrist],
-   [M+.022,.029,.029,glove?trim:skin,0,0,0,wrist]
+   [M-.047,.031,.032,wristColor,0,0,0,wrist],[M-.044,.032,.034,glove?ink:skin,0,0,0,wrist],
+   [M-.04,glove?.033:.031,glove?.035:.032,glove?gloveColor:skin,0,0,0,wrist],
+   [M-.005,glove?.033:.028,glove?.034:.029,glove?trim:skin,0,0,0,wrist],
+   [M+.022,glove?.029:.022,glove?.029:.023,glove?trim:skin,0,0,0,wrist]
   ])
-  const color=glove?gloveColor:tan
+  const color=glove?gloveColor:kitColors.celebrating?skin:tan
+  if(open){
+   // Spread the four fingers as a fan and offset the shorter thumb
+   // from the first metacarpal. All six pieces keep the grip topology.
+   oval(offset(grip,-.006,0,0),.059,.043,.026,skin)
+   for(let i=0;i<4;i++){
+    const s=i-1.5,length=[.033,.042,.044,.039][i]
+    const finger=offset(grip,.033+length*.85,.020*s,.004)
+    finger.i=grip.i.clone().lerp(grip.j,s*.08*relax).normalize()
+    oval(finger,length,.0105,.011,skin,8)
+   }
+   const thumb=offset(grip,.012,.048,.005)
+   thumb.i=grip.i.clone().lerp(grip.j,.42).normalize()
+   oval(thumb,.039,.014,.013,skin,8)
+   return
+  }
   oval(grip,.043,.053,.034,color,12,glove&&plaid)
   for(let i=0;i<4;i++){
    const reach=relax*(1-.14*abs(2-i))
@@ -440,7 +462,35 @@ export function createGolfer(T,scene,kitColors={}){
  // A post-shot gesture uses the same body and grip mesh as the replay.
  // Turn through the hips and shoulders at different speeds. A good score
  // gets a quick pull of the trail fist, with the club in the gloved hand.
- function response({t,relative,putt}){
+ // Separate the free hand from the club hand. Each curve gives the time
+ // to load, the held pose and the quicker contraction that follows it.
+ function celebration(t,gesture,putt){
+  const ramp=(a,b)=>smooth((t-a)/(b-a))
+  const beat=(a,b,c,d)=>ramp(a,b)-ramp(c,d)
+  const roar=gesture==='roar',wave=gesture==='salute',nod=gesture==='nod'
+  const rise=ramp(0,.32),turn=ramp(.02,.75),release=ramp(.66,1)
+  const lift=wave?beat(.07,.38,.71,.997):nod?beat(.065,.34,.68,.97):
+   roar?beat(0,.235,.29,.423)+beat(.414,.618,.727,.986):
+   beat(.04,.355,.378,.51)
+  const pull=wave||nod?0:roar?beat(.26,.417,.45,.607)+.48*beat(.74,.9,.92,1.05):
+   beat(.35,.52,.584,.93)
+  const dip=nod?beat(.35,.51,.53,.70):wave?.52*beat(.6,.715,.734,.86):.74*pull
+  const sweep=wave?sin((t-.32)*PI*9)*beat(.29,.39,.65,.74):0
+  const reach=roar?beat(.441,.628,.713,.925):0
+  const settle=beat(.035,.136,.138,.325)
+  return {
+   gesture,shift:.14,hips:.31+.31*turn+.055*pull-.06*reach,
+   settle:.023+.02*rise-.02*settle-.034*pull+.012*reach,
+   weight:.038+.076*turn-.062*pull-.028*lift+.024*release,
+   lean:(putt?.191:.082)*(1-rise)+.041+.136*pull+.065*dip-.057*reach,
+   chest:.57+.3*turn-.102*lift+.153*pull+.076*release-.032*sweep,
+   gaze:1.03-.24*rise+.17*turn-.23*release-.112*pull-.083*sweep,
+   pitch:(putt?-.239:-.109)*(1-rise)-.024-.259*dip+.086*lift+.065*reach-.041*release,
+   lift,pull,reach,sweep,turn,rise,release,drop:0,extra:0
+  }
+ }
+ function response({t,relative,putt,gesture}){
+  if(gesture)return celebration(t,gesture,putt)
   const good=relative<0,bad=relative>0
   const rise=smooth((t+.04)/.36),turn=smooth((t+.06)/.75)
   const nod=sin(PI*smooth((t-.26)/.38)),drop=bad?smooth((t-.14)/.38):0
@@ -459,7 +509,7 @@ export function createGolfer(T,scene,kitColors={}){
  }
  let putter
  function reactArms(chest,motion,name,ground){
-  const {rise,turn,lift,pull,drop,release,extra}=motion
+  const {rise,turn,lift,pull,drop,release,extra,gesture,reach,sweep}=motion
   // Angles from vertical in the rotating shoulder frame. The forearm
   // carries the hand, keeping both segments at their fitted lengths.
   const axis=basis(v(),motion.chest)
@@ -471,7 +521,7 @@ export function createGolfer(T,scene,kitColors={}){
    const along=limb(f,k)
    const joint=bend.clone().addScaledVector(along,.318*stature)
    const center=joint.clone().addScaledVector(along,.057)
-   let hand
+   let hand,relax=side>0?1-smooth((lift+pull)*3):0
    if(side<0){
     // The grip stays centered in the glove as the putter swings up.
     const drive=isWood(name)
@@ -505,15 +555,33 @@ export function createGolfer(T,scene,kitColors={}){
     const blade=drive?wood:name==='Putter'?putter:iron
     blade.position.copy(tip)
     blade.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(hand.i,hand.j,hand.k))
+   }else if(gesture==='salute'||gesture==='nod'){
+    // Turn the wrist, spreading the fingers toward the crowd or laying
+    // them across the collarbone. Keep the heel of the palm on the wrist.
+    const wave=gesture==='salute'
+    const fingers=wave?along.clone().addScaledVector(axis.k,.255*sweep).normalize():
+     along.clone().lerp(at(axis,.01,.38,-.925),lift).normalize()
+    const thumb=wave?axis.k:Y.clone().lerp(axis.k,.42*(1-lift)).normalize()
+    const sideAxis=thumb.clone().addScaledVector(fingers,-thumb.dot(fingers)).normalize()
+    center.copy(joint).addScaledVector(fingers,.052)
+    hand=transform(center,fingers,sideAxis,v().crossVectors(fingers,sideAxis))
+    relax=.44+.56*lift
    }else{
     hand=frame(center,limb(f+PI/2,0),along)
    }
-   arm(shoulder,bend,joint,side,hand,side>0?1-smooth((lift+pull)*3):0)
+   arm(shoulder,bend,joint,side,hand,relax,side>0&&(gesture==='salute'||gesture==='nod'))
    dark(shoulder,bend,.077*sleeveFit);dark(bend,hand.p,.048)
   }
   drawArm(-1,.15-.21*rise+.12*lift+.09*release,-.21-.075*rise+.067*release,
    .95+.42*rise-.48*turn+.17*lift-.09*drop+.12*release,-.04-.09*turn+.22*release)
-  drawArm(1,.16-.24*rise+(.64+.21*extra)*lift-.26*pull+.10*turn-.13*release,.24+.17*lift,
+  if(gesture==='salute'){
+   drawArm(1,.18+1.413*lift,.204+.365*lift, .67+2.34*lift,-.01-.148*lift+.166*sweep)
+  }else if(gesture==='nod'){
+   drawArm(1,.16+.062*lift,.183+.114*lift,.61+1.99*lift,-.022-.858*lift)
+  }else if(gesture){
+   drawArm(1,.175+1.014*lift+1.325*reach-.433*pull,.202+.179*lift-.043*reach,
+    .632+2.29*lift+.966*pull+.067*reach,.034-.097*lift+.164*reach-.158*pull)
+  }else drawArm(1,.16-.24*rise+(.64+.21*extra)*lift-.26*pull+.10*turn-.13*release,.24+.17*lift,
    .66-.20*rise+2.31*lift+1.34*pull+.08*turn-.14*drop+.18*release,.02-.38*lift-.27*pull-.12*release)
   drawClub()
  }
@@ -644,7 +712,11 @@ export function createGolfer(T,scene,kitColors={}){
   const first=cursor/3,strideTop=guest?25:24
   for(let n=0;n<top.length;n++){
    const [y,...section]=top[n]
-   const f=rotateFrame(y+breathe*sat(y/.43),mix(pelvis,turn,smooth(y/.41)))
+   // Pin the two tucked rings just inside the belt. The shirt clears
+   // the buckle even when the shoulders tilt into a celebration.
+   const f=kitColors.polo&&n<2?offset(hips,-.007,n?.11:.094,0):
+    rotateFrame(y+breathe*sat(y/.43),mix(pelvis,turn,smooth(y/.41)))
+   if(kitColors.polo&&n===2){section[5]=.003;f.p.y=max(f.p.y,hips.p.y+.121)}
    if(guest){
     section[2]=n<2?0xbebebe:n>=top.length-2||section[2]===edge?0xe5e5e5:0xffffff
     if(init)for(let q=0;q<25;q++){
@@ -660,19 +732,21 @@ export function createGolfer(T,scene,kitColors={}){
   }
   loft(chest,[[-.012,.094,.12,fold],[.028,.091,.107,edge],[.057,.081,.086,fold],
    [.06,.082,.087,guest?accent:0xabe2db],[.062,.081,.086,edge],[.062,.057,.057,edge]],20)
-  for(const side of [-1,1]){
+  if(!kitColors.polo)for(const side of [-1,1]){
    line(at(chest,.084,.031,side*.039),at(chest,.13,-.044,side*.026),.007,fold)
   }
   if(!guest)oval(offset(chest,.114,-.071,.114),.009,.023,.017,0xe3e6c9)
   const face=smooth((p-.32)/.63)*follow
-  head.position.copy(at(chest,.053,motion?.17:.16,.007))
+  const front=!!motion?.gesture
+  const headHeight=front?.201:motion?.17:.16
+  head.position.copy(at(chest,front?.038:.053,headHeight,.007))
   head.position.z+=.032*windup+.035*weight
   if(watch)head.rotation.set(.065-.04*settle,1.53+.047*sin(PI*lower)-.064*settle,
    .026-.105*smooth(reaction.t/.72)+.026*sin(PI*smooth((reaction.t-.65)/.35)),'YXZ')
   else if(motion)head.rotation.set(.038*motion.pull,motion.gaze,motion.pitch,'YXZ')
   else head.rotation.set(.055*windup,1.25*face-.05,-.657+.55*face+.014*sin(clock*1.83)*settled*(1-rotate),'YXZ')
   const neck=at(chest,0,.031,0),base=v(-.022,-.046,0).applyQuaternion(head.quaternion).add(head.position)
-  const reach=base.clone().sub(neck),h=reach.length(),r=.061*sleeveFit
+  const reach=base.clone().sub(neck),h=reach.length(),r=(front?.055:.061)*sleeveFit
   loft(frame(neck,reach),[
    [0,r*1.25,r*1.23,shade],[h*.25,r*1.1,r*1.09,skin],[h*.57,r,r,skin],
    [h*.82,r*1.03,r*1.01,shade],[h*1.12,r,r,shade]
@@ -700,7 +774,7 @@ export function createGolfer(T,scene,kitColors={}){
    // At the live down-the-line angle rest the blade beside the ball.
    // Feed the offset into the same grip solve so both hands follow,
    // the feet stay planted and the club returns to centre at impact.
-   if(clearBall&&guest)toe.x-=(ballRadius+(drive?.094:.078))*settled*(1-smooth(p*4))
+   if(clearBall&&guest&&!kitColors.polo)toe.x-=(ballRadius+(drive?.094:.078))*settled*(1-smooth(p*4))
    toe.x-=.009*waggle
    toe.z+=.031*waggle
    toe.y+=.003*waggle
@@ -765,6 +839,7 @@ export function createGolfer(T,scene,kitColors={}){
   }
   body.attributes.position.needsUpdate=true
   body.computeVertexNormals()
+  if(kitColors.polo)softenPlacket(body.attributes.normal.array,first,top.length)
   softenSeat(hips.p)
   map.needsUpdate=true
  }
@@ -777,8 +852,8 @@ export function createGolfer(T,scene,kitColors={}){
 // metres for the camera and convert to course yards alongside the golfer.
 export function golferReaction(options){return postShot(options,false)}
 export function watchShot(options){return postShot(options,true)}
-function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,power=1},watch){
- const rig=createGolfer(T,scene,golfer)
+function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,power=1,gesture},watch){
+ const rig=createGolfer(T,scene,gesture?{...golfer,celebrating:true}:golfer)
  const hand=golfer.left?-1:1,scale=1/.9144,base=meshFloor(x,z)
  const stature=1+.16*(Math.max(0,Math.min(1,(golfer.height??50)/100))-.5)
  rig.rotation.y=-dir;rig.position.set(x,base,-z);rig.scale.set(scale*hand,scale,scale)
@@ -809,7 +884,24 @@ function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,
     cam.lookAt(world(center,feet+(1.296+.052*p)*stature,-.22))
     return
    }
-   rig.pose(0,putt?'Putter':club,t*2.45,ground,sun.position,.021,1,0,1,{t,relative,putt})
+   rig.pose(0,putt?'Putter':club,t*2.45,ground,sun.position,.021,1,0,1,{t,relative,putt,gesture})
+   if(gesture){
+    // Arc in front of the golfer. Keep the head and hands above the
+    // lower third. In portrait, allow room for an extended elbow.
+    const f=t*(2-t),roar=gesture==='roar',wave=gesture==='salute'
+    const punch=roar||gesture==='pump'
+    const yaw=wave?.79+.292*f:punch?.86-.175*f:1.196-.56*f
+    const distance=(wave?3.49:3.91)-.61*f
+    const span=Math.max(roar?2.56:wave?2.1:1.87,(wave?1.31:roar?1.254:punch?1.155:1.10)/cam.aspect)*(1.04-(punch&&!roar?.16:!wave&&!roar?.181:.109)*f)
+    const height=feet+stature*((roar?1.476:wave?1.43:1.435)-Math.min(.19,.13*Math.max(0,span-(roar?2.57:1.81))))
+    const center=-.972+(wave?.076:punch?.078:0),along=wave||punch?-.038:-.08
+    const eye=world(center+distance*Math.cos(yaw),feet+(roar?1.263:1.532)*stature,along-distance*Math.sin(yaw))
+    eye.y=Math.max(eye.y,meshFloor(eye.x,-eye.z)+.68)
+    cam.fov=2*Math.atan(span*stature/(2*distance))*180/Math.PI
+    cam.updateProjectionMatrix()
+    cam.position.copy(eye);cam.lookAt(world(center,height,along))
+    return
+   }
    // Track a short arc with an easing push-in. Keep the head above the
    // lower third and leave room for a raised elbow on portrait phones.
    const progress=t*(2-t),yaw=-.97+.56*progress

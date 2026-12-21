@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.7">
-<link rel="modulepreload" href="./clubhouse.js?v=11.7">
+<link rel="modulepreload" href="./launch.js?v=11.8">
+<link rel="modulepreload" href="./clubhouse.js?v=11.8">
 <link rel="modulepreload" href="./studio.js?v=11.7">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.5">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.7">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.8">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -225,6 +225,12 @@ main{background:linear-gradient(to bottom,transparent 72%,#062b2461 81%,#021f22f
 #travel{display:block;font:italic bold 34px Georgia,serif}
 #windNote:not(:empty){display:block;width:max-content;margin:6px auto 0;padding:5px 12px;color:#ffefc2;background:#062c33dc;border:1px solid #ffe4a666;border-radius:18px;font-size:12px;white-space:nowrap}
 #watchShot{margin:10px auto 2px;min-height:44px;padding-inline:20px;gap:8px;background:#ffdf93;color:#0b3735;font-size:14px}
+#flightReadout.samplePutt{width:min(300px,92vw);border:1px solid #c9f5eb52;border-radius:18px;
+ background:linear-gradient(148deg,#114441f5,#04232af7);padding:14px 12px 16px;bottom:max(var(--bottom-clip),calc(var(--safe-bottom) + 18px),6%)}
+.samplePutt #phase{font:650 11px system-ui;letter-spacing:1.2px}
+.samplePutt #travel{font:italic bold clamp(23px,6.4vw,29px)/1.2 Georgia,serif;margin-top:4px}
+.samplePutt #watchShot{white-space:nowrap;min-width:184px}
+@media(max-height:520px){#flightReadout.samplePutt{left:3%;transform:none;width:228px;bottom:max(14px,var(--safe-bottom));padding:9px}}
 #watchShot svg{width:15px;height:15px;fill:currentColor;stroke:none}
 .striking #flightReadout{display:block}
 .striking footer,.striking #tools,.striking header button{opacity:0;visibility:hidden}
@@ -594,7 +600,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.7</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.8</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -718,8 +724,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.7</div>
+  <div class="welcome-version">V11.8</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.7" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.8" onerror="errorLoading()"></script></body></html>

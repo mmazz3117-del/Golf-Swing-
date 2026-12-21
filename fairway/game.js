@@ -1,10 +1,12 @@
+import {greenDirector,puttObserver} from './live-green.js?v=11.8'
+import {prepareFaces} from './celebration-face.js?v=11.8'
 import {isClassic,asCharacter} from './cast.js?v=11.7'
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.7'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.8'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.7'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.8'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
@@ -12,10 +14,10 @@ import {cupCamera} from './broadcast.js?v=10.1'
 import {finishCamera} from './player-camera.js?v=11.7'
 import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=11.7'
-import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.7'
+import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.8'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.5'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.7'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.8'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -40,10 +42,10 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=10.4'
-import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.5'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.6'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.7'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.8'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -123,7 +125,10 @@ const drill=isPractice&&params.get('putt')==='1'&&({
  'triggs:5':[11/3,.25,'behind'],
  'triggs:6':[8,0],'sawgrass:17':[4,PI/2],'augusta:9':[10,2*PI/3]
 })[slug+':'+(hole+1)]
-const openAim=isPractice&&(params.get('aim')==='1'||drill&&drill[0]>1&&drill[2]!=='behind')
+// Optional one-shot example linked from the update. Only this drill,
+// never a competitive scorecard or a saved round, can start it.
+const example=drill&&slug==='triggs'&&practice===6&&params.get('watch')==='birdie'
+const openAim=!example&&isPractice&&(params.get('aim')==='1'||drill&&drill[0]>1&&drill[2]!=='behind')
 function practiceStart(){
  if(drill){
   const [distance,bearing]=drill
@@ -267,7 +272,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.7')
+ u.searchParams.set('v','11.8')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -360,11 +365,14 @@ $('cutawaySwitch').onclick=()=>{
  cutawayChoice=cutawaysOn()?'off':'on'
  try{localStorage.setItem('links.cutaways.v1',cutawayChoice)}catch{}
  refreshCutaways()
+ if(cutawaysOn())prepareFaces()
 }
 refreshCutaways()
+if(cutawaysOn())prepareFaces()
 motionPreference.addEventListener?.('change',()=>{
  reducedMotion=motionPreference.matches
  refreshCutaways()
+ if(cutawaysOn())prepareFaces()
  if(reducedMotion)cheering=null
  if(putt&&ready())overlay()
  if(!reducedMotion)startAmbient()
@@ -1989,7 +1997,7 @@ shaftFinish.onBeforeCompile=s=>{
 tube(mallet,shaftFinish,new V(-.065,.071,-.014),new V(-.693,1.218,.033),.006,.009)
 part(mallet,new T.PlaneGeometry(.36,.19),equipmentShadow,-.025,.005,.008,1,1,1).rotation.x=-PI/2
 function putterView(){
- mallet.visible=putt&&!planning&&(!review||rivalTurn)&&!won&&ball.visible&&distanceTravelled<.13
+ mallet.visible=!rollView&&putt&&!planning&&(!review||rivalTurn)&&!won&&ball.visible&&distanceTravelled<.13
  if(!mallet.visible)return
  const dir=angle+aim
  const reach=clamp(d*.43,.44,1.3)
@@ -2290,7 +2298,7 @@ function overlay(){
  ink.moveTo(sx+gap,sy)
  ink.arc(sx,sy,gap,0,PI*2)
  ink.clip('evenodd')
- if(busy&&shot)flightInk(sx,sy,gap)
+ if(busy&&shot&&!rollView)flightInk(sx,sy,gap)
  else if(!busy)guideInk(sx,sy,gap)
  ink.restore()
 }
@@ -3011,12 +3019,39 @@ function ballCut(u,v){
  const move=landingCamera({cam,meshFloor,pin,u,v,side:(hole+shots)%2?1:-1})
  return {frame(t){move(t);place(u,v)}}
 }
+// Only the live shot owns these extras. Hold the far player in the
+// same position through the drop and result banner until the actual cut.
+let rollView=false,observer
+function endRollView(){
+ observer?.dispose();observer=null;rollView=false
+}
+function reactionFor(u,v,holed,penalty){
+ if(penalty||!cutawaysOn())return
+ const distance=hypot(x,z-pin),left=hypot(u,v-pin)
+ const pick=(hole+shots+active+Math.floor(distance/6))%3
+ if(holed){
+  if(shots===1||shots<=par-2||!putt&&distance>19)return 'roar'
+  if(shots<par||!putt||(distance>=5&&shots===par))return ['pump','salute','pump'][pick]
+  if(shots===par&&distance>1)return pick===1?'nod':'salute'
+ }else if(!putt){
+  // Congratulate an accurate approach, even after a recovery shot.
+  if(surface(u,v)==='Green'&&left<=Math.min(6,.55+distance*.064)){
+   if(left<1.1&&distance>16)return pick===1?'salute':'pump'
+   return pick===2?'salute':'nod'
+  }
+  // Keep some of the original balanced follow-through shots on the tee.
+  if(shots===1&&par>=4&&surface(u,v)==='Fairway'&&distance-left>=225&&pick!==0)
+   return pick===1?'salute':'nod'
+ }
+}
 function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
  const watch=!putt&&!holed&&!penalty&&shots===1&&par>=4&&bag[club][0]>=150
  const showCut=cutawaysOn()
- const ms=!showCut?2350:watch?4350:moment?2930:tap?2460:holed?3850:penalty?3290:putt?3020:3970
- const hold=moment?0:watch?1050:tap?510:holed?940:690
+ const gesture=reactionFor(u,v,holed,penalty)
+ const hold=moment?0:tap?510:holed?940:gesture&&!watch?1060:watch?1050:690
+ const ms=!showCut?2350:gesture?hold+({roar:3150,salute:2820,pump:2680,nod:2370})[gesture]:
+  watch?4350:tap?2460:holed?3850:penalty?3290:putt?3020:3970
  let cut
  busy=true
  document.body.classList.add('busy','striking','settled')
@@ -3034,6 +3069,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
   nextLie.onclick=null
   nextLie.hidden=true
   cancelAnimationFrame(frame)
+  endRollView()
   cut?.dispose?.()
   busy=false
   document.body.classList.remove('busy','striking','settled','changingView','drained','cutaway')
@@ -3043,11 +3079,12 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
   const elapsed=t*ms
   if(!showCut||elapsed<hold)return
   if(!cut){
+   endRollView()
    document.body.classList.add('cutaway')
-   if(holed||penalty||watch){
+   if(gesture||holed||penalty||watch){
     player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
-    const sceneShot=playingCharacter()?(watch?watchShot:golferReaction):finishCamera
-    cut=sceneShot({T,scene,watch,penalty,view:()=>({w,h}),score:penalty?par+1:shots,par,x,z,dir:angle+aim,
+    const sceneShot=gesture?golferReaction:playingCharacter()?(watch?watchShot:golferReaction):finishCamera
+    cut=sceneShot({T,scene,gesture,watch:watch&&!gesture,penalty,view:()=>({w,h}),score:penalty?par+1:shots,par,x,z,dir:angle+aim,
      golfer:asCharacter({...golfer,...outfitFor(golfer)}),cam,meshFloor,putt,sun,club:bag[club][1],power})
    }else cut=ballCut(u,v)
   }
@@ -3081,7 +3118,7 @@ function finishTurn(X,Z,holed,penalty,moment){
 // Keep both players on the same contact clock. The forecast owns the wind,
 // horizontal path, carry and stopping point. Only the hops above that path
 // and the matching audio depend on the cut of the grass.
-function touchdown(path,spin,power){
+function touchdown(path,spin,power,clock){
  const first=surface(path.cx,path.cz)
  const soft=first==='Rough',dead=first==='Sand'||first==='Out'||first==='Water'
  const energy=sat(.12+.61*Math.sqrt(path.carry/250)+.27*power)
@@ -3131,7 +3168,7 @@ function touchdown(path,spin,power){
   if(t<settled)return rebound(t,next,settled)
   if(!rolling){
    const lie=surface(u,v)
-   if(lie!=='Sand'&&lie!=='Water'&&lie!=='Out')audio.roll({lie,path,from:t,surface,ms:path.ms*(1-t),power:energy*(lie==='Rough'?.48:1)})
+   if(lie!=='Sand'&&lie!=='Water'&&lie!=='Out')audio.roll({lie,path,from:t,surface,...(clock?clock(t,1):{ms:path.ms*(1-t)}),power:energy*(lie==='Rough'?.48:1)})
    rolling=true
   }
   return 0
@@ -3183,7 +3220,7 @@ function followFeature(path,t,dir,start,orientation,putting,u,v,lift){
 let wake
 function finishEffect(u,v,water,ms,waterY=-2.75){
  shadow.visible=ball.visible=false
- if(reducedMotion||(!signature&&!replaying?.broadcast&&(water||!chasePutt())))return
+ if(reducedMotion||(!rollView&&!signature&&!replaying?.broadcast&&(water||!chasePutt())))return
  const t=ms*.001
  if(!water){
   if(ms<98){
@@ -3368,7 +3405,28 @@ function hit(){
  let riskTime=1
  const cupTime=putt?puttCupTime(shot,pin):null
  const track=signature||chasePutt()
- const penalty=cupTime==null?hazard(shot,t=>riskTime=t):null,contact=putt?null:touchdown(shot,spin,power)
+ const penalty=cupTime==null?hazard(shot,t=>riskTime=t):null
+ const director=!reducedMotion&&cutawaysOn()&&!penalty&&greenDirector({cam,path:shot,pin,meshFloor,putt,
+  side:putt?(golfer.left?-1:1):(hole+shots)%2?1:-1})
+ // Keep all contact, scoring and saved replay times on the simulation's
+ // original clock. Slow only the televised final roll, sound included.
+ const split=director?director.start:1
+ const extra=director?min(putt?400:620,(1-split)*shot.ms*(putt?.42:1.3)):0
+ const runtime=shot.ms+extra
+ const atTime=t=>t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
+ const atFrame=ms=>min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
+ const clock=(from,to)=>{
+  const offset=atTime(from),ms=atTime(to)-offset
+  return {ms,sample:k=>({t:atFrame(offset+k*ms),after:0})}
+ }
+ const contact=putt?null:touchdown(shot,spin,power,director?clock:null)
+ function greenside(t,u,v,lift=0){
+  if(!director||t<split)return
+  rollView=true
+  flag.visible=pennantShadow.visible=player.visible=false
+  director.frame(t,u,v,lift)
+  observer?.frame(t)
+ }
  lastSwing=putt?null:{x,z,dir:angle+aim,tee:shots===1,scale:golferScale(),swing:swingData,path:shot,spin,dirHit:dir,penalty,riskTime}
  $('replay').hidden=!lastSwing
  // A quick swipe may finish before a single animation frame. In that
@@ -3389,14 +3447,20 @@ function hit(){
   swing(-power*1.98*peak*(1-down*down),down)
  },()=>{
   audio.impact(swingData)
-  if(putt)audio.roll({lie,putt,path:shot,surface,ms:shot.ms*(cupTime??shot.sandAt??shot.penaltyAt??1),power})
+  if(director&&putt)observer=puttObserver({T,scene,cam,meshFloor,x,z,dir,sun,pin,golfer:asCharacter({...golfer,...outfitFor(golfer)})})
+  if(putt){
+   const stop=cupTime??shot.sandAt??shot.penaltyAt??1
+   audio.roll({lie,putt,path:shot,surface,...(director?clock(0,stop):{ms:shot.ms*stop}),power})
+  }
   else feedback(flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',swingData.club+' · '+Math.round(power*100)+'%',min(1270,shot.ms*.56))
-  let caught=false,last=0,X=x,Z=z,splashed=false,impactAt,moment
+  let caught=false,last=0,tick=910,X=x,Z=z,splashed=false,impactAt,moment
   const drop=t=>{
    caught=true
    ;[X,Z]=shot.at(t)
    impactAt=t*shot.ms
    if(track)followFeature(shot,t,dir,begin,q,putt,X,Z,0)
+   greenside(t,X,Z)
+   if(rollView)audio.stopRoll()
    finishEffect(X,Z,false,0)
    audio.cup({under:par-shots,putt})
    moment=specialScore(shots)
@@ -3406,20 +3470,23 @@ function hit(){
   }
   // Let the splash finish even when the ball rolls into water at rest.
   const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
-  const playMs=shot.ms+(signature||track&&cupTime!=null?hold:0)
+  const playMs=director?atTime(cupTime??1)+hold:shot.ms+(signature||track&&cupTime!=null?hold:0)
   animate(playMs,progress=>{
-   const elapsed=progress*playMs,t=track?min(1,elapsed/shot.ms):progress
+   const elapsed=progress*playMs,t=director?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
    if(drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
    const finish=min(1,t*shot.ms/435)
    swing((.7+power*1.59)*(1-(1-finish)**2),1)
    if(caught||splashed){
-    if(track)finishEffect(X,Z,splashed,elapsed-impactAt)
+    if(track||rollView)finishEffect(X,Z,splashed,elapsed-atTime(impactAt/shot.ms))
     return
    }
    if(last===1)return
    if(cupTime!=null&&t>=cupTime)return drop(cupTime)
-   if(!putt&&!penalty)for(let i=max(last,.91);i<=t&&(!shot.stuck||i<shot.sandAt);i+=.001){
+   // Anchor every lip check to the same simulation ticks. Sampling from
+   // the previous display frame can change a marginal chip-in in slow motion.
+   if(!putt&&!penalty)for(;tick<=1000&&tick/1000<=t&&(!shot.stuck||tick/1000<shot.sandAt);tick++){
+    const i=tick/1000
     const [u,v]=shot.at(i)
     if(hypot(u,v-pin)<.064&&2*len*(1-i)*1000/shot.ms*1.6<1.55)return drop(i)
    }
@@ -3450,7 +3517,7 @@ function hit(){
     player.visible=t<.115
     if(splashed)return
    }
-   if(!splashed)place(X,Z,Y)
+   if(!splashed){greenside(stamp,X,Z,Y);place(X,Z,Y)}
   },()=>{
    windNote.textContent=''
    feedback()
@@ -4105,7 +4172,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.7')
+ home.searchParams.set('v','11.8')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4244,6 +4311,28 @@ if(paired){
  setup()
  if(openAim){setPlanning(true);update()}
  if(continuing&&saved.complete)finishHole()
+}
+if(example&&putt&&cutawaysOn()&&!reducedMotion){
+ const button=$('watchShot')
+ $('flightReadout').classList.add('samplePutt')
+ const text=button.lastChild
+ const start=button.onclick,old=text.textContent
+ $('phase').textContent='Practice · Triggs Memorial'
+ $('travel').textContent='24 ft for birdie'
+ text.textContent='Watch the putt'
+ document.body.classList.add('busy','striking')
+ busy=true
+ button.hidden=false
+ button.onclick=()=>{
+  $('flightReadout').classList.remove('samplePutt')
+  button.hidden=true;button.onclick=start;text.textContent=old
+  soundOn()
+  const line=solve(opts(),0,pin)
+  aim=atan2(sin(line.dir-angle),cos(line.dir-angle))
+  power=min(1,line.length/range);alignment=0
+  address()
+  hit()
+ }
 }
 $('load').textContent=''
 startAmbient()

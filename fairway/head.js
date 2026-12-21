@@ -1,6 +1,8 @@
+import {skinMap} from './celebration-face.js?v=11.8'
 // Right-handed profile. Model the small details in millimetres, then emit a
 // single indexed mesh in metres so the whole head costs one draw call.
 export function createHead(T,kit={}) {
+ const photo=skinMap(T,kit),uv=[]
  const xyz=[],rgb=[],indices=[],palette=new Map()
  const {sin,cos,exp,abs,sqrt,PI}=Math
  const clamp=x=>Math.min(1,Math.max(0,x))
@@ -81,6 +83,18 @@ export function createHead(T,kit={}) {
   const a=(v-.5)*2*PI-.58*sin((v-.5)*2*PI)
   const jaw=woman?clamp((-y-15)/75):0
   const z=width*(1-.15*jaw)*sin(a),f=Math.max(0,cos(a)),w=abs(z)
+  if(photo){
+   const shade=1.13-(hat==='none'?.065:.18)*clamp((y+6)/24)-.14*clamp((-y-65)/40)
+   // Vary the brow, cheeks and chin of the fitted surface. The texture
+   // follows the nose and jaw when the head turns away from the lens.
+   uv.push(...photo.uv(y,z,a))
+   const depth=photo.mask?Math.max(0,1-Math.abs(z)/65)*clamp((18-y)/66)*49:0
+   const relief=peak*(woman?.82:1)*exp(-((z/scale)**2))
+   const socket=4.7*exp(-(((w-32)/15)**2+((y-8)/11)**2))
+   const cheek=5*exp(-(((w-41)/17)**2+((y+18)/21)**2))
+   const x=(front+rear)*.5+(front-rear)*.5*cos(a)+f*(relief+cheek-socket-jaw*4+depth)
+   return [x,y,z,0xffffff,shade]
+  }
   const ridge=peak*(woman?.85:1)*exp(-((z/scale)**2))
   const cheek=5*exp(-(((w-43)/16)**2+((y+14)/17)**2))
   const lip=abs(y+68)<=3&&w<20&&f>.5
@@ -95,16 +109,25 @@ export function createHead(T,kit={}) {
  },true,false,true,true)
  // The cap and bucket cover the crown, while the visor leaves the scalp visible.
  const open=hat==='none'||visor,waves=style==='waves',buzz=style==='buzz'
- const rows=open?17:8
- patch(rows,56,(u,v,i)=>{
+ const rows=open?(photo?24:17):8
+ patch(rows,photo&&open?96:56,(u,v,i)=>{
   const a=v*2*PI,c=cos(a),s=sin(a)
   const edge=27+39*clamp((c-.53)/.37)-(buzz?69:86)*clamp((-c+.24)/1.17)
    -(buzz?26:42)*exp(-(((c-.39)/.13)**2))+1.5*sin(a*37)
   const t=Math.max(0,i-1)/(rows-1),b=clamp((t-.55)/.45)*PI/2
   const y=open?(t<.55?edge+(68-edge)*t/.55:68+(buzz?50:waves?65:57)*sin(b)):edge+(57-edge)*t
-  const wave=sin(16*a+1.9*sin(3*PI*u))
+  const wave=photo?sin(10*a+1.4*sin(2*PI*u)+.45*cos(a*4-6*u)):sin(16*a+1.9*sin(3*PI*u))
   const fullness=waves?.057+.045*wave:buzz?0:.022
   const r=i===0?.72:(1.033+fullness*(hat==='none'||y<26||y>63?1:0)-.24*clamp((-y-19)/46)**2-.13*clamp((y-34)/34)**2)*cos(b)
+  if(photo&&open){
+   const flow=a-1.63*t*t+.14*sin(7*a+4*u)
+   const strands=.112*sin(43*flow)+.056*sin(67*flow-u*4)
+   const swept=waves?.045:.019
+   const crown=swept*clamp((t-.43)/.42)
+   const lift=waves?6*Math.max(0,c)*sin(t*PI)*sin(4*a-1.7*t):0
+   return [-4+97*c*r+13*crown,y+lift,76*s*r+160*crown,hair,
+    .63+.29*t+strands+(waves?.073*wave:0)]
+  }
   return [-4+97*c*r,y,76*s*r,hair,.85+.12*sin(39*a+u)+.21*u+(waves?.26*wave:0)]
  },true,false,false,open)
  if(style==='bun'){
@@ -124,6 +147,7 @@ export function createHead(T,kit={}) {
   oval(-5,-5,side*84,8,18,3,ear)
   cord([[-2,3],[-5,8],[-9,4],[-9,-6],[-5,-13],[0,-10]].map(([x,y])=>[x,y,side*87]),1.9,skin)
 
+  if(!photo){
   oval(92,-39,side*10,8,6,6,skin,.91)
   oval(96,-42,side*8,5,1.5,3,0x482a22)
   if(beard==='mustache'||beard==='beard'){
@@ -140,6 +164,7 @@ export function createHead(T,kit={}) {
    cord(Array.from({length:7},(_,i)=>eye(17+27*i/6,7+5*sin(PI*i/6))),woman?1.9:1.4,0x442925)
    continue
   }
+  }else if(shades==='none')continue
   const lens=(z,y,extra)=>[97-.0061*z*z+.12*(y-10)+extra,y,z*side]
   const outline=aviator?[[8,19],[16,25],[43,27],[57,25],[65,19],[66,8],[60,-9],[49,-16],[35,-16],[22,-9],[12,6],[8,19]]:
    [[8,21],[17,26],[43,28],[61,24],[72,19],[70,8],[61,-3],[44,-10],[26,-11],[16,-6],[10,3],[8,21]]
@@ -307,10 +332,14 @@ export function createHead(T,kit={}) {
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ if(photo){
+  while(uv.length<xyz.length/3*2)uv.push(.04,.96)
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ }
  geo.setIndex(indices)
  geo.computeVertexNormals()
  const head=new T.Group()
  head.name='Golfer · cap and face'
- head.add(new T.Mesh(geo,new T.MeshPhongMaterial({vertexColors:true,shininess:14,specular:0x0b0e10})))
+ head.add(new T.Mesh(geo,new T.MeshPhongMaterial({vertexColors:true,map:photo?.map||null,shininess:14,specular:0x0b0e10})))
  return head
 }
