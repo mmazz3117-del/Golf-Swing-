@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.4">
-<link rel="modulepreload" href="./clubhouse.js?v=11.4">
+<link rel="modulepreload" href="./launch.js?v=11.4.2">
+<link rel="modulepreload" href="./clubhouse.js?v=11.4.2">
 <link rel="modulepreload" href="./studio.js?v=10.6.1">
 <link rel="modulepreload" href="./catalog-art.js?v=10.6">
 <link rel="modulepreload" href="./flight.js?v=10.4">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.4.1">
+<link rel="manifest" href="../ocean-state.webmanifest?v=11.4.2">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -311,13 +311,13 @@ html:not([data-playing]) #welcome{background:
  #homeChoices button{min-height:55px;padding-block:5px}
  #homeHoles button{min-height:48px}}
 @media(max-height:420px){#welcome{padding-block:12px}.welcome-inner{gap:9px}.welcome-brand h1{margin:0 0 6px}.welcome-actions{gap:7px}.welcome-version{display:none}}
-:is(#gallerySwitch,#natureSwitch){margin:10px 0 0;padding:9px 14px;width:100%;height:auto;min-height:44px;justify-content:flex-start;background:#153f43;border-color:#ffffff29;text-align:left}
-:is(#gallerySwitch,#natureSwitch) svg{color:#ffde99;width:22px;height:22px;flex:none}
-:is(#gallerySwitch,#natureSwitch) span{margin-left:auto;display:flex;align-items:center;gap:8px;color:#d6e2dc;font-size:12px}
-:is(#gallerySwitch,#natureSwitch) i{display:block;background:#698181;width:33px;height:19px;border-radius:12px;padding:3px}
-:is(#gallerySwitch,#natureSwitch) i:after{content:'';display:block;width:13px;height:13px;background:white;border-radius:50%}
-:is(#gallerySwitch,#natureSwitch)[aria-checked=true] i{background:#86edd1}
-:is(#gallerySwitch,#natureSwitch)[aria-checked=true] i:after{transform:translateX(14px);background:#123438}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch){margin:10px 0 0;padding:9px 14px;width:100%;height:auto;min-height:44px;justify-content:flex-start;background:#153f43;border-color:#ffffff29;text-align:left}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) svg{color:#ffde99;width:22px;height:22px;flex:none}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) span{margin-left:auto;display:flex;align-items:center;gap:8px;color:#d6e2dc;font-size:12px}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) i{display:block;background:#698181;width:33px;height:19px;border-radius:12px;padding:3px}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) i:after{content:'';display:block;width:13px;height:13px;background:white;border-radius:50%}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch)[aria-checked=true] i{background:#86edd1}
+:is(#cutawaySwitch,#gallerySwitch,#natureSwitch)[aria-checked=true] i:after{transform:translateX(14px);background:#123438}
 #caddie{padding:12px 14px;background:#ffffff0c;border-left:2px solid #fadd9a;margin-block:10px 14px;line-height:1.5}
 #holeNote{display:block;font-size:13px;color:#f9d993}
 #holeAdvice{display:block;margin-top:3px;font-size:13px;color:#e9f5ef}
@@ -340,17 +340,33 @@ html:not([data-playing]) #welcome{background:
 <link rel="stylesheet" href="./sponsors.css?v=11.3">
 <link rel="stylesheet" href="./long-holes.css?v=11.3"><style>
 .newCourse{display:inline-block;vertical-align:middle;margin-left:6px;font:750 9px/1.45 system-ui;letter-spacing:.8px;text-transform:uppercase;color:#ffdd8e}
-.slopeKey{display:none;border-radius:18px;border:1px solid #d2f7ee45;background:#062c32ec;color:white;align-items:center;justify-content:center;padding:7px 11px;gap:9px;font:650 11px/1.25 system-ui;white-space:nowrap;pointer-events:none}
+.slopeKey{display:none;border-radius:18px;border:1px solid #d2f7ee45;background:#062c32ec;color:white;align-items:center;justify-content:center;padding:3px 11px 3px 3px;gap:9px;font:650 11px/1.25 system-ui;white-space:nowrap;pointer-events:none}
 .slopeKey i{font-style:normal;display:flex;align-items:center;gap:4px}
 .slopeKey i:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--dot,#88f1ff)}
 .slopeKey i+i{--dot:#ffdb63}.slopeKey i+i+i{--dot:#ff846b}
-.slopeKey b{font-weight:750;color:#f9fff4;border-right:1px solid #fff4;padding-right:9px}
+.slopeKey button.gridMotion,#tools .slopeKey button.gridMotion{
+ display:flex;position:relative;flex:none;gap:6px;height:31px;min-width:95px;padding:0 9px;
+ color:#a2f4e3;background:#145048;border:1px solid #7ae3cd60;box-shadow:none;
+ font:720 11px/1.2 system-ui;pointer-events:auto;touch-action:manipulation;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+.gridMotion:before{content:"";width:3px;height:10px;border-inline:2px solid currentColor}
+.gridMotion:after{content:"";position:absolute;inset:-6px 0}
+.slopeKey button.gridMotion.paused,#tools .slopeKey button.gridMotion.paused{background:#ffde96;border-color:#fff6bf;color:#0c3337}
+.gridMotion.paused:before{height:0;width:0;border:5px solid transparent;border-right:0;border-left:8px solid currentColor}
+.gridMotion:active{transform:scale(.97)}
+.slopeKey:has(.gridMotion:focus-visible){outline:2px solid #fff9cd}
 .readingGreen:not(.busy,.planning,.timing,.replaying,.touring,.passing,.rivalTurn) footer .slopeKey{display:flex;width:fit-content;margin:1px auto 5px}
 .readingGreen.planning:not(.touring,.busy,.showCurve) #tools .slopeKey{display:flex;align-self:center}
 body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
-@media(max-width:370px){.slopeKey{font-size:10px;gap:6px;padding:6px 8px}.slopeKey b{padding-right:6px}}
-@media(max-height:610px){.slopeKey{font-size:10px;gap:6px;padding:4px 8px}}
-@media(max-height:530px){.readingGreen footer .slopeKey,.readingGreen.planning #tools .slopeKey{position:fixed;left:12px;bottom:9px;top:auto;max-width:35vw;white-space:normal;flex-wrap:wrap}.slopeKey b{display:none}}
+@media(max-width:381px),(max-height:610px){
+ .slopeKey{font-size:10px;gap:6px;padding:3px 7px 3px 3px}
+ .slopeKey button.gridMotion,#tools .slopeKey button.gridMotion{font-size:10px;min-width:83px;height:29px;padding:0 6px}
+}
+@media(max-width:348px){.slopeKey i{gap:3px}.slopeKey i:before{width:6px;height:6px}}
+@media(max-height:530px){
+ .readingGreen footer .slopeKey,.readingGreen.planning #tools .slopeKey{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(9px,var(--safe-bottom));top:auto;max-width:35vw;flex-wrap:wrap;padding:4px;gap:4px 7px;border-radius:15px}
+}
+@media(max-width:440px){.readingGreen.planning #tools:has(#traceAim:not([hidden])){flex-wrap:wrap}}
 </style></head>
 <body>
 <canvas></canvas>
@@ -388,7 +404,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 </section><section id="stats"><span></span><span id="dist"></span><div class="shotStatus"><span id="shot"></span><button id="roundMark" aria-label="Open round scorecard" hidden></button></div></section>
 <div id="tools"><div id="wind" role="img" title="Wind pushes the ball in the direction of the arrow"><span id="windArrow">↑</span><span id="windSpeed"></span></div>
 <button id="locker" aria-label="Clubhouse, players and gear"><canvas id="badge" aria-hidden="true"></canvas><span>Clubhouse</span></button>
-<span class="slopeKey" role="img" aria-label="Marks flow downhill along the grid. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
+<span class="slopeKey" role="group" aria-label="Putting grid. White marks travel downhill when playing. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><button type="button" class="gridMotion">Play lines</button><i>Gentle</i><i>Medium</i><i>Steep</i></span>
 <span id="aimHint">Drag to aim · Pinch to zoom</span>
 <button hidden id="lieAim" aria-haspopup="dialog" aria-controls="lieBook"></button>
 <button hidden id="traceAim"></button>
@@ -470,7 +486,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <button id="spin">Roll · Normal</button>
  <div class="row"><button id="left" aria-label="Aim a little left">‹</button><button id="right" aria-label="Aim a little right">›</button></div>
 </div>
-<span class="slopeKey" role="img" aria-label="Marks flow downhill along the grid. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><b>Downhill</b><i>Gentle</i><i>Medium</i><i>Steep</i></span>
+<span class="slopeKey" role="group" aria-label="Putting grid. White marks travel downhill when playing. Arrows show the combined direction. Faster movement means a steeper slope. Blue indicates a gentle slope under 1 percent, gold a medium slope from 1 to under 2 percent and coral a steep slope of 2 percent or more."><button type="button" class="gridMotion">Play lines</button><i>Gentle</i><i>Medium</i><i>Steep</i></span>
 <div id="guide"></div>
 <section id="controls">
 <button id="bag"><span id="lie"></span><span id="club"></span></button>
@@ -527,7 +543,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.4</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.4.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -537,6 +553,10 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="scoreBox" hidden><section><b id="boardName">Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
 <button id="welcomeMenu">Welcome menu</button>
 <button id="visitClub">Clubhouse <span>Golfers · Pro Shop · Records ›</span></button>
+<button id="cutawaySwitch" role="switch" aria-label="Shot cutaways" aria-checked="true">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10l7-4v12l-7-4Z"/></svg>
+ Shot cutaways<span><b id="cutawayValue">On</b><i></i></span>
+</button>
 <button id="gallerySwitch" role="switch" aria-label="Tournament gallery" aria-checked="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2H6ZM6 5a3 3 0 0 0 0 6M3 18H1v-1a5 5 0 0 1 4-5M18 5a3 3 0 0 1 0 6m3 7h2v-1a5 5 0 0 0-4-5"/></svg>
  Tournament gallery<span><b id="galleryValue">On</b><i></i></span>
@@ -591,7 +611,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
  <p>On the green, the straight line ends at your chosen distance on level ground. Watch the white marks move downhill along the grid in both views. Movement across your line shows which way the putt will break. Arrows show the overall slope. Blue means a gentle slope under 1%, gold means 1% to under 2%, and coral means 2% or more. Faster marks mean a steeper slope in that direction. Read the arrows from the ball toward the cup. Add pace uphill and ease off downhill.</p>
- <p>Tap Next to skip a cutaway after a shot. Turn on Reduce Motion on your device for a still grid and fewer camera moves.</p>
+ <p>Tap Play lines or Pause lines on the green to control the moving marks. In Courses, turn Shot cutaways on to see your golfer after drives and putts. Tap Next to skip a scene. Both settings follow Reduce Motion until you choose otherwise.</p>
  <p>Tap Preview once per putt to see how a clean stroke would roll at your current aim and pace. Study the gold curve with zoom. Changing aim, hiding the curve or tapping Done ends the preview. Each hole has its own simulated contours.</p>
  <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
@@ -642,8 +662,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.4</div>
+  <div class="welcome-version">V11.4.2</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.4"></script></body></html>
+<script type="module" src="./launch.js?v=11.4.2"></script></body></html>

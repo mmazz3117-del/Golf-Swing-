@@ -1,18 +1,18 @@
-import {breakFlow} from './break-flow.js?v=11.4'
+import {breakFlow} from './break-flow.js?v=11.4.2'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
-import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.4'
+import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.4.2'
 import {levelFor} from './tour.js?v=11.4'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.4'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.4.2'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.1'
 import {courseEdges} from './triggs.js?v=10.5'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=10.6.1'
-import {createGolfer,golferReaction} from './golfer.js?v=11.4'
+import {createGolfer,golferReaction,watchShot} from './golfer.js?v=11.4.2'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.4'
+import {clubhouse,outfitFor,ballFor,isFitted} from './clubhouse.js?v=11.4.2'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.1'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -39,7 +39,7 @@ import {createGreen} from './greens.js?v=10.4'
 import {available,forecast,puttCupTime,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=10.4'
 const params=new URLSearchParams(location.search)
 import {catalog} from './courses.js?v=11.1'
-import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.4'
+import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.4.2'
 const clubRoom=clubhouse()
 let career=null
 if(params.has('career')){
@@ -109,15 +109,18 @@ const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slic
 const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
 const lastHole=hole===course.length-1
-// Three reproducible practice reads, starting with a putt for birdie.
+// Reproducible practice reads. The short pair starts on opposite
+// sides of the same cup so the sideways motion is easy to compare.
 // Distances are yards, direction is measured clockwise from the tee line.
 const drill=isPractice&&params.get('putt')==='1'&&({
+ 'triggs:2':[1.7/3,2.79-(params.get('break')==='right'?PI:0)],
  'triggs:6':[8,0],'sawgrass:17':[4,PI/2],'augusta:9':[10,2*PI/3]
 })[slug+':'+(hole+1)]
+const openAim=isPractice&&(params.get('aim')==='1'||drill&&drill[0]>1)
 function practiceStart(){
  if(drill){
   const [distance,bearing]=drill
-  x=-distance*sin(bearing);z=pin-distance*cos(bearing);shots=par-2
+  x=-distance*sin(bearing);z=pin-distance*cos(bearing);shots=distance<=1?par-1:par-2
  }else if(groundView?.comparing)[x,z,shots]=groundView.start()
 }
 const lieLab=slug==='augusta'&&hole===8
@@ -252,7 +255,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.4')
+ u.searchParams.set('v','11.4.2')
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
  if(practiceId)u.searchParams.set('practice',practiceId)
@@ -330,10 +333,26 @@ let gallery,cheering,crowdFrame
 let galleryOn=true
 try{galleryOn=localStorage.getItem('links.gallery.v1')!=='off'}catch{}
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
-const slopeFlow=breakFlow($('breakFlow'),motionPreference)
+const slopeFlow=breakFlow($('breakFlow'),motionPreference,document.querySelectorAll('.gridMotion'),()=>{
+ if(putt&&ready())overlay()
+})
 let reducedMotion=motionPreference.matches
+let cutawayChoice
+try{cutawayChoice=localStorage.getItem('links.cutaways.v1')}catch{}
+const cutawaysOn=()=>cutawayChoice==='on'||(cutawayChoice!=='off'&&!reducedMotion)
+function refreshCutaways(){
+ $('cutawaySwitch').setAttribute('aria-checked',String(cutawaysOn()))
+ $('cutawayValue').textContent=cutawaysOn()?'On':'Off'
+}
+$('cutawaySwitch').onclick=()=>{
+ cutawayChoice=cutawaysOn()?'off':'on'
+ try{localStorage.setItem('links.cutaways.v1',cutawayChoice)}catch{}
+ refreshCutaways()
+}
+refreshCutaways()
 motionPreference.addEventListener?.('change',()=>{
  reducedMotion=motionPreference.matches
+ refreshCutaways()
  if(reducedMotion)cheering=null
  if(putt&&ready())overlay()
  if(!reducedMotion)startAmbient()
@@ -2384,8 +2403,9 @@ function slopeMap(px,py){
   const fall=across?gz*s-gx*c:-gx*s-gz*c
   if(abs(fall)<.0008||hypot(e-a,f-b)<8)return
   const phase=(fall>0?-along:along)+sin(row*2.4+(across?0:1.4))
-  if(fall>0)tracks.push([a,b,e,f,fall,phase])
-  else tracks.push([e,f,a,b,-fall,phase])
+  const key=(across?'x':'z')+row
+  if(fall>0)tracks.push([a,b,e,f,fall,phase,key,along,1])
+  else tracks.push([e,f,a,b,-fall,phase,key,along,-1])
  }
  ink.save()
  mask(ink)
@@ -2999,8 +3019,10 @@ function ballCut(u,v){
 }
 function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
- const ms=reducedMotion?2350:moment?2930:tap?2460:holed?3850:penalty?3290:putt?3020:3970
- const hold=moment?0:tap?510:holed?940:690
+ const watch=!putt&&!holed&&!penalty&&shots===1&&par>=4&&bag[club][0]>=150
+ const showCut=cutawaysOn()
+ const ms=!showCut?2350:watch?4350:moment?2930:tap?2460:holed?3850:penalty?3290:putt?3020:3970
+ const hold=moment?0:watch?1050:tap?510:holed?940:690
  let cut
  busy=true
  document.body.classList.add('busy','striking','settled')
@@ -3025,13 +3047,14 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  }
  animate(ms,t=>{
   const elapsed=t*ms
-  if(reducedMotion||elapsed<hold)return
+  if(!showCut||elapsed<hold)return
   if(!cut){
    document.body.classList.add('cutaway')
-   if(holed||penalty){
+   if(holed||penalty||watch){
     player.visible=ball.visible=shadow.visible=flag.visible=pennantShadow.visible=false
-    cut=golferReaction({T,scene,score:penalty?par+1:shots,par,x,z,dir:angle+aim,
-     golfer:{...golfer,...outfitFor(golfer)},cam,meshFloor,putt,sun,club:bag[club][1]})
+    const sceneShot=watch?watchShot:golferReaction
+    cut=sceneShot({T,scene,score:penalty?par+1:shots,par,x,z,dir:angle+aim,
+     golfer:{...golfer,...outfitFor(golfer)},cam,meshFloor,putt,sun,club:bag[club][1],power})
    }else cut=ballCut(u,v)
   }
   cut.frame((elapsed-hold)/(ms-hold))
@@ -3232,7 +3255,7 @@ function watchRival(){
  // time to address the ball, swing, and see the lie after the shot.
  const addressMs=1250,backMs=putt?485:780,downMs=putt?160:285
  const impact=addressMs+backMs+downMs,ms=shot.ms*action.t
- const hold=action.holed||action.penalty||reducedMotion?1850:putt?2270:2820
+ const hold=action.holed||action.penalty||!cutawaysOn()?1850:putt?2270:2820
  const duration=impact+ms+hold
  let sound=false,finished=false,downswing=false,cut
  const [stopX,stopZ]=shot.at(action.t)
@@ -3273,7 +3296,7 @@ function watchRival(){
    fadeAtCut((1-t)*duration)
    const after=elapsed-impact-ms
    if(track&&(action.holed||action.penalty==='Water'))finishEffect(stopX,stopZ,!action.holed,after)
-   if(!action.holed&&!action.penalty&&!reducedMotion&&after>=590){
+   if(!action.holed&&!action.penalty&&cutawaysOn()&&after>=590){
     cut??=ballCut(stopX,stopZ)
     cut.frame((after-590)/(hold-590))
    }
@@ -3939,7 +3962,7 @@ function reset(){
  }else{
   practiceStart()
   setup()
-  if(drill||isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
+  if(openAim){setPlanning(true);update()}
   storeRound()
  }
 }
@@ -4075,7 +4098,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.4')
+ home.searchParams.set('v','11.4.2')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4191,7 +4214,7 @@ if(paired){
  x=continuing?saved.x:0;z=continuing?saved.z:0;shots=continuing?saved.shots:0
  practiceStart()
  setup()
- if(drill||isPractice&&params.get('aim')==='1'){setPlanning(true);update()}
+ if(openAim){setPlanning(true);update()}
  if(continuing&&saved.complete)finishHole()
 }
 $('load').textContent=''

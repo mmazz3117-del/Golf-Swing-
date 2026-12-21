@@ -1,7 +1,7 @@
 import {catalog} from './courses.js?v=11.1'
 import {tourFor,leaderboard,standings,courseAt,levelFor} from './tour.js?v=11.4'
 import {deals} from './sponsors.js?v=11.3'
-import {tourURL,me,placeLabel,total} from './career.js?v=11.4'
+import {tourURL,me,placeLabel,total} from './career.js?v=11.4.2'
 import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
 import {trophy} from './trophies.js?v=11.0'
 
