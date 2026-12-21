@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.9/)
+ assert.match(html,/V11\.12\.0/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -367,4 +367,24 @@ check('Flyover session uses one audio context and honors manual mute',()=>{
  const parent={[ROUND_SESSION]:host}
  assert.equal(roundAudioHost({parent,frameElement:{id:ROUND_FRAME}}),host)
  assert.equal(roundAudioHost({parent,frameElement:{id:'unrelated'}}),null)
+})
+
+import {miniOptions,miniSlot,miniNext,miniHonor,miniRivals,miniBalls,miniResult} from '../fairway/mini-tour.js'
+check('Mini tournament stores a private slot for each configuration and keeps three tees in order',()=>{
+ const setup=miniOptions(new URLSearchParams('mini=1&rivals=2&skill=3'))
+ assert.deepEqual(setup,{count:2,level:3})
+ assert.equal(miniOptions(new URLSearchParams('course=triggs')),null)
+ assert.equal(miniSlot('triggs',2,setup),'links.mini.v1.triggs.2.2.3')
+ const roster=miniRivals({character:'mina'},2)
+ assert.deepEqual(roster.map(p=>p.character),['marco','imani'])
+ assert.equal(roster[0].shirt,'#f3ebd8')
+ const order=miniHonor([[4],[5],[3]])
+ assert.deepEqual(order,[2,0,1])
+ const balls=miniBalls({},3)
+ assert.equal(miniNext(balls,order,null,200),2)
+ balls[2].shots++;balls[2].z=190
+ assert.equal(miniNext(balls,order,2,200),0)
+ balls[0].shots++;balls[0].z=150;balls[1].shots++;balls[1].z=97
+ assert.equal(miniNext(balls,order,0,200),1)
+ assert.equal(miniResult([[4,3,4],[5,3,4],[3,3,4]],[{},...roster]),'Imani Cole wins')
 })

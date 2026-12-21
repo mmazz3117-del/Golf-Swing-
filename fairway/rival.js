@@ -5,7 +5,8 @@ import {available,forecast,lineUp,solve,puttCupTime} from './flight.js?v=11.11.6
 const profiles=[
  {reach:.84,line:.093,pace:.112,puttLine:.102,puttPace:.218},
  {reach:.94,line:.053,pace:.058,puttLine:.050,puttPace:.117},
- {reach:.994,line:.019,pace:.020,puttLine:.018,puttPace:.048}
+ {reach:.994,line:.019,pace:.020,puttLine:.018,puttPace:.048},
+ {reach:1,line:.008,pace:.010,puttLine:.008,puttPace:.023}
 ]
 const {abs,min,max,hypot,sin,cos}=Math
 function sequence(seed){

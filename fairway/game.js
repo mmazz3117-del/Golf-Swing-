@@ -25,7 +25,8 @@ import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11.6'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
-import {playRival} from './rival.js?v=11.5'
+import {playRival} from './rival.js?v=11.12.0'
+import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels} from './mini-tour.js?v=11.12.0'
 import {createWoods} from './woods.js?v=11.6'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=11.6'
@@ -33,7 +34,7 @@ import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
 import {createGolfAudio} from './audio.js?v=11.11.9'
-import {roundAudioHost} from './round-audio-session.js?v=11.11.9'
+import {roundAudioHost} from './round-audio-session.js?v=11.12.0'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -50,11 +51,13 @@ import {createGreen} from './greens.js?v=11.11.7'
 import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.6'
 const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
+const mini=miniOptions(params)
+if(mini)document.body.classList.add('miniRound')
 import {catalog} from './courses.js?v=11.6'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.11.9'
 const clubRoom=clubhouse()
 let career=null
-if(params.has('career')){
+if(!mini&&params.has('career')){
  let id=Number(params.get('career'))
  if(!validPlayer(id))id=clubRoom.config.first
  try{career=careerBook(id).round(params.get('event'))}catch{}
@@ -62,7 +65,7 @@ if(params.has('career')){
  if(!career){location.replace(tourURL(id));await new Promise(()=>{})}
  document.body.classList.add('careerRound')
 }
-const daily=!career&&params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
+const daily=!mini&&!career&&params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
 if(daily){
  if(params.get('daily')!==daily.day){history.replaceState(null,'',daily.url);roundHost?.update(location.href)}
@@ -75,7 +78,8 @@ const fabricReady=prepareFabric()
 const inland=slug!=='ocean'
 const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
-const course=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
+const fullCourse=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
+const course=mini?fullCourse.slice(0,3):fullCourse
 // Only an already-started three- or nine-hole event uses a second
 // venue. Its scorecard needs both sets of pars, whichever tee is live.
 const cards=new Map([[slug,course],['ocean',coast]])
@@ -88,7 +92,7 @@ const tourHoles=career?.numbers.map((n,j)=>{
  const h=cards.get(career.event.venues?.[j]||slug)[n-1]
  return {par:h.par,yards:h.yards||h.pin,tourHole:n}
 })
-const key=career?.key||daily?.key||clubRoom.key(slug)
+const key=career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,mini):clubRoom.key(slug))
 let saved={}
 function loadRound(id){
  try{const raw=localStorage.getItem(id);if(raw)return JSON.parse(raw)||{}}catch{}
@@ -100,16 +104,16 @@ function loadRound(id){
 }
 saved=career?.saved||daily?.saved||loadRound(key)
 const practice=Number(params.get('practice'))||0
-const isPractice=!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
-if(!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
+const isPractice=!mini&&!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
+if(!mini&&!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const roundDifficulty=roundSettings(saved,params.get('difficulty'))
 const conditions=roundDifficulties[career||daily||isPractice?'club':roundDifficulty]
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||course).length?saved.scores:[]
 const {config,players,other}=clubRoom
-const localPair=!career&&!daily&&!isPractice&&config.mode==='local',cpu=!career&&!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
-const first=players[career?.id??config.first],roster=[first,other]
+const localPair=!mini&&!career&&!daily&&!isPractice&&config.mode==='local',cpu=!!mini||!career&&!daily&&!isPractice&&config.mode==='cpu',paired=localPair||cpu
+const first=players[career?.id??config.first],roster=mini?[first,...miniRivals(first,mini.count,saved.roster)]:[first,other]
 // Start decoding in parallel with the course. Give mobile connections
 // a short grace period without holding up play on an unavailable texture.
 const needClassic=roster.some(p=>isClassic(p?.character))
@@ -134,6 +138,7 @@ if(career?.step>0){
 let golfer=first,fit
 const loadFittings=()=>performanceFor(daily?null:golfer)
 const opponents=paired&&Array.isArray(saved.opponents)?saved.opponents:[]
+const miniCards=mini?roster.map((_,i)=>i===0?scores:(Array.isArray(saved.rivalCards?.[i-1])?saved.rivalCards[i-1].slice(0,scores.length):[])):null
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
 const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
@@ -271,7 +276,7 @@ document.querySelector('header small').textContent=daily?'Daily '+(daily.index+1
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=mini?'Mini '+(hole+1)+'/3':career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 document.querySelector('#stats span').textContent=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -289,14 +294,14 @@ function storeRound(extra={}){
   return
  }
  if(daily){daily.save({scores,...state,...extra});return}
- const value=JSON.stringify({scores,run,opponents,difficulty:roundDifficulty,...state,...extra})
+ const value=JSON.stringify({scores,run,opponents,difficulty:roundDifficulty,...(mini?{rivalCards:miniCards.slice(1),roster:roster.slice(1).map(p=>p.character)}:{}),...state,...extra})
  try{localStorage.setItem(key,value)}catch{
   try{history.replaceState(null,'','#'+key+'='+encodeURIComponent(value));roundHost?.update(location.href)}catch{}
  }
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.11.9')
+ u.searchParams.set('v','11.12.0')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -348,7 +353,7 @@ function roundMark(){
  const mark=$('roundMark')
  mark.hidden=isPractice||won
  if(mark.hidden)return
- const diff=vsPar(tourHoles||daily?.holes||course,paired&&active===1?opponents:scores)
+ const diff=vsPar(tourHoles||daily?.holes||course,mini?miniCards[active]:paired&&active===1?opponents:scores)
  mark.textContent=relative(diff)
  mark.setAttribute('aria-label',roster[active].name+' · '+(diff?Math.abs(diff)+' ':'')+parWords(diff)+' · Open scorecard')
 }
@@ -363,6 +368,7 @@ function matchLine(){
  }
  strip.hidden=!paired||won
  if(!paired)return
+ if(mini){strip.textContent=roster[active].name+' to play · '+miniLevels[mini.level];return}
  const waiting=balls[1-active],name=roster[1-active].name
  if(!waiting.shots){
   strip.textContent=golfer.name+' tees off first · '+(hole?lead(scores,opponents):'vs '+name)
@@ -431,7 +437,8 @@ function showResult(){
  const rivalCard=paired?opponents.concat(balls[1].shots):opponents
  const sum=totalOf(card)
  const rows=[{name:first.name,scores:card}]
- if(paired)rows.push({name:other.name,scores:rivalCard})
+ if(mini)rows.splice(0,1,...roster.map((p,i)=>({name:p.name,scores:miniCards[i].concat(balls[i].shots)})))
+ else if(paired)rows.push({name:other.name,scores:rivalCard})
  const board=standings(isPractice?[layout]:tourHoles||daily?.holes||course,rows)
  clubRoom.badge(first)
  $('roundMark').hidden=true
@@ -454,6 +461,33 @@ function showResult(){
  }
  if(daily){
   dailyResult(daily,card,holeResult)
+  return
+ }
+ if(mini){
+  const all=rows.map(r=>r.scores)
+  document.querySelector('#result small').textContent='Mini Tournament · '+miniLevels[mini.level]+' · '+(lastHole?'Final':'Hole '+(hole+1)+' of 3')
+  $('score').textContent=lastHole?miniResult(all,roster):'Hole '+(hole+1)+' complete'
+  $('matchScore').hidden=false
+  $('matchScore').textContent=rows.map((r,i)=>r.name+' ('+balls[i].shots+')').join(' · ')
+  $('total').textContent=board.label
+  $('card').innerHTML=scorecard(board)
+  $('earned').textContent=''
+  $('clubAfter').hidden=true
+  $('guide').textContent=lastHole?'Mini Tournament complete':'Mini Tournament · Hole '+(hole+1)+' complete'
+  $('again').textContent=lastHole?'Play again':'Next · '+course[hole+1].title
+  if(lastHole)storeRound({finished:true})
+  $('again').onclick=()=>{
+   const u=new URL(location.href)
+   if(lastHole){
+    try{localStorage.removeItem(key)}catch{}
+    u.hash=''
+   }else{
+    storeRound({scores:all[0],opponents:all[1],rivalCards:all.slice(1),balls:roster.map(atTee),last:null,shots:0,x:0,z:0,complete:false,finished:false,previewUsed:false})
+    u.hash=location.hash
+   }
+   location.replace(u.href)
+  }
+  $('result').focus({preventScroll:true})
   return
  }
  const finalSolo=!isPractice&&!paired&&lastHole
@@ -1912,7 +1946,7 @@ function positionStance(clock){
  stance.classList.toggle('raised',cell===2)
  if(cell===2){
   stance.classList.toggle('wood',wood)
-  const kit=rivalTurn?other:asCharacter(golfer)
+  const kit=rivalTurn&&!mini?other:asCharacter(golfer)
   const sx=1+((kit.build??50)-50)*.0024,sy=1+((kit.height??50)-50)*.00148
   const a=footX[cell]+38*(1-sx),b=footY[cell]+1017-914*sy
   $('raisedClub').setAttribute('transform','translate('+a+' '+b+') scale('+sx+' '+sy+')')
@@ -2043,7 +2077,7 @@ let timing=false,planning=false,zoom=0,anchor,spin=0,bag,club,goal,manual=false,
 const planTouches=new Map()
 let pinch=null,aimFrame=0
 let lastSwing=null,replaying=null
-const highlights=[null,null]
+const highlights=Array(roster.length).fill(null)
 const groundView=lieLab&&!drill?approach({practice:isPractice,ready,reset:compareLie,current:()=>sight()}):null
 const driver=()=>daily?'stock':golfer.driver
 const ballType=()=>daily?'stock':golfer.ballType
@@ -2982,12 +3016,14 @@ function animate(ms,step,end){
 }
 // Only completed strokes go into the save. Restoring a paused computer
 // swing replays that shot from the same spot, with the same outcome.
-const makeRival=resume=>playRival({level:config.skill,seed:run+':'+slug+':'+hole,pin,par,wind,grade,green,height,surface,axis,resume,lieLab})
-let rival=cpu?makeRival(saved.balls?.[1]):null
+const makeRival=(resume,index=1)=>playRival({level:mini?mini.level:config.skill,seed:run+':'+slug+':'+hole+(mini?':'+index:''),pin,par,wind,grade,green,height,surface,axis,resume,lieLab})
+let rival=cpu&&!mini?makeRival(saved.balls?.[1]):null
 const honor=paired?teeHonor(scores,opponents):0
-const balls=paired?restoreBalls(saved,pin,rival):[atTee(),atTee()]
-const priorSwings=[null,null]
-let last=paired&&(saved.last===0||saved.last===1)?saved.last:null
+const balls=mini?miniBalls(saved,roster.length):paired?restoreBalls(saved,pin,rival):[atTee(),atTee()]
+const miniOrder=mini?miniHonor(miniCards):null
+const priorSwings=Array(roster.length).fill(null)
+let last=paired&&Number.isInteger(saved.last)&&saved.last>=0&&saved.last<balls.length?saved.last:null
+const turnOrder=()=>mini?miniNext(balls,miniOrder,last,pin):nextToPlay(balls,honor,last,pin)
 let active=honor,handoff=localPair&&!!(saved.handoff||(!saved.balls&&nextToPlay(balls,honor,last,pin)===1))
 let computerShot
 function passPhone(){
@@ -3010,7 +3046,7 @@ $('takeTurn').onclick=()=>{
  address()
 }
 function startTurn(){
- const next=nextToPlay(balls,honor,last,pin)
+ const next=turnOrder()
  if(next<0){
   active=last??0
   // On a reload there is no finishing camera yet.
@@ -3019,7 +3055,7 @@ function startTurn(){
  }
  active=next
  feedback()
- if(cpu&&active===1){watchRival();return}
+ if(cpu&&active>0){watchRival();return}
  const localGolfer=roster[active]
  if(golfer!==localGolfer)releaseRig()
  golfer=localGolfer
@@ -3030,6 +3066,7 @@ function startTurn(){
  ball.visible=shadow.visible=true
  setup()
  if(handoff)passPhone()
+ else if(mini){feedback('Your turn',shots?'Farthest from the pin':'On the tee',1250)}
  else if(last===active&&!balls[1-active].done&&balls[1-active].shots){
   feedback(golfer.name+' again','Still farthest from the pin',1250)
  }else if(cpu&&last===1){
@@ -3039,7 +3076,7 @@ function startTurn(){
 function recordStroke(b){
  balls[active]=b
  last=active
- const next=nextToPlay(balls,honor,last,pin)
+ const next=turnOrder()
  handoff=localPair&&next>=0&&next!==active
  storeRound()
 }
@@ -3087,7 +3124,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
  $('travel').textContent=detail
  if(holed){
   document.body.classList.add('drained')
-  const card=(paired&&active===1?opponents:scores).concat(shots)
+  const card=(mini?miniCards[active]:paired&&active===1?opponents:scores).concat(shots)
   recapScore({name:golfer.name,score:shots,par,card})
  }
  nextLie.hidden=false
@@ -3297,22 +3334,28 @@ function finishEffect(u,v,water,ms,waterY=-2.75){
  spray.instanceMatrix.needsUpdate=true
 }
 function watchRival(){
+ const challenger=roster[active]
+ if(golfer!==challenger)releaseRig()
+ if(mini)golfer=challenger
+ if(mini)rival=makeRival(balls[active],active)
  roundMark()
  if(planning)setPlanning(false)
  busy=rivalTurn=true
  document.body.classList.add('busy','rivalTurn')
- $('view').textContent='Skip shot'
+ $('view').textContent=mini?'Fast forward':'Skip shot'
+ $('miniSkip').hidden=!mini
  $('replay').hidden=true
- equipLook(other.look)
- ball.material.color.set(0xfffefa)
+ const visual=mini?equipLook(challenger):equipLook(other.look)
+ ball.material.color.set(challenger.miniColor??0xfffefa)
  // Find by stroke instead of array index. A penalty costs two strokes.
- const action=computerShot=rival.shots.find(a=>a.stroke===balls[1].shots+1)
+ const action=computerShot=rival.shots.find(a=>a.stroke===balls[active].shots+1)
+ if(!action){balls[active].done=true;storeRound();rivalTurn=busy=false;document.body.classList.remove('busy','rivalTurn');$('miniSkip').hidden=true;startTurn();return}
  x=action.x;z=action.z;shots=action.stroke;lie=action.lie;putt=action.putt
  d=hypot(x,z-pin);angle=action.dir;aim=0;power=action.power;shot=action.path
  range=shot.total;goal=power;spin=action.spin;alignment=0
  bag=[[range,action.club]];club=0
- $('phase').textContent=other.name+' · Shot '+shots
- $('travel').textContent=action.club+(shots===1?' · On the tee':last===1&&!balls[0].done?' · Still away':'')
+ $('phase').textContent=challenger.name+' · Shot '+shots
+ $('travel').textContent=action.club+(shots===1?' · On the tee':last===active&&!balls[0].done?' · Still away':'')
  $('shot').textContent='Shot '+shots
  $('dist').textContent=measure(d)
  ball.visible=shadow.visible=true;player.visible=flag.visible=pennantShadow.visible=!putt
@@ -3342,7 +3385,10 @@ function watchRival(){
   }
  }
  begin()
- function begin(){animate(duration,followRival,()=>endRival(moment))}
+ function begin(){
+  if(mini){Promise.resolve(visual).then(()=>{if(rivalTurn&&computerShot===action)animate(duration,followRival,()=>endRival(moment))})}
+  else animate(duration,followRival,()=>endRival(moment))
+ }
  function followRival(t){
   const elapsed=t*duration
   if(elapsed<impact){
@@ -3395,7 +3441,7 @@ function watchRival(){
    if(action.holed)audio.cup({under:par-rival.score,putt})
    reaction({...action,under:par-rival.score,yards:action.path.total},moment)
    if(moment)return atCup
-   $('phase').textContent=other.name+' · '+(action.holed?'In the cup':action.landing)
+   $('phase').textContent=challenger.name+' · '+(action.holed?'In the cup':action.landing)
    $('travel').textContent=action.holed?'In for '+rival.score:action.penalty?'Penalty · +1':distanceLabel(action.remaining)+' to pin'
   }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
  }
@@ -3404,10 +3450,11 @@ function endRival(moment){
  if(!rivalTurn)return
  waitingShot=null
  $('watchShot').hidden=true
+ $('miniSkip').hidden=true
  cancelAnimationFrame(frame)
  if(wake)wake.group.visible=false
  const action=computerShot
- keepClip(1,{...action,water:action.penalty==='Water',stop:action.t,color:0xfffefa})
+ keepClip(active,{...action,water:action.penalty==='Water',stop:action.t,color:roster[active].miniColor??0xfffefa})
  const [u,v]=action.penalty?[action.x,action.z]:action.end
  recordStroke({x:u,z:v,shots:action.stroke+(action.penalty?1:0),done:action===rival.shots.at(-1)})
  rivalTurn=busy=false
@@ -4065,8 +4112,8 @@ function reset(){
  cancelAnimationFrame(frame);won=busy=review=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true
  $('view').textContent='Flyover';$('result').hidden=true
  if(paired){
-  if(cpu)rival=makeRival()
-  balls[0]=atTee();balls[1]=atTee()
+  if(cpu&&!mini)rival=makeRival()
+  for(let i=0;i<balls.length;i++)balls[i]=atTee()
   priorSwings.fill(null);last=null;handoff=localPair&&active!==honor
   storeRound();startTurn()
  }else{
@@ -4129,6 +4176,12 @@ function showLedger(){
   $('ledger').innerHTML=routeRows(daily,card,won?0:shots)+'<p class="footnote">Solo · Standard gear · '+(daily.bestLabel()||'Par 12')+'</p>'
   daily.traceControl($('ledger'),()=>{if(planning)overlay()})
   return
+ }
+ if(mini){
+  const board=standings(course,roster.map((p,i)=>({name:p.name,scores:won?miniCards[i].concat(balls[i].shots):miniCards[i],current:won?null:balls[i]})))
+  $('boardName').textContent='Mini Tournament';$('tally').textContent=board.label
+  $('rivalTally').hidden=false;$('rivalTally').textContent=miniLevels[mini.level]+' · '+roster.slice(1).map(r=>r.name).join(' · ')
+  $('ledger').innerHTML=scorecard(board,{ledger:true});return
  }
  const state=isPractice?loadRound(key):{scores,opponents,balls,shots,complete:won}
  const two=config.mode!=='solo'
@@ -4208,7 +4261,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.9')
+ home.searchParams.set('v','11.12.0')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4232,7 +4285,8 @@ const menuOptions=roundMenu({
  startOver:()=>{
   if(career){
    try{location.replace(eventURL(career.id,career.restart()))}catch(e){saveProblem(career.id,e)}
-  }else if(daily)daily.advance([])
+  }else if(mini){try{localStorage.removeItem(key)}catch{};const u=new URL(location.href);u.hash='';location.replace(u.href)}
+  else if(daily)daily.advance([])
   else if(isPractice)reset()
   else startNew(slug)
  },
@@ -4330,6 +4384,7 @@ $('clubAfter').onclick=()=>openClub({showRecords:true})
 $('locker').onclick=$('visitClub').onclick=openClub
 $('roundMark').onclick=$('matchStrip').onclick=()=>{$('menu').onclick();bookPage('myround')}
 // Keep the same round, replay and audio handlers in every game mode.
+$('miniSkip').onclick=()=>{if(rivalTurn){hushGallery();audio.stopRoll();endRival()}}
 const playMenu=$('playMenu')
 $('hudMenu').onclick=()=>{
  if(timing||busy||drag||planTouches.size||review||playMenu.open)return
@@ -4344,8 +4399,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.11.9'))
- else location.assign(homeScreenURL(location.href,'11.11.9'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.0'))
+ else location.assign(homeScreenURL(location.href,'11.12.0'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4403,7 +4458,7 @@ if(example&&putt){
 function startCourseIntro(manual=false,after){
  const explicitPractice=isPractice&&params.get('intro')==='1'
  const newTee=isFreshTee({complete:saved.complete,shots,x,z,balls:paired?balls:[]})
- const mode=career?'career':daily?'daily':isPractice?'practice':paired?'match':'round'
+ const mode=mini?'mini':career?'career':daily?'daily':isPractice?'practice':paired?'match':'round'
  const viewed='links.intro.'+mode+'.'+slug+'.'+hole
  const visit=(isPractice?'practice':saved.run||daily?.day||'unplayed')
  let seen=false

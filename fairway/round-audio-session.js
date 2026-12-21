@@ -89,5 +89,5 @@ export function roundFrameHost(win=window){
 }
 function isRoundURL(url){
  const p=url.searchParams
- return p.has('career')||p.has('daily')||p.has('course')||p.has('practice')||p.get('play')==='round'||url.hash.startsWith('#fairway.v5.')
+ return p.has('mini')||p.has('career')||p.has('daily')||p.has('course')||p.has('practice')||p.get('play')==='round'||url.hash.startsWith('#fairway.v5.')
 }
