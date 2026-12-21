@@ -1,8 +1,8 @@
 import {catalog} from './courses.js?v=11.6'
-import {tourFor,leaderboard,standings,courseAt,levelFor} from './tour.js?v=11.6'
+import {tourFor,liveLeaderboard,standings,courseAt,levelFor} from './tour.js?v=11.10.3'
 import {deals} from './sponsors.js?v=11.6.1'
 import {tourURL,me,placeLabel,total} from './career.js?v=11.9.2'
-import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.0'
+import {relative,standings as cardState,scorecard} from './scoreboard.js?v=11.10.3'
 import {trophy} from './trophies.js?v=11.0'
 
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -14,17 +14,17 @@ export function table(rows,type='final',subset=false){
  const title=season?'Season standings':live?'Tournament leaderboard':'Tournament results'
  const list=subset?rows.filter((r,i)=>i<3||r.id==='you'):rows
  return `<table class="tourTable" aria-label="${title}"><thead><tr><th>Pos</th><th>Golfer</th>${season?'<th>Wins</th><th>Top 5</th>':'<th>Score</th>'}
-  <th>${live?'Strokes':'Points'}</th></tr></thead><tbody>`+
-  list.map(r=>`<tr${r.id==='you'?' class="myTourScore"':''}><td>${placeLabel(r)}</td><th scope="row">${esc(r.name)}${r.id==='you'?'<span> You</span>':''}</th>
-  ${season?`<td>${r.wins}</td><td>${r.top5}</td>`:`<td>${relative(r.relative)}</td>`}
-  <td>${live?total(r.scores):r.points}</td></tr>`).join('')+'</tbody></table>'
+  ${live?'<th>Thru</th><th>Strokes</th>':'<th>Points</th>'}</tr></thead><tbody>`+
+  list.map(r=>`<tr${r.id==='you'?' class="myTourScore"':''}><td>${live&&!r.through?'–':placeLabel(r)}</td><th scope="row">${esc(r.name)}${r.id==='you'?'<span> You</span>':''}</th>
+  ${season?`<td>${r.wins}</td><td>${r.top5}</td>`:`<td>${live&&!r.through?'–':relative(r.relative)}</td>`}
+  ${live?`<td>${r.through?(r.finished?'F':r.through):'–'}</td>`:''}<td>${live?(r.through?total(r.scores):'–'):r.points}</td></tr>`).join('')+'</tbody></table>'
 }
 function fieldPanel(field,done){
  const type=done?'final':'live'
  return `<details class="tourField"><summary>View all 16 golfers</summary>${table(field,type)}</details>`
 }
 const parList=holes=>holes.map(h=>h.par)
-const fieldFor=(c,holes,scores,name)=>leaderboard(c.season,c.index,parList(holes),scores,name)
+const fieldFor=(c,holes,scores,name)=>liveLeaderboard(c.season,c.index,parList(holes),scores,name).map(r=>({...r,finished:r.scores.length===holes.length}))
 export function tourStrip(c,holes,scores,p){
  const field=fieldFor(c,holes,scores,p.name),you=me(field)
  return c.event.name+' · '+levelFor(c.season,c.index).name+' · '+(scores.length?placeLabel(you)+' of 16':'Event '+(c.index+1)+' of '+tourFor(c.season).length)
@@ -38,7 +38,7 @@ export function tourLedger(c,holes,scores,p,shots,won){
  $('rivalTally').hidden=false
  $('rivalTally').textContent='Season '+c.season.number+' · Event '+(c.index+1)+' of '+tourFor(c.season).length+' · '+board.label
  $('ledger').innerHTML=scorecard(board,{ledger:true})+
-  (list.length?table(field,done?'final':'live'):'<p>Finish the first hole to see how you compare with the 15 simulated golfers.</p>')
+   '<p class="tourPace">Golfers tee off at different times. Thru is holes completed; F is finished.</p>'+table(field,done?'final':'live')
 }
 export function tourResult(c,holes,scores,player,holeResult,award,credit,openShop){
  const done=scores.length===holes.length
@@ -61,7 +61,7 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
   'Hole '+holes[c.step].tourHole+' · Par '+holes[c.step].par+' · '+scores.at(-1)+' strokes'
  $('card').innerHTML=(done?bonusCard(c.season,c.index,player):'')+(won||last&&ranked.rank===1?'<div class="wonCup">'+trophy(last&&ranked.rank===1?'champion':prizeKind(c.event))+'</div>':'')+
   '<div class="tourShort">'+table(field,done?'final':'live',true)+'</div>'+fieldPanel(field,done)+
-  '<details class="tourField"><summary>My scorecard · '+total(scores)+' strokes</summary>'+scorecard(board)+'</details>'
+  '<details class="tourField"><summary>My '+holes.length+'-hole scorecard · '+total(scores)+' strokes</summary>'+scorecard(board,{full:true})+'</details>'
  const store=$('card').querySelector?.('[data-pro-shop]')
  if(store)store.onclick=openShop
  const paid=player.receipt?.[c.key+'.'+c.index]

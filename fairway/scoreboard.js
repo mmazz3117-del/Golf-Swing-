@@ -48,12 +48,12 @@ function nine({course,through,players},start,ledger){
   (ledger?row('Yards',yards.map(n=>'<td>'+n+'</td>'),sum(yards),'yardsRow'):'')+
   row('Par',holes.map(h=>'<td>'+h.par+'</td>'),played?subtotal:'–','parRow')+grid+'</tbody></table>'
 }
-export function scorecard(state,{ledger=false,practice=false}={}){
+export function scorecard(state,{ledger=false,practice=false,full=false}={}){
  const {course,players,through,par}=state
  let html='<div class="standings'+(players.length>1?' duel':'')+'">'+players.map(p=>summary(p,par)).join('')+'</div>'
  if(practice)return html
  for(let start=0;start<course.length;start+=9){
-  if(ledger||start===0||through>start)html+=nine(state,start,ledger)
+  if(full||ledger||start===0||through>start)html+=nine(state,start,ledger)
  }
  if(ledger&&players.some(p=>p.current?.shots)){
   html+='<div class="pendingNote">* In play · Totals count finished holes only.</div>'

@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.10\.2/)
+ assert.match(html,/V11\.10\.3/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -140,4 +140,25 @@ check('Only fitting live outcomes use optional same-golfer animations',()=>{
  assert.equal(shotReaction({...full,lie:'Green',shots:2,remaining:14}),'approach')
  assert.equal(shotReaction({...full,holed:true,putt:true,shots:3}),'birdie')
  for(const o of [{classic:true},{enabled:false},{moment:'ace'},{moment:'eagle'},{penalty:'Water'}])assert.equal(shotReaction({...full,...o}),null)
+})
+
+import {leaderboard,liveLeaderboard,tourFor} from '../fairway/tour.js'
+import {standings,scorecard} from '../fairway/scoreboard.js'
+check('Staggered field shows real score prefixes and preserves final results',()=>{
+ const s={number:1,format:'tour18',level:'club',results:[]},pars=tourFor(s)[0].holes.map(()=>4),mine=[4,3,4,3,4,3]
+ const live=liveLeaderboard(s,0,pars,mine,'Matt')
+ assert.equal(live.find(r=>r.id==='you').through,6)
+ assert.ok(live.some(r=>r.through>6)&&live.some(r=>r.through<6))
+ const final=leaderboard(s,0,pars,pars,'Matt')
+ const first=liveLeaderboard(s,0,pars,[],'Matt')
+ assert.equal(first.find(r=>r.id==='you').rank,undefined)
+ for(const r of live.filter(r=>r.id!=='you'))assert.deepEqual(r.scores,final.find(f=>f.id===r.id).scores.slice(0,r.through))
+ assert.deepEqual(liveLeaderboard(s,0,pars,pars,'Matt'),final)
+})
+check('Early full scorecard shows holes 10–18 as unplayed',()=>{
+ const course=Array.from({length:18},()=>({par:4,yards:400}))
+ const card=scorecard(standings(course,[{name:'Matt',scores:[4,3,4,3,4,3]}]),{full:true})
+ assert.match(card,/aria-label="Back nine"/)
+ assert.match(card,/data-hole="18" data-player="0" data-score=""/)
+ assert.match(card,/data-strokes="21"/)
 })

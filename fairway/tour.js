@@ -244,3 +244,20 @@ export function standings(season,playerName){
  })
  return rank(rows,r=>-r.points)
 }
+
+// A live board follows staggered tee times. Rival cards use the exact
+// same strokes as the final board; only the visible prefix changes.
+export function liveLeaderboard(season,index,pars,scores,playerName){
+ const done=scores.length>=pars.length
+ if(done)return leaderboard(season,index,pars,scores,playerName)
+ const full=leaderboard(season,index,pars,pars,playerName)
+ const paces=[5,4,3,3,2,2,1,1,0,0,-1,-2,-3,-4,-5]
+ const visible=roster(playerName).map(({id,name},i)=>{
+  const through=i?Math.min(pars.length,Math.max(0,scores.length+paces[i-1])):scores.length
+  const card=i?full.find(r=>r.id===id).scores.slice(0,through):scores.slice()
+  return {id,name,scores:card,through,relative:card.reduce((n,s,h)=>n+s-pars[h],0),points:0}
+ })
+ // Golfers who haven't teed off aren't tied for the lead at even par.
+ const started=rank(visible.filter(r=>r.through),r=>r.relative)
+ return started.concat(visible.filter(r=>!r.through))
+}
