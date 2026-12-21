@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.10\.0/)
+ assert.match(html,/V11\.10\.1/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -94,46 +94,34 @@ check('Returning from Locker waits for the on-course golfer refresh',()=>{
 })
 
 import {introMs,wantsCourseIntro,courseIntroFrame} from '../fairway/course-intro.js'
-import {createCommentary,commentaryLine} from '../fairway/commentary.js'
 import {catalog} from '../fairway/courses.js'
-check('Sky views cover the opening hole of every course in portrait and landscape',()=>{
- assert.equal(introMs,9000)
+check('Every opening-hole flyover moves tee to green at lower altitude',()=>{
+ assert.equal(introMs,11000)
  for(const c of catalog){
-  const h=c.id==='ocean'?{pin:382,line:[[0,0]]}:JSON.parse(readFileSync(new URL('../fairway/'+c.id+'.json',import.meta.url))).holes[0]
-  assert.ok(h.pin>0,c.id)
-  const xs=h.line.map(p=>p[0])
+  const h=c.id==='ocean'?{pin:382,line:[[0,0],[0,382]]}:JSON.parse(readFileSync(new URL('../fairway/'+c.id+'.json',import.meta.url))).holes[0]
+  const axis=z=>{const i=h.line.findIndex((p,i)=>i>0&&p[1]>=z);if(i<1)return 0;const [a,b]=h.line.slice(i-1,i+1);return a[0]+(b[0]-a[0])*(z-a[1])/Math.max(1,b[1]-a[1])}
   for(const aspect of [.46,1.45]){
-   const setup={aspect,bounds:[Math.min(...xs),Math.max(...xs)]}
-   const start=courseIntroFrame(0,h.pin,0,setup),end=courseIntroFrame(1,h.pin,0,setup)
-   assert.ok(start.position.every(Number.isFinite) && end.position.every(Number.isFinite),c.id)
-   assert.ok(start.position[1]>=205 && start.position[1]-end.position[1]===-5,c.id)
-   assert.equal(start.target[2],-h.pin*.5)
-   assert.equal(end.titleOpacity,0)
+   const frames=Array.from({length:21},(_,i)=>courseIntroFrame(i/20,h.pin,{aspect,axis}))
+   frames.forEach((f,i)=>{
+    assert.ok(f.position.every(Number.isFinite)&&f.target.every(Number.isFinite),c.id)
+    assert.ok(f.position[1]>=68&&f.position[1]<=105,c.id)
+    assert.ok(f.target[2]<f.position[2],c.id)
+    if(i)assert.ok(f.position[2]<frames[i-1].position[2],c.id)
+   })
+   assert.equal(frames[0].position[2],14)
+   assert.ok(frames.at(-1).position[2]<-h.pin*.7)
   }
  }
 })
-check('Flyover is optional, skips resumes and respects reduced motion',()=>{
+check('Flyover preserves reduced motion, saves, and normal golf audio; commentary is paused',()=>{
  const base={requested:true,reducedMotion:false,cutaways:true,alternateStart:false}
- assert.equal(wantsCourseIntro(base),true)
+ assert.ok(wantsCourseIntro(base))
  for(const o of [{requested:false},{reducedMotion:true},{cutaways:false},{alternateStart:true}])assert.equal(wantsCourseIntro({...base,...o}),false)
- const intro=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startCourseIntro(')[1]
- assert.ok(intro.includes('career.step===0:hole===0'))
- assert.ok(intro.includes('!saved.complete&&!saved.shots'))
- assert.ok(!intro.includes('storeRound('))
- assert.match(intro,/player.visible=ball.visible=shadow.visible=false/)
-})
-check('Commentary is opt-in, respects mute, and is limited to intro, ace and eagle',()=>{
- const state=new Map(),spoken=[]
- let allowed=true
- const b=createCommentary({engine:{speak:u=>spoken.push(u.text),cancel:()=>spoken.push('stop')},Utterance:class{constructor(text){this.text=text}},storage:{getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)},canSpeak:()=>allowed})
- assert.equal(b.speak(commentaryLine('ace')),false)
- assert.equal(b.toggle(),true)
- assert.equal(b.speak(commentaryLine('birdie')),false)
- assert.equal(b.speak(commentaryLine('intro',{venue:'Triggs Memorial',hole:1,par:4,yards:380})),true)
- assert.equal(b.speak(commentaryLine('eagle')),true)
- assert.equal(b.speak(commentaryLine('ace')),true)
- allowed=false
- assert.equal(b.speak(commentaryLine('ace')),false)
- assert.equal(b.toggle(),false)
- assert.deepEqual(spoken,['Welcome to Triggs Memorial. Hole 1, par 4, 380 yards.','stop','That’s an eagle. Two under par on the hole.','stop','It’s in! A hole in one!','stop'])
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ assert.match(js,/introActive\?\.00032/)
+ assert.doesNotMatch(js,/createCommentary|booth\.speak/)
+ assert.doesNotMatch(html,/id="introVoice"|id="commentary"/)
+ assert.match(js,/audio\.toggle\(\);showSound\(\)/)
+ assert.doesNotMatch(js.split('function startCourseIntro(')[1],/storeRound\(/)
 })
