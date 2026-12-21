@@ -6,7 +6,7 @@ import {welcomeDaily} from './daily.js?v=11.9.2'
 import {catalog} from './courses.js?v=11.6'
 
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.9.2').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.9.6').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const club=clubhouse()
@@ -23,7 +23,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  try{last=catalog.find(entry=>entry.id===localStorage.getItem('links.last-course.v1'))}catch{}
  const resumable=last&&progressed(slot(last))?last:catalog.find(entry=>progressed(slot(entry)))
  const preferred=resumable||last||catalog.at(-1)
- const open=(entry,practice=0,aim=false,lie,putt=false)=>{
+ const open=(entry,practice=0,aim=false,lie,putt=false,intro=false)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
   dest.searchParams.set('v','11.9')
@@ -33,6 +33,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   if(putt)dest.searchParams.set('putt','1')
   if(lie)dest.searchParams.set('lie',lie)
   if(aim)dest.searchParams.set('aim','1')
+  if(intro)dest.searchParams.set('intro','1')
   location.assign(dest.href)
  }
  const make=(label,click)=>{
@@ -128,7 +129,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   by(button).onclick=()=>open(catalog.find(c=>c.id===id),n,true,null,true)
  }
  by('lieDemo').onclick=()=>open(catalog.find(c=>c.id==='augusta'),9,false,'fairway')
- by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,true)
+ by('islandDemo').onclick=()=>open(catalog.find(c=>c.id==='sawgrass'),17,false,null,false,true)
  by('welcomeBack').onclick=()=>practiceCourse?show('practice'):show()
  const openClub=page=>club.open({page,
   slug:preferred.id,onCareer:career,

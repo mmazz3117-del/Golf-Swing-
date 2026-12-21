@@ -1,3 +1,4 @@
+import {introMs,wantsIslandIntro,islandIntroFrame} from './course-intro.js?v=11.9.6'
 import {finishCamera} from './player-camera.js?v=11.9.2'
 import {greenDirector} from './live-green.js?v=11.9.2'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.2'
@@ -4355,5 +4356,44 @@ if(example&&putt){
   hit()
  }
 }
+function startIslandIntro(){
+ const practiceIntro=isPractice&&params.get('intro')==='1'
+ const newTee=!isPractice&&!career&&!daily&&!paired&&!saved.complete&&!saved.shots
+ const viewed='links.intro.sawgrass17.'+run
+ let seen=false
+ if(newTee)try{seen=localStorage.getItem(viewed)==='1'}catch{}
+ if(!ready()||!wantsIslandIntro({slug,hole,requested:practiceIntro||newTee&&!seen,
+  reducedMotion,cutaways:cutawaysOn(),alternateStart:!!(drill||openAim||shots||x||z)}))return
+ if(newTee)try{localStorage.setItem(viewed,'1')}catch{}
+ const panel=$('islandIntro'),skip=$('skipIntro'),titleCard=panel.querySelector('.introTitle'),main=document.querySelector('main')
+ const water=meshFloor(0,pin-34)
+ const end=()=>{
+  if(panel.hidden)return
+  cancelAnimationFrame(frame)
+  motionPreference.removeEventListener?.('change',onMotion)
+  window.removeEventListener('keydown',onKey,true)
+  panel.hidden=true;skip.onclick=null;main.inert=false
+  document.body.classList.remove('islandIntro','busy')
+  busy=review=false
+  ball.visible=shadow.visible=true
+  update()
+ }
+ const onMotion=e=>{if(e.matches)end()}
+ const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();end()}}
+ busy=review=true
+ player.visible=ball.visible=shadow.visible=false
+ flag.visible=pennantShadow.visible=true;flag.scale.setScalar(1)
+ document.body.classList.add('islandIntro','busy')
+ main.inert=true
+ panel.hidden=false;skip.onclick=end
+ window.addEventListener('keydown',onKey,true)
+ motionPreference.addEventListener?.('change',onMotion)
+ animate(introMs,t=>{
+  const view=islandIntroFrame(t,pin,water)
+  cam.position.set(...view.position);cam.lookAt(...view.target)
+  titleCard.style.opacity=view.titleOpacity
+ },end)
+}
 $('load').textContent=''
+startIslandIntro()
 startAmbient()

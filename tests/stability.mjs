@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.9\.2/)
+ assert.match(html,/V11\.9\.6/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -91,4 +91,35 @@ check('Returning from Locker waits for the on-course golfer refresh',()=>{
  assert.match(js,/onclose=async\(\)=>\{[\s\S]*?await dress\(\)/)
  assert.match(club,/Hat equipped/)
  assert.match(club,/creator\(editorProfile\(p\),section,edit,view,\{guest:\!\!p\.character\}\)/)
+})
+
+import {introMs, wantsIslandIntro, islandIntroFrame} from '../fairway/course-intro.js'
+check('Flyby is scoped to Sawgrass 17, and respects motion settings',()=>{
+ const base={slug:'sawgrass',hole:16,requested:true,reducedMotion:false,cutaways:true,alternateStart:false}
+ assert.equal(wantsIslandIntro(base),true)
+ for(const override of [{slug:'triggs'},{hole:15},{requested:false},{reducedMotion:true},{cutaways:false},{alternateStart:true}]){
+  assert.equal(wantsIslandIntro({...base,...override}),false)
+ }
+})
+check('Nine-second overview stays high, fixed on the hole, without bringing in the golfer',()=>{
+ assert.equal(introMs,9000)
+ const views=Array.from({length:11},(_,i)=>islandIntroFrame(i/10,141,0))
+ for(const view of views){
+  assert.ok(view.position[1]>=205 && view.position[1]<=210)
+  assert.deepEqual(view.target,[0,0,-70.5])
+  assert.equal(view.showGolfer,undefined)
+ }
+ assert.equal(views[0].titleOpacity,1)
+ assert.equal(views[10].titleOpacity,0)
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startIslandIntro(){')[1]
+ assert.match(js,/player.visible=ball.visible=shadow.visible=false/)
+ assert.match(js,/ball.visible=shadow.visible=true\s+update\(\)/)
+})
+
+check('Live flyby is limited to explicit practice or an unplayed solo tee, with a separate seen marker',()=>{
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8').split('function startIslandIntro(){')[1]
+ assert.ok(js.includes("isPractice&&params.get('intro')==='1'"))
+ assert.ok(js.includes('!isPractice&&!career&&!daily&&!paired&&!saved.complete&&!saved.shots'))
+ assert.ok(js.includes("localStorage.setItem(viewed,'1')"))
+ assert.ok(!js.includes('storeRound('))
 })

@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.9.2">
+<link rel="modulepreload" href="./launch.js?v=11.9.6">
 <link rel="modulepreload" href="./clubhouse.js?v=11.9.2">
 <link rel="modulepreload" href="./studio.js?v=11.9.2">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -391,6 +391,16 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
 }
 @media(max-width:440px){.readingGreen.planning #tools:has(#traceAim:not([hidden])){flex-wrap:wrap}}
 </style>
+<style>
+#islandIntro{position:fixed;inset:0;z-index:10;pointer-events:auto;color:#fff9e9}
+body.islandIntro main{visibility:hidden}
+body.islandIntro #overlay{visibility:hidden}
+.introTitle{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(30px,calc(env(safe-area-inset-bottom) + 16px));display:grid;gap:5px;padding:15px 19px;background:#082e38f0;border-left:4px solid #f3d689;border-radius:0 10px 10px 0}
+.introTitle small{font:750 11px/1.3 system-ui;letter-spacing:.18em;color:#f3d689}
+.introTitle strong{font:bold clamp(25px,7vw,43px)/1.1 Georgia,serif}
+.introTitle span{font:650 14px/1.3 system-ui}
+#skipIntro{position:absolute;pointer-events:auto;right:max(14px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 8px));min-height:44px;padding:0 16px;color:#082e38;background:#f8e5ac;border-color:#f8e5ac;font:700 14px system-ui}
+</style>
 <link rel="stylesheet" href="./play-hud.css?v=11.9.2">
 <link rel="stylesheet" href="./pro-shop.css?v=11.9.2">
 <link rel="stylesheet" href="./roster.css?v=11.9.2">
@@ -423,7 +433,11 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
   <path d="M228 247L261 235M233 251L262 241" stroke="#3a4858" stroke-width="2"/>
  </g>
 </svg></div>
-<canvas id="overlay"></canvas><canvas id="breakFlow" hidden aria-hidden="true"></canvas><main>
+<canvas id="overlay"></canvas>
+<section id="islandIntro" aria-label="Course introduction" hidden>
+ <div class="introTitle"><small>ON PAR LINKS</small><strong>TPC Sawgrass</strong><span>17 · The Island Green · Par 3</span></div>
+ <button type="button" id="skipIntro">Skip intro</button>
+</section><canvas id="breakFlow" hidden aria-hidden="true"></canvas><main>
 <header id="playHud">
  <button id="teeSound" hidden type="button">Tap for sound</button>
  <div id="scoreStrip">
@@ -601,7 +615,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.9.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.9.6</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -702,7 +716,7 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <button id="openCast" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q7 5 12 8Q17 5 22 8L20 14Q17 19 12 15Q7 19 4 14ZM6 11L9 12M18 11L15 12"/></svg>Golfers<span id="castName">21 free looks</span></button>
    <button id="openUpgrades" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V7a5 5 0 0 1 10 0v2M4 8h16l1 13H3ZM9 15l3-3 3 3m-3-3v6"/></svg>Pro Shop<span id="shopBalance"></span></button>
    <div id="earnedBack" role="status" hidden></div>
-   <button id="islandDemo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18V3l12 4-12 4M4 16q-6 5 7 5t5-5"/></svg>Try the island green · Sawgrass 17 <span>›</span></button>
+   <button id="islandDemo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18V3l12 4-12 4M4 16q-6 5 7 5t5-5"/></svg>Watch the flyby · Sawgrass 17 <span>›</span></button>
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
@@ -725,8 +739,8 @@ body.readingGreen.planning:not(.showCurve) #tools #aimHint{display:none}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.9.2</div>
+  <div class="welcome-version">V11.9.6</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.9.2" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.9.6" onerror="errorLoading()"></script></body></html>
