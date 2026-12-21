@@ -10,7 +10,7 @@ import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.2'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.4'
 import {roundMenu,confirmNewRound} from './round-menu.js?v=11.7'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
@@ -20,9 +20,9 @@ import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
 import {createGolfer,prepareFabric} from './golfer.js?v=11.11'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.1'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11.1'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.11.4'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
-import {recordRound} from './records.js?v=11.6'
+import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=11.5'
 import {createWoods} from './woods.js?v=11.6'
@@ -442,7 +442,7 @@ function showResult(){
   $('tourHome').hidden=career.final
   try{
    career.assertCurrent()
-   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par),clubRoom.credit,()=>openClub({page:'upgrades'}),cutawaysOn()&&!reducedMotion)
+   tourResult(career,tourHoles,card,first,holeResult,()=>clubRoom.award(first,career.key+'.'+career.index,career.receipt,career.step,score,par,career.final?{scores:card,pars:tourHoles.map(h=>h.par)}:null),clubRoom.credit,()=>openClub({page:'upgrades'}),cutawaysOn()&&!reducedMotion)
   }catch(e){saveProblem(career.id,e)}
   return
  }
@@ -463,11 +463,11 @@ function showResult(){
  }
  $('card').innerHTML=scorecard(board,{practice:isPractice})
  $('result').focus({preventScroll:true})
- const pts=isPractice?0:clubRoom.award(first,key,run,hole,score,par)
+ const pts=isPractice?0:clubRoom.award(first,key,run,hole,score,par,lastHole?{scores:card,pars:course.map(h=>h.par)}:null)
  if(localPair){
-  const pts2=clubRoom.award(other,key,run,hole,balls[1].shots,par)
+  const pts2=clubRoom.award(other,key,run,hole,balls[1].shots,par,lastHole?{scores:rivalCard,pars:course.map(h=>h.par)}:null)
   $('earned').textContent=first.name+' +'+pts+' pts · '+other.name+' +'+pts2+' pts'
- }else $('earned').textContent=pts?'+'+pts+' pts · '+first.points+' in the Clubhouse':''
+ }else $('earned').textContent=pts?'+'+pts+' pts · '+first.points+' in the Clubhouse'+(first.receipt[key]?.trophy?.unlocked.length?' · Trophy unlocked: '+first.receipt[key].trophy.unlocked.join(', '):''):''
  $('again').textContent=isPractice?'Practice again':lastHole?(paired?'Rematch':'New round'):'Next · '+course[hole+1].title
  $('again').onclick=()=>{
   if(isPractice)return reset()

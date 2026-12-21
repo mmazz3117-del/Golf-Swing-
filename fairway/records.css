@@ -29,3 +29,17 @@
 .records tr>*:last-child{background:#bde7dc11;font-weight:750}
 .records .recMore>summary{display:flex;align-items:center;min-height:44px;gap:8px;color:#9ef0d7;font-size:13px;font-weight:600}
 .records .recKey{margin-top:14px;font-size:12px;color:#c6dcd5;text-align:center}
+#clubPanel .trophyCase{display:block;margin:16px 0 16px;color:#122d3a}
+#clubPanel .trophyCase header{width:auto;display:flex;justify-content:space-between;align-items:baseline;text-shadow:none;gap:7px}
+#clubhouse .trophyCase h3{font:800 20px/1.15 system-ui;color:#122d3a;letter-spacing:-.4px;text-transform:none;margin:0}
+.trophyCase header b{font-size:12px;color:#315565;white-space:nowrap}
+.trophyCase>p{font-size:13px;color:#315565;margin:7px 0 11px}
+.trophyTiles{display:grid;gap:6px}
+.trophyTile{display:grid;grid-template-columns:31px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;background:#f3f7f9;border:1px solid #b4c9d3;border-radius:12px}
+.trophyTile svg{width:26px;height:26px;color:#315565}
+.trophyTile strong{font:780 14px/1.2 system-ui;letter-spacing:0;color:#122d3a}
+.trophyTile p{margin:3px 0;font-size:12px;color:#315565}
+.trophyTile small{font-size:11px;color:#315565;letter-spacing:0;text-transform:none}
+.trophyTile>b{font-size:12px;white-space:nowrap;color:#224d60}
+.trophyTile.isEarned{background:#daeacd;border-color:#a5be93}
+.trophyTile.isEarned svg,.trophyTile.isEarned small{color:#28523b}

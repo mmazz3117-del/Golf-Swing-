@@ -1,6 +1,6 @@
 // The editor owns a temporary copy until the entire golfer is saved.
 import {outfits,previewLook} from './looks.js?v=11.9.2'
-import {changeStyle,escapeText} from './studio.js?v=11.11.1'
+import {changeStyle,escapeText} from './studio.js?v=11.11.4'
 import {sponsorChoices,signSponsor} from './sponsors.js?v=11.6.1'
 
 import {cast,playerKits} from './cast.js?v=11.9.2'

@@ -1,3 +1,4 @@
+import {restoreChallenges,settleChallenges} from './challenges.js?v=11.11.4'
 import {clubModel,restoreClubChoices} from './club-models.js?v=11.11.1'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
@@ -5,11 +6,11 @@ import {careerBook,validPlayer} from './career.js?v=11.9.2'
 import {editGolfer} from './my-golfer.js?v=11.9.2'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.9.2'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,escapeText as esc} from './studio.js?v=11.11.1'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,escapeText as esc} from './studio.js?v=11.11.4'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {openRange} from './range.js?v=11.11.1'
 import {catalog} from './courses.js?v=11.6'
-import {recordsPanel} from './records.js?v=11.6'
+import {recordsPanel,savedChallengeRounds} from './records.js?v=11.11.4'
 import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.11.1'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields} from './cast.js?v=11.9.2'
@@ -83,7 +84,7 @@ export function clubhouse(){
   const name=clean(old.name,id)
   return {id,name,created:old.created===true||!/^player\s*\d+$/i.test(name),
    sponsor:restoreSponsor(old.sponsor),points:Number.isSafeInteger(old.points)?old.points:100,
-   character:actor(old.character)?.id||'',rewards:restoreRewards(old.rewards),
+   character:actor(old.character)?.id||'',rewards:restoreRewards(old.rewards),challenges:restoreChallenges(old.challenges),
    gloveChosen:old.gloveChosen===true||(old.gloveChosen==null&&old.glove==='white'&&fittedLevel(old,'glove')>0),
    shoesChosen:old.shoesChosen===true,hatChosen:old.hatChosen===true,
    shadesChosen:old.shadesChosen===true,outfitChosen:old.outfitChosen===true,
@@ -114,10 +115,11 @@ export function clubhouse(){
  // The points and the receipt share one guarded write. Catch up after a
  // previous release, a closed result screen or a failed Clubhouse write.
  function credit(p,season){
-  const {points,rewards}=p
+  const {points,rewards,challenges}=p
   const paid=settleRewards(p,season)
-  if(paid.events&&!save()){
-   Object.assign(p,{points,rewards})
+  settleChallenges(p,{season,rounds:savedChallengeRounds(p.id)})
+  if((paid.events||JSON.stringify(challenges)!==JSON.stringify(p.challenges))&&!save()){
+   Object.assign(p,{points,rewards,challenges})
    return {events:0,total:0}
   }
   return paid
@@ -142,17 +144,20 @@ export function clubhouse(){
    return true
   }})
  }
- function award(p,slot,run,hole,score,par){
+ function award(p,slot,run,hole,score,par,card){
   // The receipt also covers refreshes on the result screen and hole retries.
   const old=p.receipt[slot]
   if(old?.run===run&&old.hole>=hole)return old.hole===hole?old.points:0
-  const before=p.sponsor
+  const before=p.sponsor,oldPoints=p.points,priorChallenges=p.challenges
   const bonus=slot.startsWith('links.career.v1.p'+p.id+'.')?rewardSponsor(p,score,par):0
   const points=25+(score<=par?10:0)+(score<par?10:0)+bonus
   p.receipt[slot]={run,hole,points,...(bonus?{bonus,sponsor:p.sponsor.id}:{})}
   p.points+=points;p.holes++
-  if(save())return points
-  p.points-=points;p.holes--;p.sponsor=before
+  const trophy=settleChallenges(p,{hole:{score,par},cards:card?[card]:[]})
+  p.receipt[slot].points+=trophy.bonus
+  if(trophy.bonus)p.receipt[slot].trophy=trophy
+  if(save())return points+trophy.bonus
+  p.points=oldPoints;p.holes--;p.sponsor=before;p.challenges=priorChallenges
   if(old)p.receipt[slot]=old
   else delete p.receipt[slot]
   return 0

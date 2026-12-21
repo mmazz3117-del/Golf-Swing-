@@ -1,3 +1,4 @@
+import {trophyCase} from './challenges.js?v=11.11.4'
 import {catalog} from './courses.js?v=11.6'
 
 // Completed cards belong to a golfer, independent of the active match save.
@@ -20,6 +21,8 @@ function read(id){
   recent:Array.isArray(data?.recent)?data.recent.filter(complete).slice(0,limit):[]
  }
 }
+
+export const savedChallengeRounds=id=>read(id).recent
 
 export function recordRound({player,slot,run,slug,mode,scores,pars,opponent='',opponentScores=[]}){
  if(!run||!complete({slug,scores,pars}))return false
@@ -103,6 +106,7 @@ export function recordsPanel(player){
  const lows=courseBests(player.id,best)
  const holes=Number(player.holes)||0
  let markup='<div class="records"><div class="recPlayer"><b>'+escape(player.name)+'</b><span>'+holes+(holes===1?' hole':' holes')+' played</span></div>'
+ markup+=trophyCase(player)
  if(recent.length){
   markup+=list(recent.map(scorecard),'Recent rounds')
  }else{

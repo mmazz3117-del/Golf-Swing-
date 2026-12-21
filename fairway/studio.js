@@ -153,8 +153,8 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':collection==='Links'?'Player outfits':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
  if(showSaved)return hero+title+savedLooks(p)
  return hero+tabsRow+title+`<div class="swatches outfitRow ${collection==='Links'?'linksOutfits':''}">${outfitsRow}</div>
- <div class="tierTitle">Accessories · Free</div><div class="swatches accessories">${items}</div>
- <details class="otherItems"><summary>All accessories</summary><div class="fitFields">
+ <div class="tierTitle">Quick picks · Free</div><div class="swatches accessories">${items}</div>
+ <details class="otherItems"><summary>Browse all free accessories</summary><p class="tip">Pick a hat, sunglasses, glove or shoes for the golfer in play. Tap an option to equip it right away.</p><div class="fitFields">
  ${Object.entries(pieces).map(([part,items],i)=>field(wearingGear,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
  <p class="tip">Gloves go on the lead hand. Tap a glove for a close-up. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
 }

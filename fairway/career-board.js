@@ -79,8 +79,9 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
  if(store)store.onclick=openShop
  const paid=player.receipt?.[c.key+'.'+c.index]
  const sponsor=paid?.bonus&&paid.run===c.receipt&&paid.hole===c.step&&deals.find(d=>d.id===paid.sponsor)
+ const trophy=paid?.run===c.receipt&&paid.hole===c.step?paid.trophy:null
  const detail=sponsor?' (incl. +'+paid.bonus+' from '+sponsor.name+')':''
- $('earned').textContent=points?(done?'Last hole · ':'')+'+'+points+' Clubhouse pts'+detail+' · '+player.points.toLocaleString('en-US')+' available':''
+ $('earned').textContent=points?(done?'Last hole · ':'')+'+'+points+' Clubhouse pts'+detail+' · '+player.points.toLocaleString('en-US')+' available'+(trophy?.unlocked.length?' · Trophy unlocked: '+trophy.unlocked.join(', '):''):''
  const nextVenue=!done&&courseAt(c.event,c.step+1)
  const nextLabel=nextVenue&&nextVenue!==c.venue?catalog.find(c=>c.id===nextVenue).name:'Next'
  $('again').textContent=done?(last?'Season results':'Next tournament'):nextLabel+' · Hole '+holes[c.step+1].tourHole

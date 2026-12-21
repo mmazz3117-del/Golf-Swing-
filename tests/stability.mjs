@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.11\.3/)
+ assert.match(html,/V11\.11\.4/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -252,4 +252,31 @@ check('Career broadcast highlights use posted rival scores only and skip other h
  for(const hole of [1,5,10,18])assert.ok(!autoFieldUpdate(hole,false,true))
  assert.ok(!autoFieldUpdate(9,true,true))
  assert.ok(!autoFieldUpdate(9,false,false))
+})
+
+import {settleChallenges,trophyCase} from '../fairway/challenges.js'
+check('Saved milestones credit once; future holes advance counters without repainting points',()=>{
+ const p={points:100,holes:40}
+ const first=settleChallenges(p)
+ assert.equal(first.bonus,250)
+ assert.deepEqual(first.unlocked,['Getting Warm','The Long Round'])
+ assert.equal(p.points,350)
+ const restored=JSON.parse(JSON.stringify(p))
+ assert.equal(settleChallenges(restored).bonus,0)
+ assert.equal(restored.points,350)
+ restored.holes=50
+ assert.equal(settleChallenges(restored).bonus,250)
+ assert.match(trophyCase(restored),/3 of 11 earned/)
+})
+check('A posted ace and a clean Career event unlock permanent trophies without replay payouts',()=>{
+ const pars=Array(18).fill(4),scores=pars.slice()
+ scores[0]=1
+ const season={results:[{pars,scores}]}
+ const p={points:0,holes:18}
+ const first=settleChallenges(p,{season,hole:{par:4,score:1}})
+ assert.equal(first.bonus,1750)
+ assert.equal(p.challenges.aces,1)
+ assert.equal(p.challenges.events,1)
+ assert.equal(settleChallenges(p,{season}).bonus,0)
+ assert.match(trophyCase(p),/Ace Club/)
 })
