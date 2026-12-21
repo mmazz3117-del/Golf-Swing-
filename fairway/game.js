@@ -1,3 +1,4 @@
+import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.2'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
@@ -33,8 +34,8 @@ import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=11.11.9'
-import {roundAudioHost} from './round-audio-session.js?v=11.12.0'
+import {createGolfAudio} from './audio.js?v=11.12.2'
+import {roundAudioHost} from './round-audio-session.js?v=11.12.2'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
 import {worldTerrain} from './terrain.js?v=11.6'
 import {courseViews} from './course-views.js?v=11.6'
@@ -48,16 +49,18 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=11.11.7'
-import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.11.6'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.12.2'
 const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
-const mini=miniOptions(params)
+const lunar=params.get('specialty')==='moon'
+const mini=lunar?null:miniOptions(params)
+if(lunar)document.body.classList.add('lunarRound')
 if(mini)document.body.classList.add('miniRound')
 import {catalog} from './courses.js?v=11.6'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.11.9'
 const clubRoom=clubhouse()
 let career=null
-if(!mini&&params.has('career')){
+if(!lunar&&!mini&&params.has('career')){
  let id=Number(params.get('career'))
  if(!validPlayer(id))id=clubRoom.config.first
  try{career=careerBook(id).round(params.get('event'))}catch{}
@@ -65,20 +68,20 @@ if(!mini&&params.has('career')){
  if(!career){location.replace(tourURL(id));await new Promise(()=>{})}
  document.body.classList.add('careerRound')
 }
-const daily=!mini&&!career&&params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
+const daily=!lunar&&!mini&&!career&&params.has('daily')?dailyRound(params.get('daily'),clubRoom.config.first):null
 // A dated link keeps an in-progress attempt on the same three holes at midnight.
 if(daily){
  if(params.get('daily')!==daily.day){history.replaceState(null,'',daily.url);roundHost?.update(location.href)}
  document.body.classList.add('daily')
 }
-const selected=catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
+const selected=lunar?lunarEntry:catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
 const fabricReady=prepareFabric()
 const inland=slug!=='ocean'
-const local=inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
+const local=lunar?lunarCourse:inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
-const fullCourse=inland?local.holes.map(o=>({...o,bunkers:[],title:'Hole '+String(o.number).padStart(2,'0')})):coast
+const fullCourse=inland?local.holes.map(o=>({...o,bunkers:[],title:o.title??'Hole '+String(o.number).padStart(2,'0')})):coast
 const course=fullCourse
 const format=mini?miniFormat(params.get('format'),course.length):null
 const miniCourse=mini?course.slice(format.offset,format.offset+format.length).map((h,i)=>({...h,tourHole:format.offset+i+1})):null
@@ -94,7 +97,7 @@ const tourHoles=career?.numbers.map((n,j)=>{
  const h=cards.get(career.event.venues?.[j]||slug)[n-1]
  return {par:h.par,yards:h.yards||h.pin,tourHole:n}
 })
-const key=career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,{...mini,format:format.id}):clubRoom.key(slug))
+const key=lunar?'links.lunar.practice':career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,{...mini,format:format.id}):clubRoom.key(slug))
 let saved={}
 function loadRound(id){
  try{const raw=localStorage.getItem(id);if(raw)return JSON.parse(raw)||{}}catch{}
@@ -105,7 +108,7 @@ function loadRound(id){
  return {}
 }
 saved=career?.saved||daily?.saved||loadRound(key)
-const practice=Number(params.get('practice'))||0
+const practice=lunar?1:Number(params.get('practice'))||0
 const isPractice=!mini&&!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
 if(!mini&&!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const roundDifficulty=roundSettings(saved,params.get('difficulty'))
@@ -167,13 +170,13 @@ function practiceStart(){
 }
 const lieLab=slug==='augusta'&&hole===8
 const signature=({'sawgrass:17':'island','pebble:8':'cliffs','triggs:6':'pond'})[slug+':'+(hole+1)]||''
-const sunset=inland?hole>=Math.floor(course.length*.78):hole===2
+const sunset=lunar?false:inland?hole>=Math.floor(course.length*.78):hole===2
 const grade=layout.grade||(inland?[.009*cos(hole*3.8+season),.007*sin(2.3*hole+.5+season)]:[-.009,.004])
 const green=createGreen({slug,hole,pin,grade,breakStrength:conditions.breakStrength})
 const windDir=[1.21,-.85,2.39][hole%3]+hole*.36+season*.79
 // Both the flag and the flight model use the speed shown to the player.
 const windScale=career?levelFor(career.season,career.index).wind:conditions.wind
-const windMph=+((3.2+(hole*1.7+season*.93)%5)*windScale).toFixed(1)
+const windMph=lunar?0:+((3.2+(hole*1.7+season*.93)%5)*windScale).toFixed(1)
 const wind=[sin(windDir)*windMph,cos(windDir)*windMph]
 const coastAt=v=>inland?right:34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/40)**4)):0)
 const offset=inland?Math.ceil(69-Math.min(...layout.line.map(a=>a[0]))):76
@@ -266,7 +269,7 @@ const advice=({
  cliffs:'Lay up before the cliff. Check your carry over the inlet on the second shot.',
  pond:'Follow the fairway left. The long way around the bend opens up the green.'
 })[signature]||layout.tip
-if(hasTerrain||signature){
+if(lunar||hasTerrain||signature){
  const delta=layout.terrain?.deltaFt||0
  const caption=[title,layout.name,layout.yards+' yd'].filter(Boolean).join(' · ')
  const elevation=Math.abs(delta)<3?'':(' · '+(delta>0?'Uphill ≈':'Downhill ≈')+Math.abs(delta)+' ft')
@@ -274,15 +277,15 @@ if(hasTerrain||signature){
  $('holeAdvice').textContent=advice
  $('caddie').hidden=false
 }
-document.querySelector('header small').textContent=daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':venue
+document.querySelector('header small').textContent=lunar?'Tranquility Links':daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':venue
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=lunar?'Lunar preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 document.querySelector('#stats span').textContent=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
-$('credit').hidden=!inland
+$('credit').hidden=lunar||!inland
 document.title=venue+' · '+title
 let introActive=false
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
@@ -303,11 +306,11 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.1')
+ u.searchParams.set('v','11.12.2')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
- if(practiceId){u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
+ if(practiceId){if(lunar&&dest===slug)u.searchParams.set('specialty','moon');u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
  if(u.pathname===location.pathname&&u.search===location.search){
   if(location.hash)history.replaceState(null,'',u.href)
   location.reload()
@@ -538,7 +541,7 @@ let fullScale=min(devicePixelRatio,2,Math.sqrt(2450000/(innerWidth*innerHeight))
 let renderScale=fullScale
 renderer.setPixelRatio(renderScale)
 document.body.classList.toggle('dusk',sunset)
-scene.fog=new T.FogExp2(sunset?0xffd5b1:0xb2d6e6,.00155)
+scene.fog=new T.FogExp2(lunar?0x151a24:sunset?0xffd5b1:0xb2d6e6,.00155)
 // Low blue skylight, a warm moving key and a cool rim on the shaded side.
 scene.add(new T.HemisphereLight(sunset?0xe4d9df:0xd2e9ff,0xb6b69c,sunset?1.43:1.48))
 const rimLight=new T.DirectionalLight(sunset?0xffba71:0xbfdef7,.57)
@@ -563,11 +566,12 @@ function height(u,v){
  if(dist>10)return baseHeight(u,v)
  const zone=surface(u,v)
  if(zone==='Sand'||zone==='Water'||zone==='Out')return baseHeight(u,v)
- const bed=(hasTerrain?7.2:1.4)+green.level(u,v)
+ const bed=(lunar?lunarTerrain(0,pin):hasTerrain?7.2:1.4)+green.level(u,v)
  if(zone==='Green'||dist<=1)return bed
  return mix(bed,baseHeight(u,v),ease((dist-1)/9))
 }
 function baseHeight(u,v){
+ if(lunar)return lunarTerrain(u,v)
  if(relief)return relief.height(u,v)
  const r=hypot(u,v-pin),coast=min(coastAt(v)-u,u+66,pin+39-v,v+18)
  const shoulder=ease(sat((abs(u-axis(v))-13)/19))
@@ -657,6 +661,7 @@ const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
  }`
 }))
 skyDome.frustumCulled=false;skyDome.renderOrder=-100
+if(lunar){skyDome.visible=false;scene.background=new T.Color(0x03060d);sun.position.set(104,86,36);sun.color.setHex(0xe5edff)}
 // Parallax ridgelines close the gaps behind the canopy at ground level.
 // A layered silhouette south-west of the Newcastle links. Keep the
 // Florida treeline low, and leave sea-facing views open to the horizon.
@@ -900,6 +905,12 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
    for(let c=0;c<3;c++)im.data[i+c]=filter(rows,j++,pitch)
   }
  }
+ if(lunar)for(let q=0,i=0;q<im.data.length;q+=4,i++){
+  const zone=ground[i],n=(im.data[q]+im.data[q+1]+im.data[q+2])/3
+  const rgb=zone===1?[143,159,169]:zone===2?[98,93,103]:zone===4?[124,130,147]:[88,91,107]
+  const noise=(n-112)*.36+5*Math.sin(i*.967)+2*Math.cos(i*.733)
+  im.data[q]=rgb[0]+noise;im.data[q+1]=rgb[1]+noise;im.data[q+2]=rgb[2]+noise
+ }
  g.putImageData(im,0,0)
 })
 grass.flipY=false;grass.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy())
@@ -964,7 +975,7 @@ const turf=new T.MeshLambertMaterial({
  map:grass,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
  blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
 })
-turf.onBeforeCompile=s=>{
+if(!lunar)turf.onBeforeCompile=s=>{
  Object.assign(s.uniforms,{
   lakeClock,blades:{value:blades},lawn:{value:turfDetail},beach:{value:sandDetail},greenCut:{value:greenCut},
   breeze:{value:new T.Vector2(wind[0],wind[1]).multiplyScalar(.42)},
@@ -1112,7 +1123,7 @@ turf.onBeforeCompile=s=>{
  gl_FragColor.a=coverage;`)
 }
 mesh(land,turf).renderOrder=-1
-const teeBoughs=courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading,wind,
+const teeBoughs=lunar?null:courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeading,wind,
  slug,hole,season,style:selected.style,surface:scenerySurface,isSea,shadowLength})
 // Ground the ball in a thin layer of cut grass. Reuse the terrain's exact
 // triangles and update this one small buffer only when the lie changes.
@@ -1376,7 +1387,8 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
     vMapUv+=(vec2(cameraPosition.x,-cameraPosition.z-${(pin*.5).toFixed(1)})-position.xy)*(lift/${edge}.);`)
   }
  }
- ocean.visible=!inland||!!seaMap
+ ocean.visible=!lunar&&(!inland||!!seaMap)
+ if(lunar)surround.visible=false
  surround.renderOrder=ocean.renderOrder=-2
 }
 
@@ -1402,8 +1414,8 @@ if(!inland)scatter(outcrop,530,i=>{
  let v=rand()*(depth-11)-17,u=coastAt(v)+2+rand()*5
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
-const woods=createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
-const horizon=createHorizon({T,scene,inland,hole,sunset,slug,isSea,pin,seaLevel:relief?.seaLevel})
+const woods=lunar?()=>{}:createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
+const horizon=lunar?()=>{}:createHorizon({T,scene,inland,hole,sunset,slug,isSea,pin,seaLevel:relief?.seaLevel})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
   // The keeper's house sits inland from the light. Everything shares one draw call
@@ -1758,13 +1770,14 @@ function parkLandmarks(){
   ctx.restore();grass.needsUpdate=true
 }
 
-if(hasTerrain){
+if(lunar)lunarBackdrop(T,scene,meshFloor)
+else if(hasTerrain){
  landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
  if(season>=19)courseViews({T,scene,ridges,slug,hole,pin,layout,meshFloor,surface:scenerySurface,axis,sunset,isSea,seaLevel:relief.seaLevel})
  if(slug==='harbour'&&hole===17)harbourLight({T,scene,layout,pin,sunset,seaLevel:relief.seaLevel})
  if(slug==='sawgrass'&&hole===16)islandGreen({T,scene,pin,layout,meshFloor,sunset})
 }else if(inland)parkLandmarks();else beacon(hole===1?-20:19,pin+19,hole===1?.85:1.19)
-const faces=await galleryArt
+const faces=lunar?null:await galleryArt
 // A parallax cutaway under the green. For each point in the opening,
 // intersect the viewing ray with a cylinder to locate the exposed wall.
 // The terrain and collision radius are unchanged.
@@ -2084,7 +2097,7 @@ const groundView=lieLab&&!drill?approach({practice:isPractice,ready,reset:compar
 const driver=()=>daily?'stock':golfer.driver
 const ballType=()=>daily?'stock':golfer.ballType
 const powerAt=raw=>swingPower(raw,goal,putt,timingBonus(bag[club][1],fit))
-const opts=()=>({x,z,putt,lieLab,wind,windResistance:fit.ball,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
+const opts=()=>({x,z,putt,lieLab,wind,windResistance:fit.ball,world:lunar?lunarFlight:undefined,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
 // The uncorrected aim stays stable through drag, pinch, gear changes
 // and the power meter. Only the live path knows about break and drift.
 let cachedShot,cachedLine
@@ -2722,15 +2735,15 @@ function draw(idle=false){
  // Use a deeper near plane for the overview to preserve the depth buffer.
  const chart=planning&&!review,near=chart?(putt?.032:max(.08,cam.position.y*.12)):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
- scene.fog.density=introActive?.00032:chart?.00017:.00155
- ridges.visible=!chart&&cam.position.y<64
+ scene.fog.density=lunar?.00010:introActive?.00032:chart?.00017:.00155
+ ridges.visible=!lunar&&!chart&&cam.position.y<64
  const clock=performance.now()*.001
  waterMat.uniforms.t.value=lakeClock.value=clock
  skyDome.material.uniforms.breeze.value=clock*.000085*windMph
  sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
  woods(clock,cam,chart);horizon(clock,cam,chart)
  // Lay out the ropes once, after the opening direction of a dogleg is known.
- if((!gallery&&faces)||(natureOn&&!air)){
+ if(!lunar&&((!gallery&&faces)||(natureOn&&!air))){
   const teeAngle=x===0&&z===0?angle+aim:inland&&pin>270?atan2(axis(250),250):0
   if(natureOn&&!air){
    const setting={T,scene,slug,hole,pin,season,signature,style:selected.style,sunset,wind,teeAngle,meshFloor,axis,widthAt,surface:scenerySurface,coastAt,trees:layout.trees}
@@ -2747,7 +2760,7 @@ function draw(idle=false){
  fauna?.(cam,natureClock,animate,ball)
  teeBoughs?.(cam,natureClock,animate&&!reducedMotion,chart)
  gallery?.update(cam,ball,galleryOn&&!chart,cheering,clock)
- tufts(!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
+ tufts(!lunar&&!chart&&!putt&&player.visible&&!replaying&&cam.position.y-meshFloor(x,z)<7)
  if(flag.visible)waveFlag(clock)
  positionStance(clock);putterView()
  boxMarkers.visible=replaying?replaying.tee:rivalTurn?shots===1:!shots||busy&&!review&&shots===1
@@ -2851,8 +2864,8 @@ function update(overlayOnly=false){
  const bearing=windDir-(planning?mapBearing():angle+aim)
  $('windNeedle').setAttribute('transform','rotate('+((Math.round(bearing*4/PI)%8+8)%8*45)+' 12 12)')
  const push=['forward','forward right','right','back right','back','back left','left','forward left'][(Math.round(bearing*4/PI)%8+8)%8]
- $('wind').setAttribute('aria-label','Wind '+windMph+' mph pushing '+push)
- $('windSpeed').textContent=windMph.toFixed(1)+' mph'
+ $('wind').setAttribute('aria-label',lunar?'No wind · Low gravity':'Wind '+windMph+' mph pushing '+push)
+ $('windSpeed').textContent=lunar?'No wind':windMph.toFixed(1)+' mph'
  $('bag').setAttribute('aria-label','Club · '+bag[club][1])
  const risk=riskText(live)
  if(planning)showPlan(f,live)
@@ -2876,7 +2889,7 @@ function playWaitingShot(){
  $('watchShot').hidden=true
  begin()
 }
-const audio=createGolfAudio({session:roundHost,slug,hole,coast:!inland||!!layout.sea,windMph,onReady:()=>{showSound();playWaitingShot()}})
+const audio=createGolfAudio({session:roundHost,slug,hole,coast:!inland||!!layout.sea,quiet:lunar,windMph,onReady:()=>{showSound();playWaitingShot()}})
 $('watchShot').onclick=()=>{
  audio.unlock()
  // Never trap the player if sound is unavailable on this device.
@@ -4263,7 +4276,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.1')
+ home.searchParams.set('v','11.12.2')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4375,7 +4388,7 @@ function openClub({showRecords=false,page}={}){
   }
   else{matchLine();draw()}
  }
- clubRoom.open({slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>loadRound(clubRoom.key(dest)).difficulty||hasProgress(loadRound(clubRoom.key(dest)))?nav(dest):chooseDifficulty(catalog.find(c=>c.id===dest)?.name||venue,difficulty=>nav(dest,0,difficulty)),
+ clubRoom.open({slug:lunar?'ocean':slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>loadRound(clubRoom.key(dest)).difficulty||hasProgress(loadRound(clubRoom.key(dest)))?nav(dest):chooseDifficulty(catalog.find(c=>c.id===dest)?.name||venue,difficulty=>nav(dest,0,difficulty)),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''
@@ -4401,8 +4414,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.1'))
- else location.assign(homeScreenURL(location.href,'11.12.1'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.2'))
+ else location.assign(homeScreenURL(location.href,'11.12.2'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4460,7 +4473,7 @@ if(example&&putt){
 function startCourseIntro(manual=false,after){
  const explicitPractice=isPractice&&params.get('intro')==='1'
  const newTee=isFreshTee({complete:saved.complete,shots,x,z,balls:paired?balls:[]})
- const mode=mini?'mini':career?'career':daily?'daily':isPractice?'practice':paired?'match':'round'
+ const mode=lunar?'lunar':mini?'mini':career?'career':daily?'daily':isPractice?'practice':paired?'match':'round'
  const viewed='links.intro.'+mode+'.'+slug+'.'+hole
  const visit=(isPractice?'practice':saved.run||daily?.day||'unplayed')
  let seen=false

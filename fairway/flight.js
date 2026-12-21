@@ -101,7 +101,7 @@ export function puttCupTime(path,pin){
 // dir already includes the player's signed miss. Forgiveness corrects only
 // that miss, never the player's chosen line, break, or the wind.
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
- driver,ballType,error=0,surface,lieLab,green:contours,windResistance=0},greenOverride){
+ driver,ballType,error=0,surface,lieLab,green:contours,windResistance=0,world},greenOverride){
  if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
  const drive=!putt&&clubName==='Driver'
  const variant=drive?driverFlights[driver]:!putt&&byClub(clubName)
@@ -112,7 +112,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  // is retained, then the ball material modifies it independently.
  const boost=drive?(variant?.boost??(driver==='tour'?12:0))*min(1,length/265)*max(0,1-abs(error)/.045):0
  const factor=putt?1:1+spin*.055
- const lengthYd=length*factor+boost
+ const lengthYd=(length*factor+boost)*(putt?1:world?.carry??1)
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
  // Wind speed stays the same on the HUD, flag and course. Only the
  // ball's response to wind changes, and putts never use this force.
@@ -128,7 +128,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const green=!putt&&(ground||ballType==='soft')&&(greenOverride??(surface?.(cx,cz)==='Green'))
  const soft=ballType==='soft'&&green
  let roll=soft?.45:!putt&&ballType==='distance'?1.4:1
- roll*=variant?.roll??1
+ roll*=(variant?.roll??1)*(putt?1:world?.roll??1)
  if(ground){
   // Preserve the ball material's relative effect. The club's rough
   // distance penalty is already included by available().
@@ -137,7 +137,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
   ground.bounce=(green?1.16:1)*(1+(1-ground.spin)*.10)
  }
  const loft=variant?.loft??(lofts[clubName]||.135)
- const land=height(cx,cz),apex=length*(loft-spin*.029)*(ground?.launch??1)
+ const land=height(cx,cz),apex=length*(loft-spin*.029)*(ground?.launch??1)*(putt?1:world?.lift??1)
  const bounce=length*(1-air)*(clubName==='Chip'?.046:.073)*roll
  function at(t){
   const flight=!putt&&t<.75
@@ -153,7 +153,7 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
   return [u,v,lift]
  }
  const end=at(1),total=hypot(end[0]-x,end[1]-z),carry=hypot(cx-x,cz-z)
- const ms=putt?600+Math.sqrt(total)*430:1260+Math.sqrt(length)*127+loft*690
+ const ms=putt?600+Math.sqrt(total)*430:(1260+Math.sqrt(length)*127+loft*690)*(world?.hang??1)
  return {at,end,total,carry,cx,cz,error,ground,driftX,driftZ,ms:ground?ms*Math.sqrt(ground.launch):ms}
 }
 

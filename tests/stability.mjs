@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/golferReaction|puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.1/)
+ assert.match(html,/V11\.12\.2/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -397,4 +397,15 @@ check('Mini lengths use the right tees and retain the original three-hole slot',
  assert.equal(miniFormat('back',9).id,'quick')
  assert.equal(miniSlot('triggs',0,{count:2,level:3,format:'quick'}),'links.mini.v1.triggs.0.2.3')
  assert.equal(miniSlot('triggs',0,{count:2,level:3,format:'back'}),'links.mini.v1.triggs.0.2.3.back')
+})
+
+import {lunarFlight,lunarCourse,lunarTerrain} from '../fairway/lunar.js'
+check('Lunar shots add airborne carry and hang time without changing a putt or regular round',()=>{
+ const base={x:0,z:0,dir:0,length:200,wind:[0,0],grade:[0,0],height:()=>0,surface:()=>'Fairway',clubName:'5 iron'}
+ const regular=forecast(base),moon=forecast({...base,world:lunarFlight})
+ assert.ok(moon.carry>regular.carry*1.4&&moon.ms>regular.ms*1.5)
+ assert.ok(moon.at(.375)[2]>regular.at(.375)[2]*1.8)
+ assert.deepEqual(forecast({...base,putt:true,length:5,world:lunarFlight}).end,forecast({...base,putt:true,length:5}).end)
+ assert.ok(lunarTerrain(22,267)<lunarTerrain(22,225)-4)
+ assert.equal(lunarCourse.holes[0].pin,510)
 })

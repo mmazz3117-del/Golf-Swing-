@@ -14,13 +14,13 @@
 <base href="./fairway/">
 <script>
 const entry=new URLSearchParams(location.search);
-if(entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
+if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.12.1">
+<link rel="modulepreload" href="./launch.js?v=11.12.2">
 <link rel="modulepreload" href="./clubhouse.js?v=11.11.6">
 <link rel="modulepreload" href="./studio.js?v=11.11.6">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
-<link rel="modulepreload" href="./flight.js?v=11.11.6">
+<link rel="modulepreload" href="./flight.js?v=11.12.2">
 <link rel="manifest" href="../ocean-state.webmanifest?v=11.9.2">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
@@ -410,8 +410,9 @@ body.islandIntro #overlay{visibility:hidden}
 <link rel="stylesheet" href="./roster.css?v=11.9.2">
 <link rel="stylesheet" href="./clubhouse-coastal.css?v=11.11.3">
 <style>
-#chooseMini{justify-content:space-between;border-color:#d8c18f80;background:linear-gradient(110deg,#234852,#183640);text-align:left;font-size:15px}
-#chooseMini small{letter-spacing:0;text-transform:none;color:#f2d79d}
+.lunarRound #windNeedle{visibility:hidden}
+#playMoon,#chooseMini{justify-content:space-between;border-color:#d8c18f80;background:linear-gradient(110deg,#234852,#183640);text-align:left;font-size:15px}
+#playMoon small,#chooseMini small{letter-spacing:0;text-transform:none;color:#f2d79d}
 #miniSetup .miniFields{display:grid;gap:10px;text-align:left;margin:12px auto}
 #miniSetup label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:13px;color:#daf0eb}
 #miniSetup select{max-width:62%;min-height:42px;color:#fff7df;background:#0b353c;border:1px solid #b5d1cc77;border-radius:9px;padding:7px;font:600 14px system-ui}
@@ -643,7 +644,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.12.1</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.12.2</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -746,6 +747,7 @@ body.islandIntro #overlay{visibility:hidden}
     <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
    </button>
    <button id="chooseMini" hidden aria-haspopup="dialog">Mini Tournament <small>3, 9, or full course</small></button>
+   <button id="playMoon" hidden>Tranquility Links <small>Specialty · 3D lunar preview</small></button>
    <div id="longHoles" hidden></div>
    <div id="puttDrills" hidden>
     <small>Putting practice · For birdie</small>
@@ -766,8 +768,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.12.1</div>
+  <div class="welcome-version">V11.12.2</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.12.1" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.12.2" onerror="errorLoading()"></script></body></html>

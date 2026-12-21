@@ -51,7 +51,7 @@ function contact(out, start, hz, decay, strength, pressure = .002) {
   }
 }
 
-export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady, session} = {}) {
+export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady, session, quiet=false} = {}) {
   const island = slug === 'sawgrass' && hole === 16
   const cliffs = slug === 'pebble' && hole === 7
   const grove = slug === 'triggs' && hole === 5
@@ -318,8 +318,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     try {sessionStorage.setItem('links.audio.started.v1','1')}catch{}
     loadHits()
     loadAudience()
-    breezeTimer = setTimeout(air, 80)
-    birds = setTimeout(birdCall, 1100 + random()*2100)
+    if(!quiet){breezeTimer = setTimeout(air, 80);birds = setTimeout(birdCall, 1100 + random()*2100)}
     if(flyWanted)startFlyover()
     onReady?.()
   }
