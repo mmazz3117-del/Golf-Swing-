@@ -1,4 +1,4 @@
-import {driveFollow,driveBallRadius} from './drive-camera.js?v=11.12.12'
+import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD} from './drive-camera.js?v=11.12.13'
 import {hasWardrobe} from './wardrobe.js?v=11.12.7'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
@@ -311,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.12')
+ u.searchParams.set('v','11.12.13')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -3549,7 +3549,7 @@ function hit(){
    cam.lookAt(u,meshFloor(u,v)+Y,-v)
    cam.quaternion.slerp(q,1-ease(sat(t/.10)))
   }
-  player.visible=t<.16
+  player.visible=t<(driveFilm?DRIVE_TEE_HOLD:.16)
  }
 
  // Keep all contact, scoring and saved replay times on the simulation's
@@ -4323,7 +4323,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.12')
+ home.searchParams.set('v','11.12.13')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4461,8 +4461,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.12'))
- else location.assign(homeScreenURL(location.href,'11.12.12'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.13'))
+ else location.assign(homeScreenURL(location.href,'11.12.13'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

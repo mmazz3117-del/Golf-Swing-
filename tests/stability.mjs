@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.12/)
+ assert.match(html,/V11\.12\.13/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -511,4 +511,14 @@ check('Drive framing reveals the apex and ignores bounce height after contact',(
   const [x,z]=path.at(t)
   assert.deepEqual(rig.frame(t,x,z,0),rig.frame(t,x,z,3))
  }
+})
+
+check('Tee position holds through the initial climb before the follow view',()=>{
+ const ground=()=>0,origin=[0,2,6]
+ const path=forecast({x:0,z:0,dir:0,length:259,wind:[0,0],grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
+ const rig=driveFollow({path,ground,origin})
+ assert.deepEqual(rig.frame(.25,...path.at(.25)).eye,origin)
+ assert.ok(rig.frame(.25,...path.at(.25)).target[1]>15)
+ assert.ok(rig.frame(.53,...path.at(.53)).eye[2]<-90)
+ assert.equal(rig.frame(.6,...path.at(.6)).eye[0],0)
 })

@@ -4,6 +4,13 @@ const {hypot,max,min,tan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 const clamp=(x,a,b)=>max(a,min(b,x))
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+// Keep the tee camera planted for the first part of the climb; ease
+// into the downrange view without a reverse angle or a second cut.
+export const DRIVE_TEE_HOLD=.26
+function teeBlend(t){
+ const p=clamp((t-DRIVE_TEE_HOLD)/.27,0,1)
+ return p>=1?1:p*p*p*(p*(p*6-15)+10)
+}
 export function driveFollow({path,ground,origin}){
  const [sx,sz]=path.at(0),[ex,ez]=path.end
  const length=hypot(ex-sx,ez-sz)
@@ -11,7 +18,7 @@ export function driveFollow({path,ground,origin}){
  const dx=(ex-sx)/length,dz=(ez-sz)/length
  const lookAhead=max(10,min(17,.072*length))
  const behind=max(23,min(37,.122*length))
- const side=clamp((origin[0]-sx)*dz+(origin[2]+sz)*dx,-4,4)
+ const side=clamp((origin[0]-sx)*dz+(origin[2]+sz)*dx,-2.2,2.2)
  const [carryX,carryZ]=path.at(.75)
  const deck=ground(carryX,carryZ)
  // Blend toward the average grade along the rollout, rather than
@@ -26,9 +33,9 @@ export function driveFollow({path,ground,origin}){
  }
  return {
   frame(t,x,z,lift){
-   const launch=smooth(t/.115),roll=smooth((t-.69)/.31)
+   const launch=t>=.53?1:teeBlend(t),roll=smooth((t-.69)/.31)
    const back=mix(behind,behind*.84,roll)
-   const sweep=side+(side<0?-1:1)*mix(4.5,1.8,roll)
+   const sweep=side*(1-.35*roll)
    const u=mix(origin[0],x-dx*back+dz*sweep,launch)
    const v=mix(-origin[2],z-dz*back-dx*sweep,launch)
    const ballY=ground(x,z)
@@ -41,12 +48,12 @@ export function driveFollow({path,ground,origin}){
    const focusY=mix(mix(ballY,groundAhead,.23),landingGround,land)+.93*flightHeight
    let eyeY=mix(origin[1],focusY+mix(6.1,4.55,roll)-.36*flightHeight,launch)
    const sightline=ballY+(t<.75?lift:0)
-   for(const a of [.22,.44,.66,.88,1]){
+   for(const a of launch>0?[.22,.44,.66,.88,1]:[]){
     const floor=ground(mix(x,u,a),mix(z,v,a))
-    eyeY=max(eyeY,sightline+(floor+.22-sightline)/a)
+    eyeY=mix(eyeY,max(eyeY,sightline+(floor+.22-sightline)/a),launch)
    }
    const lead=mix(lookAhead*.38,lookAhead*.26,roll)*launch
-   return {eye:[u,eyeY,-v],target:[x+dx*lead,focusY+mix(.7,.36,roll),-z-dz*lead]}
+   return {eye:[u,eyeY,-v],target:[x+dx*lead,launch===1?focusY+mix(.7,.36,roll):mix(ballY+lift,focusY+mix(.7,.36,roll),launch),-z-dz*lead]}
   }
  }
 }
