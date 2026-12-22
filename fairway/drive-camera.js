@@ -10,23 +10,40 @@ export function driveFollow({path,ground,origin}){
  if(length<90||!Number.isFinite(length))return null
  const dx=(ex-sx)/length,dz=(ez-sz)/length
  const lookAhead=max(10,min(17,.072*length))
- const behind=max(21,min(35,.115*length))
+ const behind=max(23,min(37,.122*length))
  const side=clamp((origin[0]-sx)*dz+(origin[2]+sz)*dx,-4,4)
+ const [carryX,carryZ]=path.at(.75)
+ const deck=ground(carryX,carryZ)
+ // Blend toward the average grade along the rollout, rather than
+ // inheriting every change in terrain height directly below the ball.
+ function groundPan(t){
+  let y=0
+  for(const dt of [-.055,-.028,0,.028,.055]){
+   const [u,v]=path.at(clamp(t+dt,.71,1))
+   y+=ground(u,v)*.2
+  }
+  return y
+ }
  return {
   frame(t,x,z,lift){
    const launch=smooth(t/.115),roll=smooth((t-.69)/.31)
    const back=mix(behind,behind*.84,roll)
-   const u=mix(origin[0],x-dx*back+dz*side,launch)
-   const v=mix(-origin[2],z-dz*back-dx*side,launch)
+   const sweep=side+(side<0?-1:1)*mix(4.5,1.8,roll)
+   const u=mix(origin[0],x-dx*back+dz*sweep,launch)
+   const v=mix(-origin[2],z-dz*back-dx*sweep,launch)
    const ballY=ground(x,z)
-   // Camera follows the descent, but ignores individual bounces.
-   const flightHeight=lift*(1-smooth((t-.695)/.06))
+   // Rise less than the ball so its real climb remains visible against
+   // the skyline. Keep a continuous descent into the ground view.
+   const land=smooth((t-.67)/.17)
+   const flightHeight=(t<.75?lift:0)*(1-smooth((t-.705)/.045))
    const groundAhead=ground(x+dx*lookAhead,z+dz*lookAhead)
-   const focusY=mix(ballY+flightHeight,groundAhead+flightHeight,.23)
-   let eyeY=mix(origin[1],focusY+mix(7.4,4.3,roll),launch)
+   const landingGround=mix(deck,groundPan(t),smooth((t-.75)/.18))
+   const focusY=mix(mix(ballY,groundAhead,.23),landingGround,land)+.93*flightHeight
+   let eyeY=mix(origin[1],focusY+mix(6.1,4.55,roll)-.36*flightHeight,launch)
+   const sightline=ballY+(t<.75?lift:0)
    for(const a of [.22,.44,.66,.88,1]){
     const floor=ground(mix(x,u,a),mix(z,v,a))
-    eyeY=max(eyeY,ballY+lift+(floor+.22-ballY-lift)/a)
+    eyeY=max(eyeY,sightline+(floor+.22-sightline)/a)
    }
    const lead=mix(lookAhead*.38,lookAhead*.26,roll)*launch
    return {eye:[u,eyeY,-v],target:[x+dx*lead,focusY+mix(.7,.36,roll),-z-dz*lead]}

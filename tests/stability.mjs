@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.11/)
+ assert.match(html,/V11\.12\.12/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -499,4 +499,16 @@ check('The continuous drive view stays behind the ball and holds screen size thr
  const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  assert.match(source,/showCut=cutawaysOn\(\)&&!reducedMotion&&!keepLanding/)
  assert.match(source,/place\(X,Z,Y,!!driveFilm\)/)
+})
+
+check('Drive framing reveals the apex and ignores bounce height after contact',()=>{
+ const ground=()=>0
+ const path=forecast({x:0,z:0,dir:0,length:259,wind:[0,0],grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
+ const rig=driveFollow({path,ground,origin:[0,2,6]})
+ const apex=rig.frame(.375,...path.at(.375))
+ assert.ok(apex.eye[1]<path.at(.375)[2]-4)
+ for(const t of [.75,.775,.82,.91,1]){
+  const [x,z]=path.at(t)
+  assert.deepEqual(rig.frame(t,x,z,0),rig.frame(t,x,z,3))
+ }
 })
