@@ -60,10 +60,10 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
  assert.match(js,/portrait=finishCamera/);assert.match(js,/const reaction=shotReaction/);
  assert.match(js,/cut=ballCut\(u,v,holed\|\|penalty\)/)
- assert.doesNotMatch(js,/golferReaction|puttObserver/)
+ assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.6/)
+ assert.match(html,/V11\.12\.7/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -217,7 +217,7 @@ check('Shop previews, equipment buttons and the accessory selector expose the ri
  assert.match(html,/data-buy="wood5"/)
  assert.doesNotMatch(html,/data-item="hybrid4"/)
  assert.match(clubModelStore(p,'woods','standard'),/Remove extra club/)
- assert.match(accessoryStore(p),/data-shop-style="flamingo"/)
+ assert.match(accessoryStore(p,'headwear'),/data-shop-style="flamingo"/)
 })
 
 import {careerResultCard} from '../fairway/career-board.js'
@@ -441,4 +441,33 @@ check('Valley wildlife crosses ahead of the ball without entering shot simulatio
  assert.match(valley,/cross&&!chart&&!flyover&&!still&&quiet/)
  assert.match(js,/quiet:!motion&&!review&&!won&&!putt/)
  assert.match(js,/world:lunar\?lunarFlight:undefined/)
+})
+
+import {restoreFavorites,outfitSnapshot,changeStyle} from '../fairway/studio.js'
+import {restoreWardrobe,hasWardrobe,tailoredKit} from '../fairway/wardrobe.js'
+check('Wardrobe choices round-trip without altering equipment, points or golfer identity',()=>{
+ const defaults=restoreKit({},[])
+ assert.equal(hasWardrobe(defaults),false)
+ const previous={...defaults,look:'tide',character:'mina',points:370,driver:'tour',owned:['tour']}
+ const p={...previous}
+ for(const [field,id] of Object.entries({topStyle:'tank',bottomStyle:'skirt',shoeStyle:'boots',topColor:'sage',bottomPattern:'plaid',hat:'wide'})){
+  assert.equal(changeStyle(p,field,id),true)
+  if(field==='hat')p.hatChosen=true
+ }
+ const reloaded={...p,...restoreKit(JSON.parse(JSON.stringify(p)),p.owned)}
+ assert.equal(reloaded.topStyle,'tank')
+ assert.equal(reloaded.bottomStyle,'skirt')
+ assert.equal(reloaded.shoeStyle,'boots')
+ assert.equal(reloaded.driver,'tour')
+ assert.equal(reloaded.points,370)
+ const dressed=tailoredKit(asCharacter(reloaded))
+ assert.equal(dressed.hat,'wide')
+ assert.equal(dressed.shirt,'#658666')
+ assert.equal(dressed.character,'mina')
+ assert.equal(previous.hat,'match')
+ assert.equal(restoreWardrobe({topColor:'invalid'}).topColor,'auto')
+ const stored=outfitSnapshot(asCharacter(reloaded))
+ assert.deepEqual(restoreFavorites([stored],()=>true),[stored])
+ assert.equal(restoreFavorites([{look:'tide',hat:'match',shades:'none',glove:'white',shoes:'white'}],()=>true)[0].shoeStyle,'golf')
+ assert.match(accessoryStore(reloaded,'footwear'),/data-shop-style="boots" aria-pressed="true"/)
 })

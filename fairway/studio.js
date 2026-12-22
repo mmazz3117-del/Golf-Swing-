@@ -3,15 +3,17 @@ import {outfits} from './looks.js?v=11.9.2'
 import {modelStore} from './shop-floor.js?v=11.11.6'
 import {productArt} from './catalog-art.js?v=11.7'
 
+import {wardrobe,wardrobeKeys,restoreWardrobe,swatches,hasWardrobe} from './wardrobe.js?v=11.12.7'
+
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
 const shades=['#302018','#4a291d','#a14e2e','#d9b871','#998d82','#e0ddcf']
 const cuts={short:'Short',waves:'Waves',bun:'Bun',pony:'Pony',buzz:'Buzz'}
 const facial={none:'None',stubble:'Stubble',mustache:'Mustache',beard:'Beard'}
 export const pieces={
- hat:{match:'Team cap',none:'No hat',visor:'Visor',bucket:'Bucket',flamingo:'Flamingo'},
- shades:{none:'No shades',aviator:'Aviators',sport:'Sport',neon:'Neon wrap'},
- glove:{white:'White',black:'Onyx',mint:'Mint',plaid:'Plaid'},
+ hat:{match:'Team cap',none:'No hat',visor:'Visor',bucket:'Bucket',flamingo:'Flamingo',wide:'Wide brim',beanie:'Knit beanie'},
+ shades:{none:'No shades',aviator:'Aviators',sport:'Sport',neon:'Neon wrap',round:'Round copper',whiteframe:'White frames'},
+ glove:{white:'White',black:'Onyx',mint:'Mint',plaid:'Plaid',tan:'Tan leather',roseglove:'Rose'},
  shoes:{white:'Pearl',brown:'Saddle',navy:'Navy',neon:'Neon'}
 }
 const collections={
@@ -22,7 +24,7 @@ const collections={
  Wild:['flamingo','neon','plaid','neon','iris','rose','surf','royal']
 }
 const choices={preset:Object.keys(presets),skin:tones,hair:Object.keys(cuts),hairColor:shades,beard:Object.keys(facial)}
-for(const [part,items] of Object.entries(pieces))choices[part]=Object.keys(items)
+for(const [part,items] of Object.entries({...pieces,...wardrobe}))choices[part]=Object.keys(items)
 
 export const products={
  driver:[
@@ -103,7 +105,7 @@ const action=(key,name,owned,fee,wearing,p)=>{
 }
 // A favorite stores only what was worn. It never replaces the golfer's
 // appearance, ball, equipment, points or ownership information.
-const wear=['look',...Object.keys(pieces)]
+const wear=['look',...Object.keys(pieces),...wardrobeKeys]
 export const outfitSnapshot=p=>Object.fromEntries(wear.map(k=>[k,p[k]]))
 export const matchesLook=(p,s)=>wear.every(k=>p[k]===s[k])
 export const collectionFor=look=>Object.keys(collections).find(k=>collections[k].slice(4).includes(look))||'Coast'
@@ -111,7 +113,8 @@ export function restoreFavorites(old,owns){
  const result=[]
  if(Array.isArray(old))for(const item of old){
   if(!item||!owns(item.look)||!Object.keys(pieces).every(k=>choices[k].includes(item[k])))continue
-  if(!result.some(s=>matchesLook(item,s)))result.push(outfitSnapshot(item))
+  const current={...item,...restoreWardrobe(item)}
+  if(!result.some(s=>matchesLook(current,s)))result.push(outfitSnapshot(current))
   if(result.length===12)break
  }
  return result
@@ -122,7 +125,7 @@ function savedLooks(p){
  return '<div class="savedLooks">'+p.favorites.map((item,i)=>{
   const shirt=outfits.find(o=>o.id===item.look)
   const on=matchesLook(p,item)
-  const detail=Object.entries(pieces).map(([part,values])=>values[item[part]]).join(' · ')
+  const detail=[...(hasWardrobe(item)?['topStyle','bottomStyle','shoeStyle'].map(k=>wardrobe[k][item[k]]):[]),...Object.entries(pieces).map(([part,values])=>values[item[part]])].join(' · ')
   return '<div><button data-wear="'+i+'" aria-pressed="'+on+'">'+productArt('polo',shirt.cap,shirt.shirt)+
    '<span><b>'+shirt.name+'</b><small>'+detail+'</small></span><em>'+(on?'Wearing':'Wear')+'</em></button>'+
    '<button data-forget="'+i+'" aria-label="Unsave '+shirt.name+' look '+(i+1)+'">'+heart+'</button></div>'
@@ -155,15 +158,28 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':collection==='Links'?'Player outfits':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
  if(showSaved)return hero+title+savedLooks(p)
  return hero+tabsRow+title+`<div class="swatches outfitRow ${collection==='Links'?'linksOutfits':''}">${outfitsRow}</div>
+ <button class="wardrobeLink" data-wardrobe-open>Customize outfit &amp; accessories ›</button>
  <div class="tierTitle">Quick picks · Free</div><div class="swatches accessories">${items}</div>
  <details class="otherItems"><summary>Browse all free accessories</summary><p class="tip">Pick a hat, sunglasses, glove or shoes for the golfer in play. Tap an option to equip it right away.</p><div class="fitFields">
  ${Object.entries(pieces).map(([part,items],i)=>field(wearingGear,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
  <p class="tip">Gloves go on the lead hand. Tap a glove for a close-up. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
 }
 
-export function accessoryStore(p){
- const kit=asCharacter(p)
- return '<h3>Gear for your golfer</h3>'+Object.entries(pieces).map(([part,items])=>'<div class="shopAccessory"><h4>'+({hat:'Hats',shades:'Sunglasses',glove:'Gloves',shoes:'Shoes'}[part])+'</h4><div class="shopTiles">'+Object.entries(items).map(([id,label])=>option('shop-style',id,'<span class="shopPlate">'+productArt(part,id)+'</span><span class="shopCost"><b>'+label+'</b></span>',kit[part]===id,'data-part="'+part+'"')).join('')+'</div></div>').join('')+'<button data-bag="fits">Shop grips and performance fittings</button>'
+export const wardrobeTabs={tops:'Tops',bottoms:'Bottoms',footwear:'Footwear',headwear:'Hats',extras:'Eyewear & gloves'}
+const pick=(p,field,items,label)=>'<div class="wardrobeSet" role="group" aria-label="'+label+'"><h4>'+label+'</h4><div>'+
+ Object.entries(items).map(([id,title])=>option('shop-style',id,(swatches[id]?'<i style="--sample:'+swatches[id]+'"></i>':'')+title,p[field]===id,'data-part="'+field+'"')).join('')+'</div></div>'
+export function accessoryStore(p,section='tops'){
+ const kit={...restoreWardrobe(p),...asCharacter(p)}
+ const a=(part,label)=>pick(kit,part,wardrobe[part]||pieces[part],label)
+ let controls=''
+ if(section==='tops')controls=a('topStyle','Top style')+a('topColor','Top color')+a('topPattern','Top pattern')
+ if(section==='bottoms')controls=a('bottomStyle','Bottom style')+a('bottomColor','Bottom color')+a('bottomPattern','Bottom pattern')
+ if(section==='footwear')controls=a('shoeStyle','Shoe style')+a('shoeColor','Shoe color')+a('shoes','Original shoe finish')
+ if(section==='headwear')controls=a('hat','Hat style')+a('hatColor','Hat color')
+ if(section==='extras')controls=a('shades','Sunglasses')+a('glove','Lead-hand glove')
+ return '<div class="wardrobe"><div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="3D preview of your golfer’s outfit"></canvas><div><small>THE LOCKER ROOM</small><h3>Style your golfer</h3><p>Mix any styles, colors and patterns. Free to equip and just for looks.</p></div></div>'+
+ '<div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+Object.entries(wardrobeTabs).map(([k,label])=>option('wardrobe-tab',k,label,k===section)).join('')+'</div>'+controls+
+ '<p class="wardrobeNote">Your picks equip immediately and stay with this golfer.</p></div>'
 }
 export function shop(p,slot,preview,extras){
  const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'

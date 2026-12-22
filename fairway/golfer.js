@@ -1,6 +1,7 @@
+import {tailoredKit,printFabric} from './wardrobe.js?v=11.12.7'
 import {woodSwing} from './club-models.js?v=11.11.6'
-import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.9.2'
-import {createHead} from './head.js?v=11.9.2'
+import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.12.7'
+import {createHead} from './head.js?v=11.12.7'
 import {asCharacter} from './cast.js?v=11.9.2'
 
 // Bake a single continuous fold field into the existing UV atlas. The arms
@@ -61,7 +62,10 @@ function jersey(T,look){
  }
  const baseball=character==='slugger',gridiron=character==='blitz'
  const spacesuit=character==='orbit',sun=character==='solstice',sea=character==='riptide'
- if(polo)poloFront(g,look)
+ if(look.customWardrobe){
+  printFabric(g,look.pattern,0,0,512,228)
+  if(look.topStyle==='polo')poloFront(g,{...look,pattern:look.pattern==='stripe'?null:look.pattern})
+ }else if(polo)poloFront(g,look)
  else{
   if(baseball)for(let x=8;x<512;x+=16)line([[x,0],[x,230]],wine,1.14)
   // Sewn numerals with chamfered corners, independent of device fonts.
@@ -196,7 +200,11 @@ function jersey(T,look){
   tuck(x,395,d*101,-8,4,.14);tuck(x,386,d*78,-19,5,.1)
   tuck(x,463,d*121,-21,6,.18);tuck(x,486,d*115,-13,6,.17)
  }
- if(polo)poloSleeve(g,look)
+ if(look.customWardrobe&&look.topStyle!=='tank'){
+  g.fillStyle=shirt;g.fillRect(322,236,178,265)
+  printFabric(g,look.pattern,322,236,178,265)
+ }
+ else if(polo)poloSleeve(g,look)
  else{
   // The cuff is at the top of this atlas patch. A physical seam follows
   // the sleeve longitudinally and a pair of narrow hems crosses it.
@@ -224,6 +232,10 @@ function jersey(T,look){
  const finish=g.createLinearGradient(0,283,0,334)
  finish.addColorStop(0,'#ffffff');finish.addColorStop(1,'rgba(255,255,255,0)')
  g.fillStyle=finish;g.fillRect(0,234,318,101)
+ if(look.bottomPattern&&look.bottomPattern!=='auto'){
+  // Lower-body atlas has a white base so the mesh can tint it.
+  printFabric(g,look.bottomPattern,8,238,296,263,'#4d505a')
+ }
  foldMap(g)
  const cloth=new T.CanvasTexture(canvas)
  cloth.colorSpace=T.SRGBColorSpace
@@ -239,13 +251,13 @@ const stanceOffset=name=>isWood(name)?0:name==='5 iron'?.08:name==='7 iron'?.12:
 // across the stance, and the target is along -Z. One dynamic mesh contains
 // all the fitted clothing, limbs, hands, shoes and shaft.
 export function createGolfer(T,scene,kitColors={}){
- const dressed=ceremonyKit(asCharacter(kitColors))
+ const dressed=ceremonyKit(tailoredKit(asCharacter(kitColors)))
  const guest=dressed!==kitColors
  kitColors=dressed
  const accent=guest?kitColors.accent:0xbbe4dc
- const flight=guest&&kitColors.character==='orbit'
- const hero=guest&&['riptide','solstice'].includes(kitColors.character)
- const classic=guest&&!kitColors.polo
+ const flight=guest&&!kitColors.customWardrobe&&kitColors.character==='orbit'
+ const hero=guest&&!kitColors.customWardrobe&&['riptide','solstice'].includes(kitColors.character)
+ const classic=guest&&!kitColors.polo&&!kitColors.customWardrobe
  const sport=classic&&kitColors.character==='blitz'
  const baseball=classic&&kitColors.character==='slugger'
  const {sin,cos,PI,min,max,sqrt,abs}=Math
@@ -297,12 +309,17 @@ export function createGolfer(T,scene,kitColors={}){
  const build=1+.24*(sat((kitColors.build??50)/100)-.5)
  const sleeveFit=build*(woman?.86:.97)
  const fit=(f,depth,width=depth)=>({...f,i:f.i.clone().multiplyScalar(depth),k:f.k.clone().multiplyScalar(width)})
- const [leather,piping]=({brown:[0x85482b,0xce9856],navy:[ink,0x708199],neon:[0xdfff5a,0x7ebd31]})[kitColors.shoes]||[white,0xc7d1d6]
- const [gloveColor,trim]=({black:[0x182334,0x3c4b61],mint:[0x57e1bf,0xc2fff3],plaid:[0x27385e,0xc04d40]})[kitColors.glove]||[white,ivory]
+ const [baseLeather,piping]=({brown:[0x85482b,0xce9856],navy:[ink,0x708199],neon:[0xdfff5a,0x7ebd31]})[kitColors.shoes]||[white,0xc7d1d6]
+ const leather=kitColors.shoeTint||baseLeather
+ const {topStyle,bottomStyle,shoeStyle}=kitColors
+ const tank=topStyle==='tank',tee=topStyle==='tee'
+ const skirt=['skirt','skort'].includes(bottomStyle),shorts=bottomStyle==='shorts'
+ const boots=shoeStyle==='boots',heels=shoeStyle==='heels',sneakers=shoeStyle==='sneakers'
+ const [gloveColor,trim]=({tan:[0xb27a52,0xede2d1],roseglove:[0xd96387,0xffc7d8],black:[0x182334,0x3c4b61],mint:[0x57e1bf,0xc2fff3],plaid:[0x27385e,0xc04d40]})[kitColors.glove]||[white,ivory]
  const plaid=kitColors.glove==='plaid',gold=new T.Color(0xffcc57)
  const fold=new T.Color(shirt).multiplyScalar(.57),edge=new T.Color(shirt).multiplyScalar(.75)
  const colors=[],index=[],palette=new Map()
- const pos=new Float32Array(17400)
+ const pos=new Float32Array(kitColors.customWardrobe?22400:17400)
  // Blend the seat into the thighs using one common normal field. The
  // fabric remains continuous even as the hips turn around planted feet.
  const legs=[]
@@ -403,6 +420,24 @@ export function createGolfer(T,scene,kitColors={}){
   return a.clone().addScaledVector(e,along).addScaledVector(pole,bend)
  }
  function shoe(foot,side){
+  if(heels||boots){
+   const heel=heels?.075:.039
+   loft(foot,[[.016,.080,.048,ink,.105],[.026,.090,.052,leather,.095],
+    [.05,.116,.052,leather,.066],[.074,.114,.05,leather,.043],
+    [.094,.087,.047,boots?leather:skin,.008],[.125,.063,.046,boots?leather:skin,-.019]],20)
+   loft(offset(foot,-.073,0,0),[[0,.025,.03,ink],[.008,.032,.034,ink],
+    [heel,.04,.039,leather],[heel+.014,.039,.038,leather]],12)
+   if(heels)line(at(foot,.003,.083,-.049),at(foot,.01,.104,.045),.008,leather)
+   return
+  }
+  if(sneakers){
+   loft(foot,[[0,.144,.060,ink,.04],[.018,.158,.068,ivory,.044],
+    [.038,.154,.068,ivory,.045],[.054,.147,.063,leather,.041],
+    [.067,.133,.061,leather,.029],[.091,.107,.055,leather,.014],
+    [.129,.059,.048,piping,-.01],[.131,.045,.036,ink,-.01]],20)
+   for(let i=0;i<4;i++)line(at(foot,.09-i*.022,.078+i*.013,-.035),at(foot,.09-i*.022,.078+i*.013,.035),.004,white)
+   return
+  }
   loft(foot,[
    [0,.135,.055,ink,.04],[.008,.15,.061,ink,.043],[.018,.154,.063,ivory,.043],
    [.039,.153,.065,leather,.045],[.048,.147,.062,piping,.045],[.067,.14,.06,leather,.04],
@@ -440,7 +475,28 @@ export function createGolfer(T,scene,kitColors={}){
    section(.921,.127,.099,blue,-.004,-.01),section(.977,.117,.087,blue,-.011),
    section(1.024,.101,.079,blue,-.014)
   ]
-  clothUV(cursor,panels.length,20,12,286)
+  if(shorts||skirt||boots){
+   const hem=shorts?.61:skirt?.89:-1
+   for(const ring of panels){
+    const u=ring[0]/h
+    if(boots&&u<t+.045){ring[3]=u>t+.018?piping:leather;ring[1]*=1.045;ring[2]*=1.045}
+    else if(u<hem){
+     ring[3]=skin;ring[1]*=u<t?.85:.93;ring[2]*=u<t?.84:.93
+    }else if((shorts||skirt)&&u<hem+.053)ring[3]=seam
+   }
+  }
+  if(!(shorts||skirt||boots))clothUV(cursor,panels.length,20,12,286)
+  else if(init&&guest){
+   const start=cursor/3*2
+   for(let i=0;i<panels.length;i++){
+    const u=panels[i][0]/h
+    const cloth=!(boots&&u<t+.045)&&u>=(shorts?.61:skirt?.89:-1)
+    for(let q=0;q<20;q++){
+     fabricUV[start+2*(i*20+q)]=cloth?(12+286*(1-abs(2*q/20-1)))/512:.98
+     fabricUV[start+2*(i*20+q)+1]=cloth?1-(492-209*(i/(panels.length-1)))/512:.015
+    }
+   }
+  }
   const start=cursor
   loft(basis(ankle,0),panels,20)
   // The inner thighs shade one another above the knee. Anchor falloff
@@ -475,8 +531,11 @@ export function createGolfer(T,scene,kitColors={}){
    [.185,.078,.075,edge],[.188,.078,.075,accent],[.191,.078,.075,edge],
    [.195,.077,.074,edge],[.195,.047,.047,undershirt]
   ]
-  if(guest&&init)for(const ring of cap)ring[3]=ring[3]===edge?0xdadada:ring[3]===undershirt?0x989898:0xffffff
-  clothUV(cursor,cap.length,20,331,159,guest?cap:null)
+  if(tank)for(const ring of cap){
+   ring[1]*=.85;ring[2]*=.85;ring[3]=skin;ring[6]=0
+  }
+  if(guest&&init&&!tank)for(const ring of cap)ring[3]=ring[3]===edge?0xdadada:ring[3]===undershirt?0x989898:0xffffff
+  if(!tank)clothUV(cursor,cap.length,20,331,159,guest?cap:null)
   loft(sleeve,cap,20)
   const glove=side===-1
   // Keep the fold inside a bent elbow tight without letting the two
@@ -789,6 +848,16 @@ export function createGolfer(T,scene,kitColors={}){
    dark(hip,knee,.098*build);dark(knee,ankle,.077)
    dark(at(foot,-.06,.031,0),at(foot,.14,.03,0),.069)
   }
+  if(skirt){
+   const hem=bottomStyle==='skort'?-.255:-.338
+   const shell=offset(hips,.004,0,0)
+   const rings=[[hem,.289,.354,blue,0,0,-.01],[hem+.018,.281,.350,seam,0,0,-.006],
+    [hem+.04,.270,.337,blue,0,0,-.012],[-.145,.222,.289,blue,0,0,-.006],
+    [-.035,.156,.204,blue],[.047,.151,.192,blue],[.063,.148,.187,ink]]
+   // Follow the hips, with a slightly wider hem for the full swing.
+   clothUV(cursor,rings.length,32,12,286)
+   loft(shell,rings,32)
+  }
   const seat=cursor
   loft(hips,[[-.123,.06,.115,ink,-.012],[-.093,.118,.169,blue,-.014],
    [-.068,.138,.184,blue,-.015],[-.038,.146,.19,blue,-.014],[-.008,.151,.19,blue,-.011],
@@ -842,10 +911,18 @@ export function createGolfer(T,scene,kitColors={}){
     section[2]=n<2?0xbebebe:n>=top.length-2||section[2]===edge?0xe5e5e5:0xffffff
     if(init)for(let q=0;q<25;q++){
      const k=cursor/3*2+q*2
-     fabricUV[k]=1-q/24;fabricUV[k+1]=1-(.485-y)/.508*224/512
+     const exposed=tank&&n>=15&&abs(circles[25][q][1])>(n>=17?.22:.68)
+     fabricUV[k]=exposed?.98:1-q/24;fabricUV[k+1]=exposed?.015:1-(.485-y)/.508*224/512
     }
    }
    loft(f,[[0,...section]],strideTop)
+   if(init&&tank&&n>=15){
+    const tone=new T.Color(skin)
+    for(let q=0;q<strideTop;q++)if(abs(circles[strideTop][q][1])>(n>=17?.22:.68)){
+     const k=(first+n*strideTop+q)*3
+     colors[k]=tone.r;colors[k+1]=tone.g;colors[k+2]=tone.b
+    }
+   }
    // Ease in the open neckline and lift the sternum slightly. The collar
    // dips along the same chest axis as the shirt, including in the swing.
    if(kitColors.polo&&n>9)for(let q=0;q<25;q++){
@@ -867,6 +944,8 @@ export function createGolfer(T,scene,kitColors={}){
    const rise=flight?.102:(sport||baseball)?.051:.067
    loft(chest,[[.014,.086,.099,edge],[.033,.08,.095,shirt],[rise-.009,.073,.082,edge],
     [rise-.007,.074,.083,rim],[rise,.073,.082,rim],[rise,.05,.05,fold]],20)
+  }else if(tank||tee){
+   loft(chest,[[.014,.084,.098,shirt],[.024,.079,.090,edge],[.035,.075,.081,shirt],[.036,.058,.061,skin]],24)
   }else if(kitColors.polo){
    // One continuous turned-down collar. The low front dips to the first
    // open button and the outer leaf projects ahead of the chest.

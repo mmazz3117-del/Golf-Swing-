@@ -51,3 +51,22 @@
 #clubhouse .sponsorStrip{background:#d3e0e7;color:var(--clubInk);border-color:var(--clubLine)}
 #clubhouse .sponsorStrip :is(strong,b,span,small){color:var(--clubInk)}
 @media(max-height:530px){#clubhouse[data-section] nav button{height:40px}}
+
+/* Mix-and-match wardrobe. Keep a full-body model above touch-friendly groups. */
+#clubhouse .wardrobe{display:block;width:100%;min-width:0}
+#clubhouse .wardrobeHero{display:grid;grid-template-columns:minmax(108px,45%) 1fr;align-items:center;min-height:170px;overflow:hidden;border-radius:16px;background:linear-gradient(130deg,#587789,#1f3c52);color:#fff;margin:12px 0}
+#clubhouse .wardrobeHero canvas{width:100%;height:clamp(155px,25dvh,235px);object-fit:contain;background:transparent}
+#clubhouse .wardrobeHero>div{padding:12px 14px 12px 0}
+#clubhouse .wardrobeHero small{letter-spacing:.13em;color:#d9efc5;font-size:.69rem;font-weight:750}
+#clubhouse .wardrobeHero h3{color:#fff;font-family:Georgia,serif;font-size:clamp(22px,5.8vw,32px);margin:6px 0}
+#clubhouse .wardrobeHero p{color:#e8f4f5;font-size:.82rem;line-height:1.35;margin:0}
+#clubhouse :is(.wardrobeTabs,.wardrobeSet>div){display:flex;flex-wrap:wrap;gap:6px}
+#clubhouse .wardrobeTabs{margin:0 0 12px}
+#clubhouse :is(.wardrobeTabs,.wardrobeSet) button,#clubhouse .wardrobeLink{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #afc3cd;color:#143744;background:#f7fbfc;font-size:.82rem;line-height:1.18;border-radius:9px;min-height:44px;padding:7px 10px}
+#clubhouse .wardrobeTabs button{flex:1 1 auto}
+#clubhouse :is(.wardrobeTabs,.wardrobeSet) button[aria-pressed=true]{background:#175769;border-color:#175769;color:#fff}
+#clubhouse .wardrobeSet{border-top:1px solid #b8cad4;padding:9px 0 11px}
+#clubhouse .wardrobeSet h4{color:#143744;font-size:.86rem;margin:0 0 6px}
+#clubhouse .wardrobeSet i{background:var(--sample);display:inline-block;border:1px solid #869da6;border-radius:50%;width:15px;height:15px}
+#clubhouse .wardrobeNote{color:#385563;font-size:.8rem}
+#clubhouse .wardrobeLink{width:100%;margin-block:5px}

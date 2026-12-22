@@ -6,7 +6,7 @@ export function createHead(T,kit={}) {
  const xyz=[],rgb=[],indices=[],palette=new Map()
  const {sin,cos,exp,abs,sqrt,PI}=Math
  const clamp=x=>Math.min(1,Math.max(0,x))
- const guest=kit.character,accent=kit.accent
+ const guest=kit.customWardrobe?'':kit.character,accent=kit.accent
  // The right half of a Classic's atlas holds the matching 512 px portrait.
  // Its lenses and cloth are wrapped onto the independent equipment meshes.
  const detail=(p,x,y,k=1)=>[...p,0xffffff,k,.5+x/1024,1-y/512]
@@ -60,9 +60,9 @@ export function createHead(T,kit={}) {
   },true,true)
  }
  const {preset,hat='match',hair:style='short',beard='none',shades='sport'}=kit
- const woman=preset==='woman',bucket=hat==='bucket'||hat==='flamingo',visor=hat==='visor'
+ const woman=preset==='woman',wide=hat==='wide',bucket=hat==='bucket'||hat==='flamingo'||wide,visor=hat==='visor'
  const skin=kit.skin||0xbb754b,hair=kit.hairColor||0x291f1e,white=0xfffaf6,navy=0x112338
- const ivory=bucket?(hat==='flamingo'?0xff8090:0xfff8df):kit.cap||0xfaf9f3
+ const ivory=kit.hatColor&&kit.hatColor!=='auto'?kit.cap:bucket?(hat==='flamingo'?0xff8090:0xfff8df):kit.cap||0xfaf9f3
  const ear=kit.skin?new T.Color(skin).multiplyScalar(.49):0x864532
  const lips=new T.Color(skin).lerp(new T.Color(0xae3840),woman?.43:.27)
  const stubble=new T.Color(skin).lerp(new T.Color(hair),.59)
@@ -160,7 +160,8 @@ export function createHead(T,kit={}) {
   },true,true,false,true)
  }
  const aviator=shades==='aviator',neon=shades==='neon'
- const frame=aviator?0xf5c26d:neon?0xe4ff36:navy
+ const round=shades==='round'
+ const frame=aviator?0xf5c26d:neon?0xe4ff36:round?0xb77345:shades==='whiteframe'?white:navy
  for(const side of [-1,1]){
   oval(-3,-6,side*77,14,29,9,skin,.89)
   oval(-5,-5,side*84,8,18,3,ear)
@@ -185,9 +186,9 @@ export function createHead(T,kit={}) {
   }
   }else if(shades==='none')continue
   const lens=(z,y,extra)=>[97-.0061*z*z+.12*(y-10)+extra,y,z*side]
-  let outline=aviator?[[8,19],[16,25],[43,27],[57,25],[65,19],[66,8],[60,-9],[49,-16],[35,-16],[22,-9],[12,6],[8,19]]:
+  let outline=round?Array.from({length:25},(_,i)=>[40+27*cos(i*PI/12),7+22*sin(i*PI/12)]):aviator?[[8,19],[16,25],[43,27],[57,25],[65,19],[66,8],[60,-9],[49,-16],[35,-16],[22,-9],[12,6],[8,19]]:
    [[8,21],[17,26],[43,28],[61,24],[72,19],[70,8],[61,-3],[44,-10],[26,-11],[16,-6],[10,3],[8,21]]
-  if(photo?.gear){
+  if(photo?.gear&&!kit.customWardrobe){
    const ring=outline.slice(0,-1)
    outline=ring.flatMap(([x,y],i)=>{
     const [a,b]=ring[(i+1)%ring.length]
@@ -197,7 +198,7 @@ export function createHead(T,kit={}) {
   }
   patch(3,outline.length-1,(u,v,i,j)=>{
    const z=39+(outline[j][0]-39)*u,y=9+(outline[j][1]-9)*u
-   if(photo?.gear){
+   if(photo?.gear&&!kit.customWardrobe){
     const x=aviator?(side>0?235:327):(side>0?191:276)
     const h=aviator?(side>0?174:182):(side>0?143:138)
     return detail(lens(z,y,2*(1-u)),x-(z-37)*side,h-(y-6),1.26)
@@ -323,7 +324,7 @@ export function createHead(T,kit={}) {
     return [-2+(flight?166:130)*radius*c,y+(flight?9:6)*s*s,(flight?141:112)*radius*s]
    }
    patch(16,44,(u,v)=>{
-    if(photo?.gear){
+    if(photo?.gear&&!kit.customWardrobe){
      const p=glass(u,v),s=sin((v-.5)*2.88)
      if(flight)return detail(p,261-.84*p[2],173-1.01*p[1],1.10+.26*sin(v*PI))
      return detail(p,250-107*s,133+(1-u)*(58-32*exp(-((s/.24)**2))-16*s*s),1.27)
@@ -353,15 +354,24 @@ export function createHead(T,kit={}) {
     patch(2,48,(u,v,i)=>[-4+117*cos(v*PI*2),-111+22*u,108*sin(v*PI*2),i===1?accent:steel],true)
    }
   }
+ }else if(hat==='beanie'){
+  const rows=[[37,103,84,navy],[39,105,87,ivory],[65,103,87,ivory],
+   [67,102,86,navy],[71,103,87,ivory],[95,97,82,ivory],[117,76,67,ivory],
+   [137,47,44,ivory],[145,0,0,ivory]]
+  patch(rows.length-1,48,(u,v,i)=>{
+   const [y,w,d,c]=rows[i],a=2*PI*v,rib=1+.009*cos(24*a)
+   return [-7+w*rib*cos(a),y,d*rib*sin(a),c,.94+.06*cos(24*a)]
+  },true,false,false,true)
+  oval(-7,148,0,17,14,17,ivory)
  }else if(bucket){
   const sections=[[12,146,124,navy],[17,146,124,ivory],[31,124,103,ivory],
    [42,106,88,ivory],[44,106,88,navy],[58,104,87,navy],[60,104,87,ivory],
    [116,95,81,ivory],[128,85,71,ivory],[131,0,0,ivory]]
   patch(sections.length-1,48,(u,v,i)=>{
    const [y,w,d,col]=sections[i],a=2*PI*v
-   return [-4+w*cos(a),y+(i<3?4*sin(4*a):0),d*sin(a),col]
+   return [-4+(w+(wide&&i<3?36-i*10:0))*cos(a),y+(i<3?4*sin(4*a):0),(d+(wide&&i<3?32-i*9:0))*sin(a),col]
   },true,false,false,true)
-  patch(1,48,(u,v)=>[-4+(146-52*u)*cos(v*2*PI),12+4*sin(8*PI*v)+21*u,(124-47*u)*sin(v*2*PI),navy],true,true)
+  patch(1,48,(u,v)=>[-4+(146-52*u+(wide?36*(1-u):0))*cos(v*2*PI),12+4*sin(8*PI*v)+21*u,(124-47*u+(wide?32*(1-u):0))*sin(v*2*PI),navy],true,true)
   if(hat==='flamingo')for(let i=0;i<8;i++){
    const a=i*PI/4
    const stitch=(x,y)=>[-4+(101-.15*(y-92))*cos(a+x/100),y,(86-.14*(y-92))*sin(a+x/100)]

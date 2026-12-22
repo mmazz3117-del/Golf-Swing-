@@ -3,11 +3,11 @@
 import {isClassic} from './cast.js?v=11.9.2'
 
 export function ceremonyKit(look){
- if(!look.shirt||isClassic(look.character))return look
+ if(!look.shirt||isClassic(look.character)&&!look.customWardrobe)return look
  // Everyday golfers, including their editable Locker copies, wear a
  // self-colored cuff unless the photo has a contrasting woven edge.
  return {...look,polo:true,pants:look.pants||'#213452',
-  accent:look.pattern&&look.accent||look.shirt}
+  accent:(look.customWardrobe||look.pattern)&&look.accent||look.shirt}
 }
 
 // The two ends of the atlas meet at the front buttons. Print a second
