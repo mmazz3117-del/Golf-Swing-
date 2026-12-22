@@ -1,10 +1,10 @@
-import {racks,rackArt} from './wardrobe-rack.js?v=11.12.16'
+import {racks,rackArt} from './wardrobe-rack.js?v=11.12.18'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
-import {outfits} from './looks.js?v=11.9.2'
-import {modelStore} from './shop-floor.js?v=11.11.6'
+import {outfits} from './looks.js?v=11.12.18'
+import {modelStore} from './shop-floor.js?v=11.12.18'
 import {productArt} from './catalog-art.js?v=11.12.16'
 
-import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe} from './wardrobe.js?v=11.12.16'
+import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=11.12.18'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
@@ -57,6 +57,7 @@ export function restoreKit(old,owned){
  // A custom copy keeps the golfer's face independently of the outfit.
  const face=cast.find(c=>c.series==='links'&&c.id===old.face&&c.preset===kit.preset)
  kit.face=face?.id||''
+ kit.renderMode=golferRenderMode(old)
  for(const key of ['height','build'])kit[key]=Number.isFinite(old[key])?Math.max(0,Math.min(100,Math.round(old[key]))):50
  for(const slot of Object.keys(products)){
   const key=old[slot]
@@ -173,14 +174,21 @@ function optionsFor(kit,section){
  return '<div class="rackGrid">'+racks[section].map((item,i)=>tile('rack-item',i,item.name,rackArt(item,baseColor),
   Object.entries(item.kit).every(([key,value])=>kit[key]===value),'')).join('')+'</div>'
 }
+export function appearanceControl(p){
+ const mode=golferRenderMode(p)
+ return '<div class="appearanceMode"><b>Golfer appearance</b><div class="switches" role="group" aria-label="Golfer appearance">'+
+ option('render-mode','realistic','Realistic',mode==='realistic')+
+ option('render-mode','tailored','Full 3D wardrobe',mode==='tailored')+'</div><small>'+
+ (mode==='realistic'?'Original lifelike swing photos. Colors carry over; advanced clothing shapes use the closest classic style.':'Full custom clothing shapes, shown on a 3D golfer.')+'</small></div>'
+}
 export function accessoryStore(p,section='tops'){
  if(!Object.hasOwn(wardrobeTabs,section))section='tops'
  const kit={...restoreWardrobe(p),...asCharacter(p)}
  const available=racks[section]?.length??Object.keys(pieces.shades).length+Object.keys(pieces.glove).length
  return '<div class="wardrobe"><div class="wardrobeDock"><div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+
  Object.entries(wardrobeTabs).map(([k,label])=>option('wardrobe-tab',k,label,k===section)).join('')+'</div>'+
- '<div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="3D preview of your golfer’s outfit"></canvas><div><small>WARDROBE</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options · Tap to equip</p></div></div></div>'+
- '<div class="wardrobeScroll" role="region" aria-label="'+wardrobeLabels[section]+'" tabindex="0">'+optionsFor(kit,section)+'</div></div>'
+ '<div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="Preview of your golfer’s outfit"></canvas><div><small>WARDROBE</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options · Tap to equip</p></div></div></div>'+
+ '<div class="wardrobeScroll" role="region" aria-label="'+wardrobeLabels[section]+'" tabindex="0">'+appearanceControl(p)+optionsFor(kit,section)+'</div></div>'
 }
 export function shop(p,slot,preview,extras){
  const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'

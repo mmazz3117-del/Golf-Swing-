@@ -1,13 +1,13 @@
 import * as T from './three.js'
-import {createGolfer,prepareFabric} from './golfer.js?v=11.12.16'
-import {prepareClassics} from './celebration-face.js?v=11.9.2'
+import {createGolfer,prepareFabric} from './golfer.js?v=11.12.18'
+import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.18'
 import {isClassic} from './cast.js?v=11.9.2'
 
 let renderer
 export async function showWardrobe(canvas,player){
  if(!canvas)return false
  try{
-  await Promise.race([Promise.all([prepareFabric(),isClassic(player.character)?prepareClassics():null]),
+  await Promise.race([Promise.all([prepareFabric(),prepareFaces(),isClassic(player.character)?prepareClassics():null]),
    new Promise(resolve=>setTimeout(resolve,950))])
   if(!canvas.isConnected)return true
   renderer ||= new T.WebGLRenderer({alpha:true,antialias:true})

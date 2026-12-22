@@ -33,8 +33,8 @@ export function characterStage(p,selected,editable=true,collection='',name='My l
   ${on?'<button class="gold" data-golfer-done>Done</button>':'<button class="gold" data-cast="'+choice+'">Confirm '+label+'</button>'}
   ${edit?'<button class="customKit" data-custom="'+c.id+'">Customize look ›</button>':
      !on?'<button class="customKit" data-keep>Cancel</button>':editable&&!c?'<button class="customKit" data-edit-look>Edit my look ›</button>':''}</div>
- </section>`+castChoices(choice,active,series)+
- (active?'<button data-base-look class="useBase"><span>My custom look</span><b>Preview '+name+' ›</b></button>':'')+
+ </section>`+
+ (active?'<button data-base-look class="useBase"><span>My custom look</span><b>Preview '+name+' ›</b></button>':'')+castChoices(choice,active,series)+
  '<p class="tip">Tap a portrait to preview. Confirm your choice to play as that golfer. Your name, swing hand, gear and scores stay with you.</p>'
 }
 export function baseNotice(p){

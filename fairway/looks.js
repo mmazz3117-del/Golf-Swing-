@@ -1,4 +1,5 @@
 import {asCharacter,cast,playerKits} from './cast.js?v=11.9.2'
+import {photoWardrobe} from './wardrobe.js?v=11.12.18'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -34,20 +35,21 @@ function source(preset){
 const limit=x=>Math.max(0,Math.min(1,x))
 const valid=hex=>/^#[0-9a-f]{6}$/i.test(hex)
 const rgb=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16))
-const gloves={white:'#fbfcfe',black:'#29303b',mint:'#67efbb',plaid:'#27385e'}
+const gloves={white:'#fbfcfe',black:'#29303b',mint:'#67efbb',plaid:'#27385e',tan:'#b27a52',roseglove:'#d96387'}
 const shoes={brown:'#935731',navy:'#233458',neon:'#dfff5a'}
 function style(player){
- const p=typeof player==='string'?{look:player}:asCharacter(player||{})
+ const p=photoWardrobe(asCharacter(typeof player==='string'?{...find(player),look:player}:{...find(player?.look),...player}))
  const preset=p.preset==='woman'?'woman':'man'
  const look={...find(p.look),preset,
   skin:valid(p.skin)?p.skin:'',hair:p.hair||'short',
   hairColor:valid(p.hairColor)?p.hairColor:'#302018',
   hat:p.hat||'match',beard:p.beard||'none',shades:p.shades||'none',
-  glove:p.glove||'white',shoes:p.shoes||'white'}
+  glove:p.glove||'white',shoes:p.shoes||'white',shoeTint:p.shoeTint}
  // If a card cannot load its 3D portrait, the photo still wears its colors.
- if(p.character&&!p.outfitChosen&&valid(p.shirt)&&valid(p.cap)){
+ if(valid(p.shirt)&&valid(p.cap)){
   const {shirt,cap,pants,pattern,accent,number}=p
-  Object.assign(look,{id:p.character,shirt,cap,pants,pattern,accent,number})
+  Object.assign(look,{id:p.character||p.look||look.id,shirt,cap,pants,pattern,accent,number})
+  if((p.topColor&&p.topColor!=='auto')||(p.topPattern&&p.topPattern!=='auto'))look.id=p.character||'custom-photo'
  }
  if(look.pattern==='jersey')look.reverse=!!p.left
  // Keep the reusable, detailed portrait independent of dimensions so
@@ -135,7 +137,7 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
  const [hx,hy,angle]=pose,co=Math.cos(angle),si=Math.sin(angle)
  const [gx,gy]=hands[cell],skin=kit.skin&&ramp(kit.skin),hair=ramp(kit.hairColor)
  const glove=Object.hasOwn(gloves,kit.glove)&&ramp(gloves[kit.glove])
- const shoe=Object.hasOwn(shoes,kit.shoes)&&ramp(shoes[kit.shoes])
+ const shoe=kit.shoeTint?ramp(kit.shoeTint):Object.hasOwn(shoes,kit.shoes)&&ramp(shoes[kit.shoes])
  const fadeTone=ramp(kit.skin||'#bf8157')
  const woman=kit.preset==='woman'
  const cuff=(woman?wristWomen:wristMen)[cell]
@@ -240,7 +242,14 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
      // folds displace the weave and break up the lines at the sides.
      const seam=sy-waist-(sx-116)*slope-.00085*(sx-160)**2-(light-.9)*3
      let mark=0
-     if(pinstripe){
+     if(kit.pattern==='dots'||kit.pattern==='floral'){
+      const u=((across%20)+20)%20-10,v=((depth%20)+20)%20-10
+      const radius=kit.pattern==='dots'?2.5:4
+      mark=limit(radius+.8-Math.hypot(u,v))*.65
+     }else if(kit.pattern==='plaid'){
+      const line=v=>limit(2.6-Math.abs(v-23*Math.round(v/23)))
+      mark=Math.max(line(across),line(seam))*.53
+     }else if(pinstripe){
       const d=onSleeve?depth:seam
       mark=limit(1.75-Math.abs(d-23*Math.round(d/23)))*.81
      }else if(jersey){

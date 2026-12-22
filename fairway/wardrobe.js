@@ -17,6 +17,20 @@ export function restoreWardrobe(old={}){
 }
 export const hasWardrobe=p=>!!p&&(wardrobeKeys.some(k=>!!p[k]&&p[k]!==Object.keys(wardrobe[k])[0])||
  ['wide','beanie','flatcap'].includes(p.hat)||['round','whiteframe'].includes(p.shades)||['tan','roseglove'].includes(p.glove))
+// The expanded shapes require a rig; do not activate it silently when
+// a photo golfer tries on clothes. The player's identity and rack choices
+// survive either render mode, including old saves.
+export const golferRenderMode=p=>p?.renderMode==='tailored'?'tailored':'realistic'
+export const usesTailoredRig=p=>golferRenderMode(p)==='tailored'&&hasWardrobe(p)
+export function photoWardrobe(p){
+ const kit=restoreWardrobe(p)
+ const pattern=kit.topPattern==='auto'?p.pattern:kit.topPattern==='solid'?null:kit.topPattern
+ return {...p,shirt:swatches[kit.topColor]||p.shirt,pants:swatches[kit.bottomColor]||p.pants,
+  cap:swatches[kit.hatColor]||p.cap,shoeTint:swatches[kit.shoeColor],pattern,
+  accent:kit.topPattern==='auto'&&kit.topColor==='auto'?p.accent:'#f6eedc',
+  number:kit.topPattern==='auto'?p.number:undefined,
+  hat:['wide','beanie','flatcap'].includes(p.hat)?'match':p.hat}
+}
 export function tailoredKit(p){
  if(!hasWardrobe(p))return p
  const kit=restoreWardrobe(p)

@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.17/)
+ assert.match(html,/V11\.12\.18/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -549,4 +549,27 @@ check('Wardrobe racks are separate, illustrated and equip only valid cosmetic ch
  const p={name:'Test',look:'tide',favorites:[],owned:[],points:200}
  assert.doesNotMatch(locker(p,'Links','',{},'',false),/Browse all free accessories|Quick picks/)
  assert.equal(rackChoice('constructor',0),undefined)
+})
+
+
+import {golferRenderMode,usesTailoredRig,photoWardrobe} from '../fairway/wardrobe.js'
+import {appearanceControl} from '../fairway/studio.js'
+check('Existing wardrobes never silently switch away from realistic play',()=>{
+ const p={...restoreKit({preset:'woman',topStyle:'tank',bottomStyle:'skirt',topColor:'plum',hat:'beanie',hatColor:'plum'},[]),name:'Matty',points:3256,character:'knox'}
+ assert.equal(p.renderMode,'realistic')
+ assert.equal(hasWardrobe(p),true)
+ assert.equal(usesTailoredRig(p),false)
+ assert.equal(usesTailoredRig(asCharacter({...p,character:''})),false)
+ const photo=photoWardrobe({...p,shirt:'#05a6b1'})
+ assert.equal(photo.shirt,'#68457b')
+ assert.equal(photo.hat,'match')
+ assert.equal(p.hat,'beanie')
+ assert.equal(p.topStyle,'tank')
+ assert.equal(p.bottomStyle,'skirt')
+ assert.equal(usesTailoredRig({...p,renderMode:'tailored'}),true)
+ assert.equal(restoreKit({...p,renderMode:'tailored'},[]).renderMode,'tailored')
+ assert.equal(golferRenderMode({renderMode:'unknown'}),'realistic')
+ assert.equal(p.points,3256)
+ assert.match(appearanceControl(p),/data-render-mode="realistic" aria-pressed="true"/)
+ assert.match(appearanceControl({...p,renderMode:'tailored'}),/data-render-mode="tailored" aria-pressed="true"/)
 })

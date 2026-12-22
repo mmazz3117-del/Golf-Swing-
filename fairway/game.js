@@ -1,31 +1,31 @@
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
-import {hasWardrobe} from './wardrobe.js?v=11.12.16'
+import {usesTailoredRig} from './wardrobe.js?v=11.12.18'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
 import {shotReaction} from './shot-reactions.js?v=11.10.4'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
-import {finishCamera} from './player-camera.js?v=11.10.4'
-import {greenDirector} from './live-green.js?v=11.9.2'
-import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.9.2'
+import {finishCamera} from './player-camera.js?v=11.12.18'
+import {greenDirector} from './live-green.js?v=11.12.18'
+import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.18'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
 import {breakFlow} from './break-flow.js?v=11.5.1'
 import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.11.5'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.12.18'
 import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=11.11.8'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
-import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
-import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=11.12.16'
+import {equipLook,showLookFrame} from './looks.js?v=11.12.18'
+import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=11.12.18'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.6'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.17'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.18'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -127,7 +127,7 @@ const first=players[career?.id??config.first],roster=mini?[first,...miniRivals(f
 // Start decoding in parallel with the course. Give mobile connections
 // a short grace period without holding up play on an unavailable texture.
 const needClassic=roster.some(p=>isClassic(p?.character))
-const wardrobeReady=Promise.all([fabricReady,needClassic?prepareClassics():null])
+const wardrobeReady=Promise.all([fabricReady,prepareFaces(),needClassic?prepareClassics():null])
 function verifyCareer(){
  if(!career)return
  try{career.assertCurrent()}catch(e){saveProblem(career.id,e)}
@@ -311,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.17')
+ u.searchParams.set('v','11.12.18')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -406,14 +406,14 @@ $('cutawaySwitch').onclick=()=>{
  cutawayChoice=cutawaysOn()?'off':'on'
  try{localStorage.setItem('links.cutaways.v1',cutawayChoice)}catch{}
  refreshCutaways()
- if(isClassic(golfer.character))prepareFaces()
+ prepareFaces()
 }
 refreshCutaways()
-if(isClassic(golfer.character))prepareFaces()
+prepareFaces()
 motionPreference.addEventListener?.('change',()=>{
  reducedMotion=motionPreference.matches
  refreshCutaways()
- if(isClassic(golfer.character))prepareFaces()
+ prepareFaces()
  if(reducedMotion)cheering=null
  if(putt&&ready())overlay()
  if(!reducedMotion)startAmbient()
@@ -1913,7 +1913,7 @@ const player={visible:false}
 let rivalTurn=false,stance=$('stance'),stroke=$('swing'),silhouette=$('shade')
 let replayRig,pose=0,transition=0
 function swing(a,release=0){pose=a;transition=release}
-const playingCharacter=()=>!rivalTurn&&(isClassic(golfer.character)||hasWardrobe(asCharacter(golfer)))
+const playingCharacter=()=>!rivalTurn&&(isClassic(golfer.character)||usesTailoredRig(asCharacter(golfer)))
 const golferScale=()=>clamp(4.6/cam.aspect,7.35,10.1)*min(.161,.267*cam.aspect)
 // The eight 740 x 1110 cells have different crops. Register them at the
 // planted foot and put the face of the club just behind the ball at address.
@@ -3186,7 +3186,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},
     let portrait
     try{
      const dressed={...golfer,...outfitFor(golfer)}
-     if(hasWardrobe(asCharacter(dressed))){
+     if(usesTailoredRig(asCharacter(dressed))){
       const shot=lastSwing?.swing
       portrait=(reaction==='birdie'?golferReaction:watchShot)({T,scene,cam,meshFloor,x,z,dir:angle+aim,golfer:dressed,
        putt,sun,score:shots,par,club:shot?.club||bag[club][1],power:shot?.power??power,gesture:'nod'})
@@ -4324,7 +4324,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.17')
+ home.searchParams.set('v','11.12.18')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4462,8 +4462,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.17'))
- else location.assign(homeScreenURL(location.href,'11.12.17'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.18'))
+ else location.assign(homeScreenURL(location.href,'11.12.18'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

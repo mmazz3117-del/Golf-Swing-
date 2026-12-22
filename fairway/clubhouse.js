@@ -1,14 +1,14 @@
-import {rackChoice} from './wardrobe-rack.js?v=11.12.16'
+import {rackChoice} from './wardrobe-rack.js?v=11.12.18'
 import {restoreChallenges,settleChallenges} from './challenges.js?v=11.11.4'
 import {clubModel,restoreClubChoices} from './club-models.js?v=11.11.6'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
 import {careerBook,validPlayer} from './career.js?v=11.9.2'
-import {editGolfer} from './my-golfer.js?v=11.9.2'
+import {editGolfer} from './my-golfer.js?v=11.12.18'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
-import {outfits, previewLook} from './looks.js?v=11.9.2'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,escapeText as esc} from './studio.js?v=11.12.17'
-import {wardrobeKeys,hasWardrobe} from './wardrobe.js?v=11.12.16'
+import {outfits, previewLook} from './looks.js?v=11.12.18'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=11.12.18'
+import {wardrobeKeys,usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.18'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {openRange} from './range.js?v=11.11.6'
 import {catalog} from './courses.js?v=11.6'
@@ -16,7 +16,7 @@ import {recordsPanel,savedChallengeRounds} from './records.js?v=11.11.4'
 import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.11.6'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields} from './cast.js?v=11.9.2'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.11.6'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.12.18'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -281,6 +281,7 @@ export function clubhouse(){
    if(tab==='play'&&onCareer)markup+='<button id="clubCareer">'+icon('records')+'Career Mode</button>'
    if(tab==='records')markup+=recordsPanel(p)+earlierSaves()+'<details class="otherItems"><summary>Save backup</summary><p>Download a copy of progress stored on this device. This does not change your game.</p><button type="button" id="exportGolfSave">Export Save</button><p id="exportGolfStatus" role="status"></p></details>'
    if(tab==='golfer'){
+    markup+=appearanceControl(p)
     markup+='<div class="switches studioTabs" style="--n:3">'+[['cast','Golfers'],['body','Body & swing'],['hair','Hair & face']].map(([s,label])=>choice('section',s,label,s===section)).join('')+'</div>'
     markup+=section==='cast'?characterStage(p,guest,p===player,collectionTab,p.created?esc(p.name):'My look'):creator(editorProfile(p),section,edit,view,{guest:!!p.character})
     if(p===player)markup+=sponsorStrip(p)
@@ -311,18 +312,24 @@ export function clubhouse(){
    panel.querySelectorAll('[data-look]').forEach(c=>previewLook(c,c.dataset.look,c.dataset.crop))
    panel.querySelectorAll('[data-actor]').forEach(c=>{
     c.classList.toggle('mirrored',p.left)
-    previewLook(c,{...p,character:c.dataset.actor},c.dataset.full?'full':'head')
+    const candidate={...p,character:c.dataset.actor}
+    if(c.dataset.full&&usesTailoredRig(asCharacter(candidate)))import('./wardrobe-preview.js?v=11.12.18')
+     .then(({showWardrobe})=>showWardrobe(c,editorPreview(candidate)))
+     .then(ok=>{if(!ok&&c.isConnected)previewLook(c,candidate,'full')})
+     .catch(()=>{if(c.isConnected)previewLook(c,candidate,'full')})
+    else previewLook(c,candidate,c.dataset.full?'full':'head')
    })
    const wardrobeCanvas=$('wardrobePlayer')
-   if(wardrobeCanvas)import('./wardrobe-preview.js?v=11.12.17')
+   if(wardrobeCanvas&&usesTailoredRig(asCharacter(p)))import('./wardrobe-preview.js?v=11.12.18')
     .then(({showWardrobe})=>showWardrobe(wardrobeCanvas,editorPreview(p)))
     .then(ok=>{if(!ok&&wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
     .catch(()=>{if(wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
+   else if(wardrobeCanvas)previewLook(wardrobeCanvas,editorPreview(p),'full')
    const studio=$('studioPlayer')
    if(studio){
     const fitting=tab==='outfits'?{...p,look:preview||p.look,outfitChosen:!!preview||p.outfitChosen}:null
     const kit=fitting?editorPreview(fitting):editorPreview(p)
-    if(studio.dataset.crop==='full'&&hasWardrobe(kit))import('./wardrobe-preview.js?v=11.12.17')
+    if(studio.dataset.crop==='full'&&usesTailoredRig(asCharacter(kit)))import('./wardrobe-preview.js?v=11.12.18')
      .then(({showWardrobe})=>showWardrobe(studio,kit))
      .then(ok=>{if(!ok&&studio.isConnected)previewLook(studio,kit,'full')})
      .catch(()=>{if(studio.isConnected)previewLook(studio,kit,'full')})
@@ -554,6 +561,9 @@ export function clubhouse(){
     refresh();return
    }
    else if(a.collection){collection=a.collection;view=preview=''}
+   else if(a.renderMode&&['realistic','tailored'].includes(a.renderMode)){
+    return setOption('renderMode',a.renderMode,a.renderMode==='realistic'?'Realistic golfer in play':'Full 3D wardrobe in play')
+   }
    else if('wardrobeOpen'in a){tab='gear';bag='accessories';preview=selectedKit='';render(true);return}
    else if(a.wardrobeTab&&Object.hasOwn(wardrobeTabs,a.wardrobeTab)){wardrobeTab=a.wardrobeTab;render(true);return}
    else if(a.bag){bag=a.bag==='clubs'?'driver':a.bag;preview=selectedKit='';render(true);return}

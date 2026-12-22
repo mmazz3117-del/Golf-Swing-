@@ -1,6 +1,6 @@
-import {finishSource} from './looks.js?v=11.9.2'
-import {driveMotion} from './drive-motion.js?v=11.10.2'
-import {greenReaction} from './green-reaction.js?v=11.9.2'
+import {finishSource} from './looks.js?v=11.12.18'
+import {driveMotion} from './drive-motion.js?v=11.12.18'
+import {greenReaction} from './green-reaction.js?v=11.12.18'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 

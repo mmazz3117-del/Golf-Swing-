@@ -1,4 +1,4 @@
-import {fieldStory,showFieldUpdate,autoFieldUpdate} from './field-update.js?v=11.11.2'
+import {fieldStory,showFieldUpdate,autoFieldUpdate} from './field-update.js?v=11.12.18'
 import {catalog} from './courses.js?v=11.6'
 import {tourFor,liveLeaderboard,standings,courseAt,levelFor} from './tour.js?v=11.10.3'
 import {deals} from './sponsors.js?v=11.6.1'

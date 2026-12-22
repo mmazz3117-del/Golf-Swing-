@@ -2,12 +2,15 @@
 // The six Classics carry the same mapped face through address and replay.
 let faces,loading
 export function prepareFaces(){
- if(loading||typeof Image==='undefined')return
- loading=true
- const img=new Image()
- img.onload=()=>{faces=img}
- img.onerror=()=>{loading=false}
- img.src=new URL('./art/cheers-v118.webp',import.meta.url).href
+ if(typeof Image==='undefined')return Promise.resolve()
+ if(loading)return loading
+ loading=new Promise(resolve=>{
+  const img=new Image()
+  img.onload=()=>{faces=img;resolve()}
+  img.onerror=()=>{loading=null;resolve()}
+  img.src=new URL('./art/cheers-v118.webp',import.meta.url).href
+ })
+ return loading
 }
 const classics=['solstice','riptide','sundown','orbit','slugger','blitz']
 let heads,gear,pending,lastKit
@@ -61,7 +64,7 @@ export function skinMap(T,kit){
  const slot=classics.indexOf(kit.character),classic=slot>=0
  if(classic&&!heads&&!pending)prepareClassics()
  const useKit=classic&&heads
- if(!useKit&&(!kit.celebrating||!faces||kit.character==='orbit'||kit.character==='riptide'))return null
+ if(!useKit&&(!(kit.celebrating||kit.customWardrobe)||!faces||kit.character==='orbit'||kit.character==='riptide'))return null
  try{
   // Reuse the current Classic's swatch across shot cameras. Each camera
   // owns and disposes its own texture handle, sharing only immutable pixels.
