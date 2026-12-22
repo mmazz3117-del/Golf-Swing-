@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.7/)
+ assert.match(html,/V11\.12\.8/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -470,4 +470,24 @@ check('Wardrobe choices round-trip without altering equipment, points or golfer 
  assert.deepEqual(restoreFavorites([stored],()=>true),[stored])
  assert.equal(restoreFavorites([{look:'tide',hat:'match',shades:'none',glove:'white',shoes:'white'}],()=>true)[0].shoeStyle,'golf')
  assert.match(accessoryStore(reloaded,'footwear'),/data-shop-style="boots" aria-pressed="true"/)
+})
+
+import {driveCameras} from '../fairway/drive-camera.js'
+import * as Three from '../fairway/three.js'
+check('Drive cameras frame the live ball at both cuts in portrait and landscape',()=>{
+ const ground=(x,z)=>3*Math.sin(z/94)+Math.max(0,6-Math.hypot(x+5,z-150)/6)
+ for(const aspect of [.456,.62,1.78])for(const wind of [[0,0],[10,-5],[-11,5]]){
+  const path=forecast({x:5,z:12,dir:.24,length:239,wind,grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
+  const cam=new Three.PerspectiveCamera(42,aspect,.02,1200)
+  const rails=driveCameras({path,ground,aspect})
+  assert.equal(rails.frame(.234,...path.at(.234)),null)
+  for(let n=235;n<=1000;n++){
+   const t=n/1000,[x,z,h]=path.at(t),frame=rails.frame(t,x,z,h)
+   assert.equal(frame.name,t<.575?'side':'front')
+   cam.position.set(...frame.eye);cam.lookAt(...frame.target);cam.updateMatrixWorld()
+   const p=new Three.Vector3(x,ground(x,z)+h,-z).project(cam)
+   assert.ok(Math.abs(p.x)<.50&&Math.abs(p.y)<.65&&p.z<1,'Ball in frame at '+t)
+   assert.ok(frame.eye[1]>ground(frame.eye[0],-frame.eye[2]))
+  }
+ }
 })

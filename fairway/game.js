@@ -1,3 +1,4 @@
+import {driveCameras} from './drive-camera.js?v=11.12.8'
 import {hasWardrobe} from './wardrobe.js?v=11.12.7'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
@@ -310,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.7')
+ u.searchParams.set('v','11.12.8')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -3532,6 +3533,24 @@ function hit(){
  const penalty=cupTime==null?hazard(shot,t=>riskTime=t):null
  const director=!reducedMotion&&cutawaysOn()&&!penalty&&greenDirector({cam,path:shot,pin,meshFloor,putt,
   side:putt?(golfer.left?-1:1):(hole+shots)%2?1:-1})
+ const drive=!putt&&woodSwing(swingData.club)&&len>=90
+ const driveFilm=drive&&!director&&!penalty&&!shot.stuck&&!reducedMotion&&cutawaysOn()
+  ?driveCameras({path:shot,ground:meshFloor,aspect:cam.aspect,safeSide:(hole+shots)%2?1:-1}):null
+ function driveView(t,u,v,Y){
+  const frame=driveFilm?.frame(t,u,v,Y)
+  if(frame){
+   cam.position.set(...frame.eye);cam.lookAt(...frame.target)
+  }else{
+   // Let the viewer see the launch before cutting. Pan the tee camera
+   // towards the real ball instead of racing it down the fairway.
+   cam.position.copy(begin)
+   const look=new V(u,meshFloor(u,v)+Y,-v)
+   cam.lookAt(look)
+   cam.quaternion.slerp(q,1-ease(sat(t/.10)))
+  }
+  player.visible=t<.16
+ }
+
  // Keep all contact, scoring and saved replay times on the simulation's
  // original clock. Slow only the televised final roll, sound included.
  const split=director?director.start:1
@@ -3623,7 +3642,10 @@ function hit(){
     audio.water();finishEffect(X,Z,true,0)
    }
    last=t
-   if(track){
+   if(driveFilm||drive&&!director&&!penalty&&!track){
+    Y=contact(t,X,Z,flightY)
+    driveView(stamp,X,Z,Y)
+   }else if(track){
     Y=splashed||putt?0:contact(t,X,Z,flightY)
     followFeature(shot,stamp,dir,begin,q,putt,X,Z,Y)
     player.visible=!putt&&t<.115
@@ -4300,7 +4322,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.7')
+ home.searchParams.set('v','11.12.8')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4438,8 +4460,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.7'))
- else location.assign(homeScreenURL(location.href,'11.12.7'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.8'))
+ else location.assign(homeScreenURL(location.href,'11.12.8'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
