@@ -1,4 +1,4 @@
-import {driveCameras} from './drive-camera.js?v=11.12.9'
+import {driveCameras,driveViewClock} from './drive-camera.js?v=11.12.10'
 import {hasWardrobe} from './wardrobe.js?v=11.12.7'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
@@ -311,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.9')
+ u.searchParams.set('v','11.12.10')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -3142,9 +3142,9 @@ let rollView=false
 function endRollView(){
  rollView=false
 }
-function landingPause(title,detail,{u,v,holed,penalty,moment},next){
+function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
- const showCut=cutawaysOn()&&!reducedMotion
+ const showCut=cutawaysOn()&&!reducedMotion&&!keepLanding
  // Only use the photographic golfer fitted to the live shot. Keep a
  // landing view ready for unsupported golfers or a late-loading portrait.
  const reaction=shotReaction({enabled:showCut,classic:isClassic(golfer.character),putt,holed,penalty,moment,shots,par,
@@ -3207,7 +3207,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment},next){
   fadeAtCut(ms-elapsed)
  },advance)
 }
-function finishTurn(X,Z,holed,penalty,moment){
+function finishTurn(X,Z,holed,penalty,moment,keepLanding=false){
  if(!paired&&holed)return finishHole(moment,X,Z)
  const b=holed?{x:0,z:pin,shots,done:true}:penalty?{x,z,shots:shots+1,done:false}:{x:X,z:Z,shots,done:false}
  // Commit before the pause. Keep x and z at the shot origin while
@@ -3222,7 +3222,7 @@ function finishTurn(X,Z,holed,penalty,moment){
  const title=paired?golfer.name+' · '+landed:penalty?landed:
   (putt&&landed==='Green'?'Putt':label)+' · '+distanceLabel(hypot(X-x,Z-z))
  const detail=penalty?'Penalty · +1':distanceLabel(remaining(b,pin))+' to pin'
- landingPause(title,detail,{u:X,v:Z,penalty},()=>{
+ landingPause(title,detail,{u:X,v:Z,penalty,keepLanding},()=>{
   if(paired)return startTurn()
   ;({x,z,shots}=b)
   ball.visible=shadow.visible=true
@@ -3555,14 +3555,15 @@ function hit(){
  // original clock. Slow only the televised final roll, sound included.
  const split=director?director.start:1
  const extra=director?min(putt?400:620,(1-split)*shot.ms*(putt?.42:1.3)):0
+ const filmClock=driveFilm?driveViewClock(shot.ms):null
  const runtime=shot.ms+extra
- const atTime=t=>t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
- const atFrame=ms=>min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
+ const atTime=t=>filmClock?filmClock.atTime(t):t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
+ const atFrame=ms=>filmClock?filmClock.atFrame(ms):min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
  const clock=(from,to)=>{
   const offset=atTime(from),ms=atTime(to)-offset
   return {ms,sample:k=>({t:atFrame(offset+k*ms),after:0})}
  }
- const contact=putt?null:touchdown(shot,spin,power,director?clock:null)
+ const contact=putt?null:touchdown(shot,spin,power,director||filmClock?clock:null)
  function greenside(t,u,v,lift=0){
   if(!director||t<split)return
   rollView=true
@@ -3611,9 +3612,9 @@ function hit(){
   }
   // Let the splash finish even when the ball rolls into water at rest.
   const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
-  const playMs=director?atTime(cupTime??1)+hold:shot.ms+(signature||track&&cupTime!=null?hold:0)
+  const playMs=director?atTime(cupTime??1)+hold:filmClock?filmClock.duration:shot.ms+(signature||track&&cupTime!=null?hold:0)
   animate(playMs,progress=>{
-   const elapsed=progress*playMs,t=director?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
+   const elapsed=progress*playMs,t=director||filmClock?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
    if(drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
    const finish=min(1,t*shot.ms/435)
@@ -3673,7 +3674,7 @@ function hit(){
    keepClip(active,{x,z,path:shot,spin,power,putt,stroke:shots,holed,water:penalty==='Water',stop,color:ballFor(golfer)})
    if(!holed&&!penalty)reaction({stroke:shots,putt,yards:len,remaining:hypot(X,Z-pin),landing:surface(X,Z)})
    if(penalty==='Water'&&!splashed)audio.water()
-   finishTurn(X,Z,holed,penalty,moment)
+   finishTurn(X,Z,holed,penalty,moment,!!driveFilm&&!holed&&!penalty)
   })
  })
 }
@@ -4322,7 +4323,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.9')
+ home.searchParams.set('v','11.12.10')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4460,8 +4461,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.9'))
- else location.assign(homeScreenURL(location.href,'11.12.9'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.10'))
+ else location.assign(homeScreenURL(location.href,'11.12.10'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
