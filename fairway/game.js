@@ -1,4 +1,4 @@
-import {driveCameras,driveViewClock} from './drive-camera.js?v=11.12.10'
+import {driveFollow,driveBallRadius} from './drive-camera.js?v=11.12.11'
 import {hasWardrobe} from './wardrobe.js?v=11.12.7'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
@@ -311,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.10')
+ u.searchParams.set('v','11.12.11')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -2297,10 +2297,11 @@ function displayRadius(p){
  const floor=distance*(.00435+.0004*ease(sat((distance-12)/10)))
  return mix(ballRadius,max(ballRadius,floor),away)
 }
-function place(u,v,Y=0){
+function place(u,v,Y=0,stableDriveBall=false){
  const floor=meshFloor(u,v)
  ball.position.set(u,floor+ballRadius+Y,-v)
- const radius=displayRadius(ball.position)
+ const depth=stableDriveBall?-ball.position.clone().applyMatrix4(cam.matrixWorldInverse).z:0
+ const radius=stableDriveBall?driveBallRadius(depth,cam.fov,h):displayRadius(ball.position)
  ball.scale.setScalar(radius)
  if(!planning)ball.position.y=floor+radius+Y
  // The rolling axis is perpendicular to the line of travel.
@@ -3531,21 +3532,21 @@ function hit(){
  const cupTime=putt?puttCupTime(shot,pin):null
  const track=signature||chasePutt()
  const penalty=cupTime==null?hazard(shot,t=>riskTime=t):null
- const director=!reducedMotion&&cutawaysOn()&&!penalty&&greenDirector({cam,path:shot,pin,meshFloor,putt,
-  side:putt?(golfer.left?-1:1):(hole+shots)%2?1:-1})
  const drive=!putt&&woodSwing(swingData.club)&&len>=90
- const driveFilm=drive&&!director&&!penalty&&!shot.stuck&&!reducedMotion&&cutawaysOn()
-  ?driveCameras({path:shot,ground:meshFloor,aspect:cam.aspect,safeSide:(hole+shots)%2?1:-1}):null
+ const director=!drive&&!reducedMotion&&cutawaysOn()&&!penalty&&greenDirector({cam,path:shot,pin,meshFloor,putt,
+  side:putt?(golfer.left?-1:1):(hole+shots)%2?1:-1})
+ const driveFilm=drive&&!penalty&&!shot.stuck&&!reducedMotion
+  ?driveFollow({path:shot,ground:meshFloor,origin:begin.toArray()}):null
  function driveView(t,u,v,Y){
-  const frame=driveFilm?.frame(t,u,v,Y)
-  if(frame){
+  if(driveFilm){
+   const frame=driveFilm.frame(t,u,v,Y)
    cam.position.set(...frame.eye);cam.lookAt(...frame.target)
+   cam.quaternion.slerp(q,1-ease(sat(t/.075)))
+   cam.updateMatrixWorld()
   }else{
-   // Let the viewer see the launch before cutting. Pan the tee camera
-   // towards the real ball instead of racing it down the fairway.
+   // A steady tee pan is the reduced-motion fallback.
    cam.position.copy(begin)
-   const look=new V(u,meshFloor(u,v)+Y,-v)
-   cam.lookAt(look)
+   cam.lookAt(u,meshFloor(u,v)+Y,-v)
    cam.quaternion.slerp(q,1-ease(sat(t/.10)))
   }
   player.visible=t<.16
@@ -3555,15 +3556,14 @@ function hit(){
  // original clock. Slow only the televised final roll, sound included.
  const split=director?director.start:1
  const extra=director?min(putt?400:620,(1-split)*shot.ms*(putt?.42:1.3)):0
- const filmClock=driveFilm?driveViewClock(shot.ms):null
  const runtime=shot.ms+extra
- const atTime=t=>filmClock?filmClock.atTime(t):t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
- const atFrame=ms=>filmClock?filmClock.atFrame(ms):min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
+ const atTime=t=>t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
+ const atFrame=ms=>min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
  const clock=(from,to)=>{
   const offset=atTime(from),ms=atTime(to)-offset
   return {ms,sample:k=>({t:atFrame(offset+k*ms),after:0})}
  }
- const contact=putt?null:touchdown(shot,spin,power,director||filmClock?clock:null)
+ const contact=putt?null:touchdown(shot,spin,power,director?clock:null)
  function greenside(t,u,v,lift=0){
   if(!director||t<split)return
   rollView=true
@@ -3612,9 +3612,9 @@ function hit(){
   }
   // Let the splash finish even when the ball rolls into water at rest.
   const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
-  const playMs=director?atTime(cupTime??1)+hold:filmClock?filmClock.duration:shot.ms+(signature||track&&cupTime!=null?hold:0)
+  const playMs=director?atTime(cupTime??1)+hold:shot.ms+(signature||track&&cupTime!=null?hold:0)
   animate(playMs,progress=>{
-   const elapsed=progress*playMs,t=director||filmClock?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
+   const elapsed=progress*playMs,t=director?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
    if(drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
    const finish=min(1,t*shot.ms/435)
@@ -3662,7 +3662,7 @@ function hit(){
     player.visible=t<.115
     if(splashed)return
    }
-   if(!splashed){greenside(stamp,X,Z,Y);place(X,Z,Y)}
+   if(!splashed){greenside(stamp,X,Z,Y);place(X,Z,Y,!!driveFilm)}
   },()=>{
    windNote.textContent=''
    feedback()
@@ -4323,7 +4323,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.10')
+ home.searchParams.set('v','11.12.11')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4461,8 +4461,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.10'))
- else location.assign(homeScreenURL(location.href,'11.12.10'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.11'))
+ else location.assign(homeScreenURL(location.href,'11.12.11'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

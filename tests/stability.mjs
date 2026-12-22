@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.10/)
+ assert.match(html,/V11\.12\.11/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -472,65 +472,31 @@ check('Wardrobe choices round-trip without altering equipment, points or golfer 
  assert.match(accessoryStore(reloaded,'footwear'),/data-shop-style="boots" aria-pressed="true"/)
 })
 
-import {driveCameras} from '../fairway/drive-camera.js'
+import {driveFollow,driveBallRadius} from '../fairway/drive-camera.js'
 import * as Three from '../fairway/three.js'
-check('Drive cameras frame the live ball at both cuts in portrait and landscape',()=>{
+check('The continuous drive view stays behind the ball and holds screen size through rollout',()=>{
  const ground=(x,z)=>3*Math.sin(z/94)+Math.max(0,6-Math.hypot(x+5,z-150)/6)
- for(const aspect of [.456,.62,1.78])for(const wind of [[0,0],[10,-5],[-11,5]]){
+ const fov=47,pixelHeight=760
+ for(const aspect of [.43,1.8])for(const wind of [[0,0],[10,-5],[-11,5]]){
   const path=forecast({x:5,z:12,dir:.24,length:239,wind,grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
-  const cam=new Three.PerspectiveCamera(42,aspect,.02,1200)
-  const rails=driveCameras({path,ground,aspect})
-  assert.equal(rails.frame(.189,...path.at(.189)),null)
-  for(let n=190;n<=1000;n++){
-   const t=n/1000,[x,z,h]=path.at(t),frame=rails.frame(t,x,z,h)
-   assert.equal(frame.name,t<.65?'side':'front')
-   cam.position.set(...frame.eye);cam.lookAt(...frame.target);cam.updateMatrixWorld()
-   const p=new Three.Vector3(x,ground(x,z)+h,-z).project(cam)
-   assert.ok(Math.abs(p.x)<.50&&Math.abs(p.y)<.65&&p.z<1,'Ball in frame at '+t)
-   assert.ok(frame.eye[1]>ground(frame.eye[0],-frame.eye[2]))
+  const origin=[2,ground(2,7)+2, -7],cam=new Three.PerspectiveCamera(fov,aspect,.018,1100)
+  const film=driveFollow({path,ground,origin})
+  let old=null
+  for(let i=0;i<=1000;i++){
+   const t=i/1000,[x,z,h]=path.at(t),{eye,target}=film.frame(t,x,z,h)
+   assert.ok(eye[2]>-z,'camera behind ball at '+t)
+   if(old)assert.ok(Math.hypot(...eye.map((v,k)=>v-old[k]))<1.25,'no camera jump')
+   old=eye
+   cam.position.set(...eye);cam.lookAt(...target);cam.updateMatrixWorld()
+   const ball=new Three.Vector3(x,ground(x,z)+h,-z)
+   const n=ball.clone().project(cam)
+   assert.ok(Math.abs(n.x)<.65&&Math.abs(n.y)<.85&&n.z<1,'ball remains framed at '+t)
+   const depth=-ball.applyMatrix4(cam.matrixWorldInverse).z
+   const radius=driveBallRadius(depth,fov,pixelHeight)
+   assert.ok(Math.abs(radius/depth/Math.tan(fov*Math.PI/360)*pixelHeight-3.6)<1e-10)
   }
  }
-})
-check('The ball travels across both drive views in the same screen direction',()=>{
- for(const aspect of [.43,1.8])for(const safeSide of [-1,1])for(const wind of [[8,-3],[-11,5]]){
-  const ground=(x,z)=>Math.max(0,21-Math.hypot(x-19,z-210)/2.4)
-  const path=forecast({x:0,z:0,dir:.03,length:248,wind,grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
-  const film=driveCameras({path,ground,aspect,safeSide})
-  const dir=[],screen=[]
-  const cam=new Three.PerspectiveCamera(42,aspect,.02,1200)
-  const project=t=>{
-   const [x,z,h]=path.at(t)
-   return new Three.Vector3(x,h+ground(x,z),-z).project(cam).x
-  }
-  for(let i=191;i<960;i+=3){
-   const t=i/1000,f=film.frame(t,...path.at(t))
-   cam.position.set(...f.eye);cam.lookAt(...f.target);cam.updateMatrixWorld()
-   dir.push(Math.sign(project(t+.002)-project(t-.002)))
-   screen.push(project(t))
-  }
-  assert.equal(new Set(dir).size,1,'camera cut must not cross the direction of play')
-  // Verify both the perceived trajectory and the actual position before
-  // and after the cut. The camera may settle gently once the ball lands.
-  assert.ok((screen[190]-screen[0])*dir[0]>.06)
-  const cut=Math.ceil((650-191)/3)
-  assert.ok(Math.abs(screen[cut]-screen[cut-1])<.04)
-  for(let j=1;j<cut+19;j++)assert.ok((screen[j]-screen[j-1])*dir[0]>-.003)
- }
-})
-
-import {driveViewClock} from '../fairway/drive-camera.js'
-check('Drive holds landing without extra cut or retiming the rollout',()=>{
- const ms=3450,clock=driveViewClock(ms)
- assert.ok(clock.atTime(.65)-.65*ms>350)
- for(let i=0;i<=100;i++)assert.ok(Math.abs(clock.atFrame(clock.atTime(i/100))-i/100)<1e-10)
- assert.ok(Math.abs(clock.duration-clock.atTime(.75)-.25*ms)<1e-8)
- const ground=()=>2,path=forecast({x:0,z:0,dir:.1,length:250,wind:[8,-4],grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
- const film=driveCameras({path,ground,aspect:.46})
- for(const t of [.76,.82,.94]){
-  const [x,z]=path.at(t)
-  assert.deepEqual(film.frame(t,x,z,0),film.frame(t,x,z,2),'Camera should ignore the bounce height')
- }
- const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
- assert.match(js,/showCut=cutawaysOn\(\)&&!reducedMotion&&!keepLanding/)
- assert.match(js,/finishTurn\(X,Z,holed,penalty,moment,!!driveFilm&&!holed&&!penalty\)/)
+ const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(source,/showCut=cutawaysOn\(\)&&!reducedMotion&&!keepLanding/)
+ assert.match(source,/place\(X,Z,Y,!!driveFilm\)/)
 })
