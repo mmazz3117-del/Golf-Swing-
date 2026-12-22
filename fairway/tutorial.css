@@ -28,3 +28,9 @@ body:is(.busy,.timing,.striking,.replaying,.flyingOver) #learnCoach{display:none
 
 .training #playMenu :is(#menu,#locker,#playCard,#playFly,#courseOverview,#replay){display:none}
 .training #playMenu #playHome{min-height:44px}
+
+/* A stationary, high-contrast outline makes the actual control easy to find.
+   It disappears automatically after the single preview is used. */
+.learnPreviewHint :is(#readPutt,#readPuttMain):not([hidden]):not(:disabled){
+ outline:3px solid #fff6ce;outline-offset:4px;box-shadow:0 0 0 8px #0a6d65d9,0 0 18px #fff0a9cc;
+}

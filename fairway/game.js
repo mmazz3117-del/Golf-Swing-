@@ -1,4 +1,5 @@
-import {lessonFor,tutorialCoach} from './tutorial.js?v=11.12.20'
+import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.21'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=11.12.21'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -293,7 +294,7 @@ $('playTitle').textContent=venue
 const roundLabel=training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.20'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.21'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -318,7 +319,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.20')
+ u.searchParams.set('v','11.12.21')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -2122,7 +2123,8 @@ const highlights=Array(roster.length).fill(null)
 const groundView=lieLab&&!drill?approach({practice:isPractice,ready,reset:compareLie,current:()=>sight()}):null
 const driver=()=>daily?'stock':golfer.driver
 const ballType=()=>daily?'stock':golfer.ballType
-const powerAt=raw=>swingPower(raw,goal,putt,timingBonus(bag[club][1],fit))
+let rawPower=0,rawAlignment=0
+const powerAt=raw=>{rawPower=raw;return swingPower(raw,goal,putt,timingBonus(bag[club][1],fit))}
 const opts=()=>({x,z,putt,lieLab,wind,windResistance:fit.ball,world:lunar?lunarFlight:undefined,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
 // The uncorrected aim stays stable through drag, pinch, gear changes
 // and the power meter. Only the live path knows about break and drift.
@@ -2904,6 +2906,7 @@ function update(overlayOnly=false){
   if(!power&&d<=1/3)$('guide').textContent='Inside one foot · Tap in for one stroke'
   if(!power&&shots===0&&hole===1&&!inland)$('guide').textContent='Carry the cove · Pull to the mark and sweep up'
   if(!power&&risk)$('guide').textContent=risk+' · Adjust your aim'
+  else if(training?.id==='swing'&&!power&&perfectStrikeBonus({power:goal,goal,alignment:0,range,putt,longClub:woodSwing(bag[club][1]),lie:shots?lie:'Tee',remaining:d,rankedDaily:!!daily}))$('guide').textContent='Perfect strike can add up to 12 yd · Leave room'
  }
  if(planning&&overlayOnly)overlay()
  else if(drag){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
@@ -3237,7 +3240,7 @@ function finishTurn(X,Z,holed,penalty,moment,keepLanding=false){
   ball.visible=shadow.visible=true
   setup()
   if(penalty)$('guide').textContent=landed+' · +1 stroke · Hit again'
-  coach?.shot({detail:penalty?'Your shot incurred a penalty. Try a safer line.':title+' · '+detail+'.'})
+  coach?.shot({detail:(lastSwing?.swing.bonus?'Perfect strike! +'+lastSwing.swing.bonus+' yd power bonus. ':'')+(penalty?'Your shot incurred a penalty. Try a safer line.':title+' · '+detail+'.')})
  })
 }
 // Keep both players on the same contact clock. The forecast owns the wind,
@@ -3530,13 +3533,17 @@ function windRead(path,dir){
 function hit(){
  previewUsed=false;preview=null
  hushGallery()
- shot=model(power,alignment);busy=true;shots++;distanceTravelled=0
+ const bonus=perfectStrikeBonus({power,goal,alignment,range,rawPower,rawAlignment,putt,longClub:woodSwing(bag[club][1]),lie:shots?lie:'Tee',remaining:d,rankedDaily:!!daily})
+ // Increase the actual launch distance, not just the displayed number. The same
+ // forecast handles terrain, wind, hazards and replay for the longer flight.
+ shot=bonus?forecast({...opts(),dir:angle+aim+alignment,error:alignment,length:range*power+bonus}):model(power,alignment)
+ busy=true;shots++;distanceTravelled=0
  document.body.classList.add('busy','striking')
  const dir=angle+aim+shot.error,len=shot.total,begin=cam.position.clone(),q=cam.quaternion.clone()
  const windNote=$('windNote'),drift=putt?'':windRead(shot,dir)
  windNote.textContent=''
  const quality=1-sat(abs(shot.error)*13),clean=quality>.96,flush=clean&&abs(power-goal)<.005
- const swingData={club:bag[club][1],putt,power,lie,quality}
+ const swingData={club:bag[club][1],putt,power,lie,quality,bonus}
  let riskTime=1
  const cupTime=putt?puttCupTime(shot,pin):null
  const track=signature||chasePutt()
@@ -3604,7 +3611,7 @@ function hit(){
    const stop=cupTime??shot.sandAt??shot.penaltyAt??1
    audio.roll({lie,putt,path:shot,surface,...(director?clock(0,stop):{ms:shot.ms*stop}),power})
   }
-  else feedback(flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',swingData.club+' · '+Math.round(power*100)+'%',min(1270,shot.ms*.56))
+  else feedback(bonus?'Perfect strike!':flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',bonus?'+'+bonus+' yd power bonus':swingData.club+' · '+Math.round(power*100)+'%',min(bonus?2000:1270,shot.ms*.56))
   let caught=false,last=0,tick=910,X=x,Z=z,splashed=false,impactAt,moment
   const drop=t=>{
    caught=true
@@ -3693,6 +3700,7 @@ function reframe(){zoom=0;showZoom()}
 // A two-tap alternative to the same swipe. Keep the rig and
 // the power arc on exactly the same animation frame.
 function startMeter(){
+ rawPower=rawAlignment=0
  endPreview()
  feedback();soundOn()
  timing=true;document.body.classList.add('timing')
@@ -3765,6 +3773,7 @@ $('spin').onclick=()=>{
 function previewControls(){
  document.body.classList.toggle('readingGreen',putt&&(d>1/3||planning))
  document.body.classList.toggle('showCurve',!!preview)
+ document.body.classList.toggle('learnPreviewHint',training?.id==='putt'&&!previewUsed&&putt&&d>1/3)
  for(const button of [$('readPuttMain'),$('readPutt')]){
   button.hidden=!putt||d<=1/3
   button.disabled=previewUsed&&!preview
@@ -4123,7 +4132,8 @@ canvas.onpointermove=e=>{
  const full=min(h*.155,138),mark=max(22,goal*full)
  const raw=clamp(drag.pull<=mark?goal*drag.pull/mark:goal+(1-goal)*(drag.pull-mark)/max(1,full-mark),0,1)
  power=powerAt(raw)
- alignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))*(1-fit.grip/100)
+ rawAlignment=Math.sign(dx)*min(.16,max(0,abs(dx)-9)/w*(putt?.31:.86))
+ alignment=rawAlignment*(1-fit.grip/100)
  update()
  if(drag.pull-dy>max(15,drag.pull*.42)){drag=null;if(putt)address();hit()}
 }
@@ -4333,7 +4343,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.20')
+ home.searchParams.set('v','11.12.21')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4472,8 +4482,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.20'))
- else location.assign(homeScreenURL(location.href,'11.12.20'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.21'))
+ else location.assign(homeScreenURL(location.href,'11.12.21'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.20/)
+ assert.match(html,/V11\.12\.21/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -604,4 +604,29 @@ check('Tutorial opens only isolated practice and tracks lessons without competit
  assert.equal(markLearned('invalid',storage),false)
  assert.equal(map.get('links.club.v1'),'untouched');assert.equal(map.get('fairway.v5.ocean'),'saved round')
  assert.equal(new URL(tutorialHomeURL('https://example.org/golf/?practice=1')).searchParams.has('practice'),false)
+})
+
+import {perfectStrikeBonus} from '../fairway/perfect-strike.js'
+check('Perfect long strike earns bounded real flight distance; no bonus for misses or approaches',()=>{
+ const spec={power:.98,goal:.98,alignment:0,range:265,putt:false,longClub:true,lie:'Tee',remaining:382}
+ const bonus=perfectStrikeBonus(spec)
+ assert.equal(bonus,10)
+ assert.equal(perfectStrikeBonus({...spec,power:.96}),0)
+ assert.equal(perfectStrikeBonus({...spec,alignment:.009}),0)
+ assert.equal(perfectStrikeBonus({...spec,rawPower:.95}),0)
+ assert.equal(perfectStrikeBonus({...spec,rawAlignment:.009}),0)
+ assert.equal(perfectStrikeBonus({...spec,goal:.7,power:.7}),0)
+ assert.equal(perfectStrikeBonus({...spec,lie:'Sand'}),0)
+ assert.equal(perfectStrikeBonus({...spec,lie:'Rough'}),0)
+ assert.equal(perfectStrikeBonus({...spec,remaining:270}),0)
+ assert.equal(perfectStrikeBonus({...spec,putt:true}),0)
+ assert.equal(perfectStrikeBonus({...spec,longClub:false}),0)
+ assert.equal(perfectStrikeBonus({...spec,rankedDaily:true}),0)
+ assert.equal(perfectStrikeBonus({...spec,range:350,remaining:500}),12)
+ const opts={x:0,z:0,dir:0,length:spec.range*spec.power,wind:[0,0],grade:[0,0],height:()=>0,surface:()=>'Fairway',clubName:'Driver'}
+ const normal=forecast(opts),perfect=forecast({...opts,length:opts.length+bonus})
+ assert.ok(perfect.carry>normal.carry+8)
+ assert.ok(Math.abs(perfect.total-normal.total-bonus)<1e-6)
+ const hazard=forecast({...opts,length:opts.length+bonus,surface:(x,z)=>z>normal.carry+2?'Sand':'Fairway'})
+ assert.equal(hazard.stuck,true)
 })
