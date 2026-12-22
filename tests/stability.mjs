@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.13/)
+ assert.match(html,/V11\.12\.14/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -521,4 +521,14 @@ check('Tee position holds through the initial climb before the follow view',()=>
  assert.ok(rig.frame(.25,...path.at(.25)).target[1]>15)
  assert.ok(rig.frame(.53,...path.at(.53)).eye[2]<-90)
  assert.equal(rig.frame(.6,...path.at(.6)).eye[0],0)
+})
+
+import {driveAirClock,DRIVE_TEE_HOLD} from '../fairway/drive-camera.js'
+check('Drive stays in the air longer while the bounce and roll keep their timing',()=>{
+ const original=3300,clock=driveAirClock(original)
+ assert.ok(clock.atTime(DRIVE_TEE_HOLD)>1550)
+ assert.ok(clock.atTime(.75)>3900)
+ assert.ok(Math.abs(clock.duration-clock.atTime(.75)-825)<1e-6)
+ for(let i=0;i<=100;i++)assert.ok(Math.abs(clock.atFrame(clock.atTime(i/100))-i/100)<1e-6)
+ assert.ok(Math.abs(clock.atTime(.75001)-clock.atTime(.75)-.033)<1e-6)
 })

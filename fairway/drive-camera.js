@@ -6,7 +6,7 @@ const clamp=(x,a,b)=>max(a,min(b,x))
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 // Keep the tee camera planted for the first part of the climb; ease
 // into the downrange view without a reverse angle or a second cut.
-export const DRIVE_TEE_HOLD=.26
+export const DRIVE_TEE_HOLD=.32
 function teeBlend(t){
  const p=clamp((t-DRIVE_TEE_HOLD)/.27,0,1)
  return p>=1?1:p*p*p*(p*(p*6-15)+10)
@@ -33,7 +33,7 @@ export function driveFollow({path,ground,origin}){
  }
  return {
   frame(t,x,z,lift){
-   const launch=t>=.53?1:teeBlend(t),roll=smooth((t-.69)/.31)
+   const launch=teeBlend(t),roll=smooth((t-.69)/.31)
    const back=mix(behind,behind*.84,roll)
    const sweep=side*(1-.35*roll)
    const u=mix(origin[0],x-dx*back+dz*sweep,launch)
@@ -61,4 +61,23 @@ export function driveFollow({path,ground,origin}){
 // of inflating the rendered ball as the camera changes its distance.
 export function driveBallRadius(depth,fov,viewportHeight){
  return max(.0001,depth)*tan(fov*PI/360)*3.6/max(1,viewportHeight)
+}
+
+// Retiming is purely presentational: normal contact speed and normal rollout.
+export function driveAirClock(ms){
+ const start=.045,end=.75,extra=clamp(ms*.49,950,1950)
+ const atTime=t=>t*ms+extra*smooth((t-start)/(end-start))
+ const landing=atTime(end)
+ const atFrame=elapsed=>{
+  if(elapsed<=ms*start)return clamp(elapsed/ms,0,1)
+  if(elapsed>=landing)return clamp((elapsed-extra)/ms,0,1)
+  let lo=start,hi=end
+  for(let i=0;i<20;i++){
+   const p=(lo+hi)*.5
+   if(atTime(p)<elapsed)lo=p
+   else hi=p
+  }
+  return (lo+hi)*.5
+ }
+ return {atTime,atFrame,duration:ms+extra}
 }

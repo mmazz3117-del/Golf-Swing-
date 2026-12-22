@@ -1,4 +1,4 @@
-import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD} from './drive-camera.js?v=11.12.13'
+import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.14'
 import {hasWardrobe} from './wardrobe.js?v=11.12.7'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
@@ -311,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.13')
+ u.searchParams.set('v','11.12.14')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -3556,14 +3556,15 @@ function hit(){
  // original clock. Slow only the televised final roll, sound included.
  const split=director?director.start:1
  const extra=director?min(putt?400:620,(1-split)*shot.ms*(putt?.42:1.3)):0
+ const airClock=driveFilm?driveAirClock(shot.ms):null
  const runtime=shot.ms+extra
- const atTime=t=>t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
- const atFrame=ms=>min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
+ const atTime=t=>airClock?airClock.atTime(t):t*shot.ms+(director?extra*sat((t-split)/(1-split)):0)
+ const atFrame=ms=>airClock?airClock.atFrame(ms):min(1,ms<=split*shot.ms?ms/shot.ms:split+(1-split)*(ms-split*shot.ms)/(runtime-split*shot.ms))
  const clock=(from,to)=>{
   const offset=atTime(from),ms=atTime(to)-offset
   return {ms,sample:k=>({t:atFrame(offset+k*ms),after:0})}
  }
- const contact=putt?null:touchdown(shot,spin,power,director?clock:null)
+ const contact=putt?null:touchdown(shot,spin,power,director||airClock?clock:null)
  function greenside(t,u,v,lift=0){
   if(!director||t<split)return
   rollView=true
@@ -3612,12 +3613,12 @@ function hit(){
   }
   // Let the splash finish even when the ball rolls into water at rest.
   const hold=penalty==='Water'?max(230,790-(1-riskTime)*shot.ms):230
-  const playMs=director?atTime(cupTime??1)+hold:shot.ms+(signature||track&&cupTime!=null?hold:0)
+  const playMs=director?atTime(cupTime??1)+hold:airClock?airClock.duration:shot.ms+(signature||track&&cupTime!=null?hold:0)
   animate(playMs,progress=>{
-   const elapsed=progress*playMs,t=director?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
+   const elapsed=progress*playMs,t=director||airClock?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
    if(drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
-   const finish=min(1,t*shot.ms/435)
+   const finish=min(1,elapsed/435)
    swing((.7+power*1.59)*(1-(1-finish)**2),1)
    if(caught||splashed){
     if(track||rollView)finishEffect(X,Z,splashed,elapsed-atTime(impactAt/shot.ms))
@@ -4323,7 +4324,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.13')
+ home.searchParams.set('v','11.12.14')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4461,8 +4462,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.13'))
- else location.assign(homeScreenURL(location.href,'11.12.13'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.14'))
+ else location.assign(homeScreenURL(location.href,'11.12.14'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
