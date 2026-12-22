@@ -25,7 +25,7 @@ import {equipLook,showLookFrame} from './looks.js?v=11.9.2'
 import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=11.12.16'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.6'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.16'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.17'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
@@ -311,7 +311,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.16')
+ u.searchParams.set('v','11.12.17')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -4324,7 +4324,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.16')
+ home.searchParams.set('v','11.12.17')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4462,8 +4462,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.16'))
- else location.assign(homeScreenURL(location.href,'11.12.16'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.17'))
+ else location.assign(homeScreenURL(location.href,'11.12.17'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

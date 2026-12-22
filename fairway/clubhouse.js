@@ -7,7 +7,7 @@ import {careerBook,validPlayer} from './career.js?v=11.9.2'
 import {editGolfer} from './my-golfer.js?v=11.9.2'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.9.2'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,escapeText as esc} from './studio.js?v=11.12.16'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,escapeText as esc} from './studio.js?v=11.12.17'
 import {wardrobeKeys,hasWardrobe} from './wardrobe.js?v=11.12.16'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {openRange} from './range.js?v=11.11.6'
@@ -267,7 +267,7 @@ export function clubhouse(){
   }
   function render(reset=false){
    panel.dataset.wardrobe=String(tab==='gear'&&bag==='accessories')
-   const top=reset?0:panel.scrollTop
+   const top=reset?0:(panel.querySelector('.wardrobeScroll')??panel).scrollTop
    const active=document.activeElement
    const focus=active&&panel.contains(active)&&Object.keys(active.dataset)[0]
    const p=current(),slot=keyFor(course,draft),currentGame=slot===keyFor(slug,config)
@@ -293,6 +293,9 @@ export function clubhouse(){
    if(tab==='gear')markup+='</details>'
    const expanded=panel.querySelector('.otherItems')?.open
    panel.innerHTML=markup
+   const wardrobeScroll=panel.querySelector('.wardrobeScroll')
+   const shopHelp=panel.querySelector('.shopHelp')
+   if(wardrobeScroll&&shopHelp)wardrobeScroll.append(shopHelp)
    if($('exportGolfSave'))$('exportGolfSave').onclick=()=>exportSave($('exportGolfStatus'))
    if($('clubCareer'))$('clubCareer').onclick=()=>{modal.close();onCareer(first)}
    if(expanded&&!reset&&panel.querySelector('.otherItems'))panel.querySelector('.otherItems').open=true
@@ -311,7 +314,7 @@ export function clubhouse(){
     previewLook(c,{...p,character:c.dataset.actor},c.dataset.full?'full':'head')
    })
    const wardrobeCanvas=$('wardrobePlayer')
-   if(wardrobeCanvas)import('./wardrobe-preview.js?v=11.12.16')
+   if(wardrobeCanvas)import('./wardrobe-preview.js?v=11.12.17')
     .then(({showWardrobe})=>showWardrobe(wardrobeCanvas,editorPreview(p)))
     .then(ok=>{if(!ok&&wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
     .catch(()=>{if(wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
@@ -319,7 +322,7 @@ export function clubhouse(){
    if(studio){
     const fitting=tab==='outfits'?{...p,look:preview||p.look,outfitChosen:!!preview||p.outfitChosen}:null
     const kit=fitting?editorPreview(fitting):editorPreview(p)
-    if(studio.dataset.crop==='full'&&hasWardrobe(kit))import('./wardrobe-preview.js?v=11.12.16')
+    if(studio.dataset.crop==='full'&&hasWardrobe(kit))import('./wardrobe-preview.js?v=11.12.17')
      .then(({showWardrobe})=>showWardrobe(studio,kit))
      .then(ok=>{if(!ok&&studio.isConnected)previewLook(studio,kit,'full')})
      .catch(()=>{if(studio.isConnected)previewLook(studio,kit,'full')})
@@ -330,7 +333,8 @@ export function clubhouse(){
     const next=Array.from(panel.querySelectorAll('button')).find(btn=>Object.entries(active.dataset).every(([k,v])=>btn.dataset[k]===v))
     next?.focus({preventScroll:true})
    }
-   panel.scrollTop=top
+   if(wardrobeScroll){panel.scrollTop=0;wardrobeScroll.scrollTop=top}
+   else panel.scrollTop=top
    if($('rename'))$('rename').onclick=()=>{
     if(p===player)return editProfile({done:()=>{guest=null;collectionTab='';refresh()}})
     $('nameBox').value=p.name

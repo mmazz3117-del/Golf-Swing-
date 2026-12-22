@@ -177,10 +177,10 @@ export function accessoryStore(p,section='tops'){
  if(!Object.hasOwn(wardrobeTabs,section))section='tops'
  const kit={...restoreWardrobe(p),...asCharacter(p)}
  const available=racks[section]?.length??Object.keys(pieces.shades).length+Object.keys(pieces.glove).length
- return '<div class="wardrobe"><div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+
+ return '<div class="wardrobe"><div class="wardrobeDock"><div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+
  Object.entries(wardrobeTabs).map(([k,label])=>option('wardrobe-tab',k,label,k===section)).join('')+'</div>'+
- '<div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="3D preview of your golfer’s outfit"></canvas><div><small>WARDROBE</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options. Tap an item to equip it for free.</p></div></div>'+
- optionsFor(kit,section)+'</div>'
+ '<div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="3D preview of your golfer’s outfit"></canvas><div><small>WARDROBE</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options · Tap to equip</p></div></div></div>'+
+ '<div class="wardrobeScroll" role="region" aria-label="'+wardrobeLabels[section]+'" tabindex="0">'+optionsFor(kit,section)+'</div></div>'
 }
 export function shop(p,slot,preview,extras){
  const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'

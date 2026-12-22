@@ -13,7 +13,7 @@ export async function showWardrobe(canvas,player){
   renderer ||= new T.WebGLRenderer({alpha:true,antialias:true})
   renderer.setSize(380,420,false)
   renderer.setClearColor(0,0)
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,380/420,.1,30)
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,380/420,.1,30)
   const sun=new T.DirectionalLight(0xfff1de,2.15);sun.position.set(4,7,4)
   const fill=new T.DirectionalLight(0xbadbff,.9);fill.position.set(-3,3,-3)
   scene.add(sun,fill,new T.HemisphereLight(0xe9f5ff,0x575239,1.7))

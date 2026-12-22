@@ -91,3 +91,48 @@
 #clubhouse #clubPanel[data-wardrobe=true] .rackGrid button{height:auto;min-height:112px;grid-template-rows:clamp(66px,18vw,90px) minmax(34px,1fr)}
 #clubhouse #clubPanel[data-wardrobe=true] .rackLabel{white-space:normal;overflow-wrap:anywhere}
 #clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+
+/* Keep the fit and category controls in view while the rack scrolls beneath. */
+#clubhouse #clubPanel[data-wardrobe=true]{
+ --wardrobe-height:clamp(155px,24dvh,248px);
+ display:flex;flex-direction:column;flex:1 1 auto;overflow:hidden;
+}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobe{display:contents}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeDock{
+ flex:none;padding:3px 0 8px;
+ background:var(--clubBg,#e0e8ee);
+}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeScroll{
+ flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-padding:5px;
+}
+#clubhouse #clubPanel[data-wardrobe=true] > :is(.lineup,.studioTabs){flex:none}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero{
+ grid-template-columns:minmax(0,60%) minmax(0,1fr);min-height:0;margin:0;
+}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero canvas{
+ width:100%;height:var(--wardrobe-height);border-radius:0;object-fit:contain;
+}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero>div{padding:6px 8px 6px 0}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero h3{font-size:clamp(17px,4.7vw,26px);line-height:1.06;margin:5px 0}
+@media(max-height:650px){
+ #clubhouse #clubPanel[data-wardrobe=true]{--wardrobe-height:clamp(105px,24dvh,155px)}
+}
+#clubhouse #clubPanel[data-wardrobe=true]+#clubNotice{
+ min-height:27px;margin:5px 12px 0;padding:4px 0;
+}
+@media(max-height:510px) and (min-width:550px){
+ #clubhouse #clubPanel[data-wardrobe=true]{
+  display:grid;grid-template-columns:minmax(0,53%) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);gap:0 6px;
+ }
+ #clubhouse #clubPanel[data-wardrobe=true]>:is(.lineup,.studioTabs){grid-column:1/-1}
+ #clubhouse #clubPanel[data-wardrobe=true]:has(>.lineup){grid-template-rows:auto auto minmax(0,1fr)}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeDock{display:flex;flex-direction:column;min-height:0;padding-bottom:2px}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeDock .wardrobeTabs{gap:2px;margin-bottom:3px;flex:none}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeDock .wardrobeTabs button{min-height:34px;height:34px;font-size:11px}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero{flex:1;grid-template-columns:1fr;min-height:0;align-items:stretch}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero canvas{height:100%;min-height:0}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero>div{display:none}
+ #clubhouse #clubPanel[data-wardrobe=true] .rackGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

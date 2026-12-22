@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.16/)
+ assert.match(html,/V11\.12\.17/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -537,6 +537,7 @@ import {racks,rackChoice,rackArt} from '../fairway/wardrobe-rack.js'
 check('Wardrobe racks are separate, illustrated and equip only valid cosmetic choices',()=>{
  for(const section of ['tops','headwear','footwear','bottoms']){
   const html=accessoryStore({},section)
+  assert.match(html,/class="wardrobeDock"[\s\S]+id="wardrobePlayer"[\s\S]+class="wardrobeScroll"[\s\S]+data-rack-item=/)
   assert.equal((html.match(/data-rack-item=/g)||[]).length,racks[section].length)
   assert.ok(racks[section].length>=(section==='bottoms'?12:17))
   for(const [i,item] of racks[section].entries()){
