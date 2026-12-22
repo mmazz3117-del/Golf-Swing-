@@ -1,9 +1,10 @@
+import {racks,rackArt} from './wardrobe-rack.js?v=11.12.16'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.9.2'
 import {modelStore} from './shop-floor.js?v=11.11.6'
-import {productArt} from './catalog-art.js?v=11.7'
+import {productArt} from './catalog-art.js?v=11.12.16'
 
-import {wardrobe,wardrobeKeys,restoreWardrobe,swatches,hasWardrobe} from './wardrobe.js?v=11.12.7'
+import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe} from './wardrobe.js?v=11.12.16'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
@@ -11,7 +12,7 @@ const shades=['#302018','#4a291d','#a14e2e','#d9b871','#998d82','#e0ddcf']
 const cuts={short:'Short',waves:'Waves',bun:'Bun',pony:'Pony',buzz:'Buzz'}
 const facial={none:'None',stubble:'Stubble',mustache:'Mustache',beard:'Beard'}
 export const pieces={
- hat:{match:'Team cap',none:'No hat',visor:'Visor',bucket:'Bucket',flamingo:'Flamingo',wide:'Wide brim',beanie:'Knit beanie'},
+ hat:{match:'Team cap',none:'No hat',visor:'Visor',bucket:'Bucket',flamingo:'Flamingo',wide:'Wide brim',beanie:'Knit beanie',flatcap:'Flat cap'},
  shades:{none:'No shades',aviator:'Aviators',sport:'Sport',neon:'Neon wrap',round:'Round copper',whiteframe:'White frames'},
  glove:{white:'White',black:'Onyx',mint:'Mint',plaid:'Plaid',tan:'Tan leather',roseglove:'Rose'},
  shoes:{white:'Pearl',brown:'Saddle',navy:'Navy',neon:'Neon'}
@@ -146,10 +147,6 @@ export function locker(p,collection,preview,prices,view,showSaved){
   stage(p,view||'full',`<small>${wearing?'Wearing':'Preview'}</small><strong>${selected.name}</strong>`+
   (wearing?`<button class="saveLook" data-save-look aria-pressed="${saved}">${heart}${saved?'Saved':'Save look'}</button>`:
    action(selected.id,'outfit',!fee||p.owned.includes(selected.id),fee,false,p)))
- const items=Object.entries(pieces).map(([part,options],i)=>{
-  const k=kit[i],on=wearingGear[part]===k
-  return option('piece',k,productArt(part,k,selected.cap)+`<span>${options[k]}</span><small>${on?'Wearing':part==='hat'?'Hat':part==='shades'?'Shades':part==='glove'?'Glove':'Shoes'}</small>`,on,`data-part="${part}"`)
- }).join('')
  const outfitsRow=kit.slice(4).map(id=>{
   const o=outfits.find(o=>o.id===id)
   const state=p.look===id&&(!guest||p.outfitChosen)?'Wearing':!prices[id]?'Free':p.owned.includes(id)?'Owned':prices[id]+' pts'
@@ -158,32 +155,36 @@ export function locker(p,collection,preview,prices,view,showSaved){
  const title=`<div class="tierTitle lockerTitle">${showSaved?'Saved looks':collection==='Links'?'Player outfits':'Outfits'}<button data-show-saved aria-expanded="${showSaved}">${heart} ${showSaved?'All outfits':'Saved ('+p.favorites.length+')'}</button></div>`
  if(showSaved)return hero+title+savedLooks(p)
  return hero+tabsRow+title+`<div class="swatches outfitRow ${collection==='Links'?'linksOutfits':''}">${outfitsRow}</div>
- <button class="wardrobeLink" data-wardrobe-open>Customize outfit &amp; accessories ›</button>
- <div class="tierTitle">Quick picks · Free</div><div class="swatches accessories">${items}</div>
- <details class="otherItems"><summary>Browse all free accessories</summary><p class="tip">Pick a hat, sunglasses, glove or shoes for the golfer in play. Tap an option to equip it right away.</p><div class="fitFields">
- ${Object.entries(pieces).map(([part,items],i)=>field(wearingGear,part,items,['Hat','Shades','Glove','Shoes'][i])).join('')}</div></details>
- <p class="tip">Gloves go on the lead hand. Tap a glove for a close-up. Accessories go on immediately. Save up to 12 combinations per golfer.</p>`
+ <button class="wardrobeLink" data-wardrobe-open>Browse shirts, hats, shoes &amp; more ›</button>
+ <p class="tip">Save up to 12 combinations per golfer.</p>`
 }
 
-export const wardrobeTabs={tops:'Tops',bottoms:'Bottoms',footwear:'Footwear',headwear:'Hats',extras:'Eyewear & gloves'}
-const pick=(p,field,items,label)=>'<div class="wardrobeSet" role="group" aria-label="'+label+'"><h4>'+label+'</h4><div>'+
- Object.entries(items).map(([id,title])=>option('shop-style',id,(swatches[id]?'<i style="--sample:'+swatches[id]+'"></i>':'')+title,p[field]===id,'data-part="'+field+'"')).join('')+'</div></div>'
+export const wardrobeTabs={tops:'Shirts',headwear:'Hats',footwear:'Shoes',bottoms:'Bottoms',extras:'Gloves & eyewear'}
+const wardrobeLabels={tops:'Shirt collection',headwear:'Hat collection',footwear:'Shoe collection',bottoms:'Bottoms collection',extras:'Gloves & eyewear'}
+function tile(attr,id,label,art,selected,props){
+ return option(attr,id,'<span class="rackPhoto">'+art+'</span><span class="rackLabel">'+label+'</span>',selected,props)
+}
+function optionsFor(kit,section){
+ if(section==='extras')return ['shades','glove'].map(part=>
+  '<h4>'+({shades:'Sunglasses',glove:'Gloves'}[part])+'</h4><div class="rackGrid">'+Object.entries(pieces[part]).map(([id,label])=>
+   tile('shop-style',id,label,productArt(part,id),kit[part]===id,'data-part="'+part+'"')).join('')+'</div>').join('')
+ const base=outfits.find(x=>x.id===kit.look)||outfits[0]
+ const baseColor=section==='tops'?kit.shirt||base.shirt:section==='headwear'?kit.cap||base.cap:'#273e5d'
+ return '<div class="rackGrid">'+racks[section].map((item,i)=>tile('rack-item',i,item.name,rackArt(item,baseColor),
+  Object.entries(item.kit).every(([key,value])=>kit[key]===value),'')).join('')+'</div>'
+}
 export function accessoryStore(p,section='tops'){
+ if(!Object.hasOwn(wardrobeTabs,section))section='tops'
  const kit={...restoreWardrobe(p),...asCharacter(p)}
- const a=(part,label)=>pick(kit,part,wardrobe[part]||pieces[part],label)
- let controls=''
- if(section==='tops')controls=a('topStyle','Top style')+a('topColor','Top color')+a('topPattern','Top pattern')
- if(section==='bottoms')controls=a('bottomStyle','Bottom style')+a('bottomColor','Bottom color')+a('bottomPattern','Bottom pattern')
- if(section==='footwear')controls=a('shoeStyle','Shoe style')+a('shoeColor','Shoe color')+a('shoes','Original shoe finish')
- if(section==='headwear')controls=a('hat','Hat style')+a('hatColor','Hat color')
- if(section==='extras')controls=a('shades','Sunglasses')+a('glove','Lead-hand glove')
- return '<div class="wardrobe"><div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="3D preview of your golfer’s outfit"></canvas><div><small>THE LOCKER ROOM</small><h3>Style your golfer</h3><p>Mix any styles, colors and patterns. Free to equip and just for looks.</p></div></div>'+
- '<div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+Object.entries(wardrobeTabs).map(([k,label])=>option('wardrobe-tab',k,label,k===section)).join('')+'</div>'+controls+
- '<p class="wardrobeNote">Your picks equip immediately and stay with this golfer.</p></div>'
+ const available=racks[section]?.length??Object.keys(pieces.shades).length+Object.keys(pieces.glove).length
+ return '<div class="wardrobe"><div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+
+ Object.entries(wardrobeTabs).map(([k,label])=>option('wardrobe-tab',k,label,k===section)).join('')+'</div>'+
+ '<div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="3D preview of your golfer’s outfit"></canvas><div><small>WARDROBE</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options. Tap an item to equip it for free.</p></div></div>'+
+ optionsFor(kit,section)+'</div>'
 }
 export function shop(p,slot,preview,extras){
  const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'
- const head='<div class="shopHero"><small>EQUIPMENT &amp; APPAREL</small><h2>Pro Shop</h2><p>Build your bag. Make it yours.</p></div>'+tabs('bag',{clubs:'Clubs',ballType:'Balls',accessories:'Accessories'},department==='balls'?'ballType':department)+
+ const head=(department==='accessories'?'':'<div class="shopHero"><small>EQUIPMENT &amp; APPAREL</small><h2>Pro Shop</h2><p>Build your bag. Make it yours.</p></div>')+tabs('bag',{clubs:'Clubs',ballType:'Balls',accessories:'Wardrobe'},department==='balls'?'ballType':department)+
  (department==='clubs'?'<div class="clubCategories" role="group" aria-label="Club categories">'+Object.entries({driver:'Drivers',woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',fits:'Fittings'}).map(([id,label])=>option('bag',id,label,slot===id)).join('')+'</div><p class="shopCount">Pick a category to see its clubs.</p>':department==='balls'?tabs('bag',{ballType:'Ball models',balls:'Colors'},slot):'')
  return head+(products[slot]?modelStore(p,slot,preview,products[slot]):extras())
 }

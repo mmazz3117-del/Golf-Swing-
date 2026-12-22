@@ -1,3 +1,4 @@
+import {rackChoice} from './wardrobe-rack.js?v=11.12.16'
 import {restoreChallenges,settleChallenges} from './challenges.js?v=11.11.4'
 import {clubModel,restoreClubChoices} from './club-models.js?v=11.11.6'
 import {exportSave} from './save-backup.js?v=11.9.2'
@@ -6,8 +7,8 @@ import {careerBook,validPlayer} from './career.js?v=11.9.2'
 import {editGolfer} from './my-golfer.js?v=11.9.2'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.9.2'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,escapeText as esc} from './studio.js?v=11.12.7'
-import {wardrobeKeys,hasWardrobe} from './wardrobe.js?v=11.12.7'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,escapeText as esc} from './studio.js?v=11.12.16'
+import {wardrobeKeys,hasWardrobe} from './wardrobe.js?v=11.12.16'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {openRange} from './range.js?v=11.11.6'
 import {catalog} from './courses.js?v=11.6'
@@ -265,6 +266,7 @@ export function clubhouse(){
    return upgradeStore(p,bag==='putter'?bag:selectedKit,shopOrder.clubs)
   }
   function render(reset=false){
+   panel.dataset.wardrobe=String(tab==='gear'&&bag==='accessories')
    const top=reset?0:panel.scrollTop
    const active=document.activeElement
    const focus=active&&panel.contains(active)&&Object.keys(active.dataset)[0]
@@ -309,7 +311,7 @@ export function clubhouse(){
     previewLook(c,{...p,character:c.dataset.actor},c.dataset.full?'full':'head')
    })
    const wardrobeCanvas=$('wardrobePlayer')
-   if(wardrobeCanvas)import('./wardrobe-preview.js?v=11.12.7')
+   if(wardrobeCanvas)import('./wardrobe-preview.js?v=11.12.16')
     .then(({showWardrobe})=>showWardrobe(wardrobeCanvas,editorPreview(p)))
     .then(ok=>{if(!ok&&wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
     .catch(()=>{if(wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
@@ -317,7 +319,7 @@ export function clubhouse(){
    if(studio){
     const fitting=tab==='outfits'?{...p,look:preview||p.look,outfitChosen:!!preview||p.outfitChosen}:null
     const kit=fitting?editorPreview(fitting):editorPreview(p)
-    if(studio.dataset.crop==='full'&&hasWardrobe(kit))import('./wardrobe-preview.js?v=11.12.7')
+    if(studio.dataset.crop==='full'&&hasWardrobe(kit))import('./wardrobe-preview.js?v=11.12.16')
      .then(({showWardrobe})=>showWardrobe(studio,kit))
      .then(ok=>{if(!ok&&studio.isConnected)previewLook(studio,kit,'full')})
      .catch(()=>{if(studio.isConnected)previewLook(studio,kit,'full')})
@@ -549,11 +551,22 @@ export function clubhouse(){
    }
    else if(a.collection){collection=a.collection;view=preview=''}
    else if('wardrobeOpen'in a){tab='gear';bag='accessories';preview=selectedKit='';render(true);return}
-   else if(a.wardrobeTab&&Object.hasOwn(wardrobeTabs,a.wardrobeTab)){wardrobeTab=a.wardrobeTab;render();return}
+   else if(a.wardrobeTab&&Object.hasOwn(wardrobeTabs,a.wardrobeTab)){wardrobeTab=a.wardrobeTab;render(true);return}
    else if(a.bag){bag=a.bag==='clubs'?'driver':a.bag;preview=selectedKit='';render(true);return}
    else if(a.standardClub&&['woods','hybrid','irons','wedges'].includes(bag)&&a.standardClub===bag){
     const choices={...current().clubChoices};delete choices[bag]
     return setOption('clubChoices',choices,'Extra club removed; your stock club stays in the bag')
+   }
+   else if('rackItem'in a&&bag==='accessories'){
+    const p=current(),before={...p},choice=rackChoice(wardrobeTab,Number(a.rackItem))
+    if(!choice)return
+    for(const [part,value] of Object.entries(choice.kit)){
+     if(!changeStyle(p,part,value)){Object.assign(p,before);return}
+     if(!wardrobeKeys.includes(part))p[part+'Chosen']=true
+    }
+    if(!save()){Object.assign(p,before);notice='Couldn’t save this item.'}
+    else notice=choice.name+' equipped'
+    refresh();return
    }
    else if(a.shopStyle&&bag==='accessories'){
     const p=current(),before={...p},part=a.part

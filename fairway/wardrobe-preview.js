@@ -1,5 +1,5 @@
 import * as T from './three.js'
-import {createGolfer,prepareFabric} from './golfer.js?v=11.12.7'
+import {createGolfer,prepareFabric} from './golfer.js?v=11.12.16'
 import {prepareClassics} from './celebration-face.js?v=11.9.2'
 import {isClassic} from './cast.js?v=11.9.2'
 

@@ -1,7 +1,7 @@
-import {tailoredKit,printFabric} from './wardrobe.js?v=11.12.7'
+import {tailoredKit,printFabric} from './wardrobe.js?v=11.12.16'
 import {woodSwing} from './club-models.js?v=11.11.6'
 import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.12.7'
-import {createHead} from './head.js?v=11.12.7'
+import {createHead} from './head.js?v=11.12.16'
 import {asCharacter} from './cast.js?v=11.9.2'
 
 // Bake a single continuous fold field into the existing UV atlas. The arms
@@ -312,7 +312,7 @@ export function createGolfer(T,scene,kitColors={}){
  const [baseLeather,piping]=({brown:[0x85482b,0xce9856],navy:[ink,0x708199],neon:[0xdfff5a,0x7ebd31]})[kitColors.shoes]||[white,0xc7d1d6]
  const leather=kitColors.shoeTint||baseLeather
  const {topStyle,bottomStyle,shoeStyle}=kitColors
- const tank=topStyle==='tank',tee=topStyle==='tee'
+ const tank=topStyle==='tank',tee=topStyle==='tee',mock=topStyle==='mock'
  const skirt=['skirt','skort'].includes(bottomStyle),shorts=bottomStyle==='shorts'
  const boots=shoeStyle==='boots',heels=shoeStyle==='heels',sneakers=shoeStyle==='sneakers'
  const [gloveColor,trim]=({tan:[0xb27a52,0xede2d1],roseglove:[0xd96387,0xffc7d8],black:[0x182334,0x3c4b61],mint:[0x57e1bf,0xc2fff3],plaid:[0x27385e,0xc04d40]})[kitColors.glove]||[white,ivory]
@@ -420,6 +420,13 @@ export function createGolfer(T,scene,kitColors={}){
   return a.clone().addScaledVector(e,along).addScaledVector(pole,bend)
  }
  function shoe(foot,side){
+  if(shoeStyle==='loafer'){
+   loft(foot,[[0,.14,.057,ink,.04],[.014,.153,.06,ink,.048],[.031,.153,.06,leather,.048],
+    [.056,.141,.059,leather,.045],[.075,.105,.055,leather,.027],
+    [.102,.076,.047,leather,-.012],[.124,.051,.043,ink,-.016]],20)
+   line(at(foot,.058,.083,-.052),at(foot,.058,.083,.052),.012,piping)
+   return
+  }
   if(heels||boots){
    const heel=heels?.075:.039
    loft(foot,[[.016,.080,.048,ink,.105],[.026,.090,.052,leather,.095],
@@ -944,6 +951,9 @@ export function createGolfer(T,scene,kitColors={}){
    const rise=flight?.102:(sport||baseball)?.051:.067
    loft(chest,[[.014,.086,.099,edge],[.033,.08,.095,shirt],[rise-.009,.073,.082,edge],
     [rise-.007,.074,.083,rim],[rise,.073,.082,rim],[rise,.05,.05,fold]],20)
+  }else if(mock){
+   loft(chest,[[.014,.084,.098,shirt],[.037,.078,.085,shirt],[.065,.065,.069,edge],
+    [.071,.065,.069,shirt],[.071,.051,.051,skin]],24)
   }else if(tank||tee){
    loft(chest,[[.014,.084,.098,shirt],[.024,.079,.090,edge],[.035,.075,.081,shirt],[.036,.058,.061,skin]],24)
   }else if(kitColors.polo){

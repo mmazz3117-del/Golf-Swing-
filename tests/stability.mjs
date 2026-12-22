@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.15/)
+ assert.match(html,/V11\.12\.16/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -217,7 +217,7 @@ check('Shop previews, equipment buttons and the accessory selector expose the ri
  assert.match(html,/data-buy="wood5"/)
  assert.doesNotMatch(html,/data-item="hybrid4"/)
  assert.match(clubModelStore(p,'woods','standard'),/Remove extra club/)
- assert.match(accessoryStore(p,'headwear'),/data-shop-style="flamingo"/)
+ assert.match(accessoryStore(p,'headwear'),/Flamingo bucket/)
 })
 
 import {careerResultCard} from '../fairway/career-board.js'
@@ -469,7 +469,7 @@ check('Wardrobe choices round-trip without altering equipment, points or golfer 
  const stored=outfitSnapshot(asCharacter(reloaded))
  assert.deepEqual(restoreFavorites([stored],()=>true),[stored])
  assert.equal(restoreFavorites([{look:'tide',hat:'match',shades:'none',glove:'white',shoes:'white'}],()=>true)[0].shoeStyle,'golf')
- assert.match(accessoryStore(reloaded,'footwear'),/data-shop-style="boots" aria-pressed="true"/)
+ assert.match(accessoryStore(reloaded,'footwear'),/knee-high boots/)
 })
 
 import {driveFollow,driveBallRadius} from '../fairway/drive-camera.js'
@@ -531,4 +531,21 @@ check('Drive stays in the air longer while the bounce and roll keep their timing
  assert.ok(Math.abs(clock.duration-clock.atTime(.75)-825)<1e-6)
  for(let i=0;i<=100;i++)assert.ok(Math.abs(clock.atFrame(clock.atTime(i/100))-i/100)<1e-6)
  assert.ok(Math.abs(clock.atTime(.75001)-clock.atTime(.75)-.033)<1e-6)
+})
+
+import {racks,rackChoice,rackArt} from '../fairway/wardrobe-rack.js'
+check('Wardrobe racks are separate, illustrated and equip only valid cosmetic choices',()=>{
+ for(const section of ['tops','headwear','footwear','bottoms']){
+  const html=accessoryStore({},section)
+  assert.equal((html.match(/data-rack-item=/g)||[]).length,racks[section].length)
+  assert.ok(racks[section].length>=(section==='bottoms'?12:17))
+  for(const [i,item] of racks[section].entries()){
+   assert.equal(rackChoice(section,i),item)
+   assert.match(rackArt(item),/<svg|rackNone/)
+   for(const [field,value] of Object.entries(item.kit))assert.equal(changeStyle({},field,value),true,item.name+': '+field)
+  }
+ }
+ const p={name:'Test',look:'tide',favorites:[],owned:[],points:200}
+ assert.doesNotMatch(locker(p,'Links','',{},'',false),/Browse all free accessories|Quick picks/)
+ assert.equal(rackChoice('constructor',0),undefined)
 })

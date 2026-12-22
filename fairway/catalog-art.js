@@ -71,7 +71,7 @@ function ball(id,{radial,gradient,pattern}){
 }
 function hat(id,tint,{gradient,radial,pattern}){
  const bucket=id==='bucket'||id==='flamingo',pink=id==='flamingo'
- const fabric=pink?'#ff758d':bucket?'#fff4d9':clothColor(tint)
+ const fabric=pink?'#ff758d':bucket?(tint||'#fff4d9'):clothColor(tint)
  const shadow=gradient(['#0d193f00','#07133120','#0d193f82'],'91% 48%')
  const crown=radial(['#ffffff75','#ffffff05','#1321380f','#101e4166'])
  const shade=gradient(['#10203700','#13203c65'])
@@ -108,9 +108,9 @@ function shades(id,{gradient}){
  const rim=aviator?'#ffda8b':neon?lime:'#526881'
  const lens=gradient(aviator?['#ffe6b5','#966240','#4a2c22','#150e18','#694735']:neon?
   ['#80f4ff','#08ccd8','#2654ff','#031881','#17deef']:['#7395ad','#344f64','#0c1b31','#060d1a','#3f5876'])
- const frame=aviator?rim:neon?lime:ink
+ const frame=aviator?rim:neon?lime:id==='whiteframe'?'#f6f7f2':id==='round'?'#a86843':ink
  function side(left){
-  const shape=aviator?'M10 42C12 33 47 32 52 41Q55 48 45 62C36 75 21 74 14 65Q7 55 10 42Z':
+  const shape=id==='round'?'M8 49C8 29 53 29 53 49S8 70 8 49Z':aviator?'M10 42C12 33 47 32 52 41Q55 48 45 62C36 75 21 74 14 65Q7 55 10 42Z':
    'M7 41Q22 36 53 43Q53 61 42 65Q23 72 14 61Q9 55 7 41Z'
   return group(left?'translate(0)':'translate(120) scale(-1 1)',
    line('M12 45L37 25Q42 20 56 27',frame,aviator?2.8:5)+
@@ -128,7 +128,7 @@ function shades(id,{gradient}){
 function glove(id,{gradient,pattern}){
  const dark=id==='black'||id==='plaid'
  const cloth=id==='plaid'?pattern(17,17,path('M0 0H17V17H0Z','#27385e')+line('M0 6H17M6 0V17','#c73544',3)+line('M0 13H17M13 0V17',gold,1.6)):
-  id==='black'?'#27344a':id==='mint'?'#66e6c8':'#f6f6f1'
+  id==='black'?'#27344a':id==='mint'?'#66e6c8':id==='tan'?'#bd875c':id==='roseglove'?'#db7391':'#f6f6f1'
  const leather=gradient(['#ffffff59','#ffffff11','#08213b44','#03192d81'],'100% 17%')
  const stitch=dark?'#8e9eb5':'#506583'
  const shape='M36 78L32 64L24 39Q22 31 30 31L36 43L30 20C29 12 39 10 41 18L47 36L44 12C44 3 54 2 56 10L59 34L60 15Q62 6 71 12L72 40L76 24C78 17 89 18 87 27L82 56L92 45C99 38 106 46 101 52L83 71Q79 75 76 84Z'

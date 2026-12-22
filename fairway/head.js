@@ -354,6 +354,14 @@ export function createHead(T,kit={}) {
     patch(2,48,(u,v,i)=>[-4+117*cos(v*PI*2),-111+22*u,108*sin(v*PI*2),i===1?accent:steel],true)
    }
   }
+ }else if(hat==='flatcap'){
+  const rows=[[27,104,85,navy],[33,110,89,ivory],[54,110,91,ivory],[75,103,87,ivory],
+   [91,81,70,ivory],[102,47,38,ivory],[106,0,0,ivory]]
+  patch(rows.length-1,48,(u,v,i)=>{
+   const [y,w,d,c]=rows[i],a=2*PI*v
+   return [2+w*cos(a),y-9*cos(a),d*sin(a),c,.93+.07*cos(a)]
+  },true,false,false,true)
+  patch(5,24,(u,v)=>[85+sqrt(1-(2*v-1)**2)*u*40,29-5*u,62*(2*v-1),ivory],false,true)
  }else if(hat==='beanie'){
   const rows=[[37,103,84,navy],[39,105,87,ivory],[65,103,87,ivory],
    [67,102,86,navy],[71,103,87,ivory],[95,97,82,ivory],[117,76,67,ivory],

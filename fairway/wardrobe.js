@@ -1,8 +1,8 @@
 // Cosmetic style IDs are stored on each golfer, independently of equipment.
 export const wardrobe = {
- topStyle:{polo:'Polo',tank:'Tank top',tee:'Crewneck tee'},
+ topStyle:{polo:'Polo',tank:'Tank top',tee:'Crewneck tee',mock:'Mock neck'},
  bottomStyle:{trousers:'Trousers',shorts:'Golf shorts',skirt:'Pleated skirt',skort:'Sport skort'},
- shoeStyle:{golf:'Golf shoes',sneakers:'Sneakers',heels:'Block heels',boots:'Knee-high boots'},
+ shoeStyle:{golf:'Golf shoes',sneakers:'Sneakers',heels:'Block heels',boots:'Knee-high boots',loafer:'Loafers'},
  topColor:{auto:'Outfit color',ivory:'Ivory',navy:'Navy',sky:'Sky blue',sage:'Sage',rose:'Rose',plum:'Plum',gold:'Gold'},
  bottomColor:{auto:'Outfit color',ivory:'Ivory',navy:'Navy',sky:'Sky blue',sage:'Sage',rose:'Rose',plum:'Plum',sand:'Sand'},
  hatColor:{auto:'Original color',ivory:'Ivory',navy:'Navy',sky:'Sky blue',sage:'Sage',rose:'Rose',plum:'Plum',sand:'Sand'},
@@ -16,7 +16,7 @@ export function restoreWardrobe(old={}){
  return Object.fromEntries(wardrobeKeys.map(k=>[k,Object.hasOwn(wardrobe[k],old[k])?old[k]:Object.keys(wardrobe[k])[0]]))
 }
 export const hasWardrobe=p=>!!p&&(wardrobeKeys.some(k=>!!p[k]&&p[k]!==Object.keys(wardrobe[k])[0])||
- ['wide','beanie'].includes(p.hat)||['round','whiteframe'].includes(p.shades)||['tan','roseglove'].includes(p.glove))
+ ['wide','beanie','flatcap'].includes(p.hat)||['round','whiteframe'].includes(p.shades)||['tan','roseglove'].includes(p.glove))
 export function tailoredKit(p){
  if(!hasWardrobe(p))return p
  const kit=restoreWardrobe(p)
