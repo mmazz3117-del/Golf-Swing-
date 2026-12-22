@@ -65,7 +65,7 @@ export function driveBallRadius(depth,fov,viewportHeight){
 
 // Retiming is purely presentational: normal contact speed and normal rollout.
 export function driveAirClock(ms){
- const start=.045,end=.75,extra=clamp(ms*.49,950,1950)
+ const start=.045,end=.75,extra=clamp(ms*.49,950,1950)+250
  const atTime=t=>t*ms+extra*smooth((t-start)/(end-start))
  const landing=atTime(end)
  const atFrame=elapsed=>{
