@@ -1,0 +1,30 @@
+#welcomeActions #learnToPlay{grid-column:1/-1;min-height:43px;justify-content:center;gap:8px;background:#0a3036bc;color:#fff0cc;border-color:#ffe0a66b;box-shadow:none;padding-block:7px}
+#learnToPlay svg{width:19px;height:19px;color:#ffd98c}
+.learnDialog{background:linear-gradient(150deg,#16424b,#092b35 65%);border-color:#d8c68c70;color:#f5f0e4;max-width:440px;padding:19px;touch-action:pan-y;max-height:86dvh}
+.learnDialog h2{font:italic bold 29px/1.1 Georgia,serif;margin:5px 0 10px;color:#fff4d7}
+.learnDialog p{font:500 14px/1.48 system-ui;color:#d7e9e8;margin:9px 0 15px}
+.learnDialog .learnKicker{color:#ffdd93;font:750 10px system-ui;letter-spacing:1.8px}
+.learnDialog header{width:100%;display:flex;align-items:flex-start;justify-content:space-between}
+.learnDialog .learnClose{flex:none;width:44px;height:44px;padding:0;font-size:21px;background:#ffffff0c}
+#learnProgress{padding:9px 12px;border-radius:10px;background:#ffffff0c;color:#b4e7db;font-weight:650;font-size:12px}
+#learnList{display:grid;gap:8px;margin:10px 0}
+.learnDialog .learnTile{height:auto;min-height:64px;justify-content:flex-start;text-align:left;gap:13px;border-radius:13px;padding:10px 12px;border-color:#b6d8d53b;background:#ffffff0a;backdrop-filter:none}
+.learnStep{display:grid;place-items:center;border:1px solid #ffde8e55;background:#183f45;border-radius:50%;flex:none;width:35px;height:35px;color:#ffe5b2;font:italic bold 19px Georgia}
+.learnTileCopy{display:grid;gap:4px;flex:1;min-width:0}
+.learnTileCopy b{font-size:15px}.learnTileCopy small{font:550 11px system-ui;letter-spacing:0;text-transform:none;color:#aad5d3}
+.learnDialog .learnTip{border-left:3px solid #d8bf77;background:#0002;padding:10px 12px;border-radius:0 8px 8px 0;color:#f2e7cc}
+.learnActions{display:grid;gap:8px;margin-top:18px}
+.learnActions button{min-height:45px;height:auto;border-radius:12px}
+.learnActions .learnPrimary{background:linear-gradient(145deg,#ffe8bc,#ffd27e);color:#143941;border-color:#fff3cd;font-weight:780}
+#learnCoach{pointer-events:auto;align-self:center;width:min(330px,92vw);margin:8px auto 0;padding:8px 11px;background:#082e38ef;color:white;border:1px solid #f3d18a88;border-radius:13px;box-shadow:0 3px 9px #001b22a0}
+#learnCoachText{margin:4px 0 7px;color:#f7f1db;font:600 12px/1.32 system-ui}
+#learnCoach .coachHead{display:flex;gap:8px;justify-content:space-between;align-items:center}
+#learnCoachStep{font:750 10px system-ui;letter-spacing:1px;color:#ffdc8a}
+#learnCoach button{background:transparent;border-color:#ffffff40;height:32px;min-width:44px;padding:4px 9px;font-size:11px;backdrop-filter:none}
+#learnCoach .coachRow{display:flex;gap:6px}
+#learnCoach.collapsed #learnCoachText,#learnCoach.collapsed .coachRow{display:none}
+body:is(.busy,.timing,.striking,.replaying,.flyingOver) #learnCoach{display:none}
+@media(max-height:530px){#learnCoach{width:min(320px,45vw);margin:5px auto;padding:5px 8px}#learnCoachText{font-size:11px}.learnDialog{max-height:90dvh;padding:14px}}
+
+.training #playMenu :is(#menu,#locker,#playCard,#playFly,#courseOverview,#replay){display:none}
+.training #playMenu #playHome{min-height:44px}

@@ -1,3 +1,4 @@
+import {tutorialMenu} from './tutorial.js?v=11.12.20'
 import {miniSlot,miniFormats,miniFormat} from './mini-tour.js?v=11.12.1'
 import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.12.2'
 import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
@@ -16,10 +17,12 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.12.19').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.12.20').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
+ const openLessons=tutorialMenu(startRound)
+ by('learnToPlay').onclick=openLessons
  const club=clubhouse()
  const career=careerHome(club,startRound)
  welcomeDaily(club.players[club.config.first],startRound)
@@ -53,8 +56,8 @@ if(document.documentElement.hasAttribute('data-playing')){
   by('miniStart').textContent=state.finished?'Play again':progressed(state)?'Continue mini tournament':'Tee off'
  }
  by('chooseMini').onclick=()=>{refreshMini();by('miniSetup').showModal()}
- by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.19&specialty=moon&practice=1&intro=1';startRound(u.href)}
- by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.19&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
+ by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.20&specialty=moon&practice=1&intro=1';startRound(u.href)}
+ by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.20&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
  by('miniCancel').onclick=()=>by('miniSetup').close()
  miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
  miniCourse.onchange=()=>{fillFormats(miniLength.value);refreshMini()}
@@ -74,7 +77,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.12.19')
+  dest.searchParams.set('v','11.12.20')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
@@ -200,7 +203,8 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('welcome').inert=false
  const query=new URLSearchParams(location.search)
- if(query.has('choose'))show('play')
+ if(query.has('learn'))openLessons()
+ else if(query.has('choose'))show('play')
  else if(!by('careerHub').open&&['upgrades','characters'].includes(query.get('club')))openClub(query.get('club'))
  addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 }

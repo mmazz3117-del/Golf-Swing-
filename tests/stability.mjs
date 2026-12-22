@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.19/)
+ assert.match(html,/V11\.12\.20/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -586,4 +586,22 @@ check('Switching between guests restores distinct wardrobes and preserves custom
  const existing=switchCharacter({...base,character:'blitz'},'');assert.equal(existing.hat,'beanie')
  const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  assert.match(game,/isClassic\(golfer.character\)\&\&golferRenderMode\(golfer\)==='tailored'/)
+})
+
+import {lessons,lessonFor,lessonURL,learned,markLearned,tutorialHomeURL} from '../fairway/tutorial.js'
+check('Tutorial opens only isolated practice and tracks lessons without competitive save writes',()=>{
+ const map=new Map([['links.club.v1','untouched'],['fairway.v5.ocean','saved round']])
+ const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)}
+ for(const l of lessons){
+  const u=new URL(lessonURL('https://example.org/golf/?career=0#save',l))
+  assert.equal(u.searchParams.get('practice'),String(l.hole))
+  assert.equal(u.searchParams.get('lesson'),l.id)
+  assert.equal(u.searchParams.get('course'),l.course)
+  assert.equal(u.searchParams.has('career'),false);assert.equal(u.hash,'')
+  assert.equal(lessonFor(l.id),l);assert.equal(markLearned(l.id,storage),true)
+ }
+ assert.deepEqual(learned(storage),lessons.map(l=>l.id))
+ assert.equal(markLearned('invalid',storage),false)
+ assert.equal(map.get('links.club.v1'),'untouched');assert.equal(map.get('fairway.v5.ocean'),'saved round')
+ assert.equal(new URL(tutorialHomeURL('https://example.org/golf/?practice=1')).searchParams.has('practice'),false)
 })

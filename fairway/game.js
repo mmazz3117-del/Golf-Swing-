@@ -1,3 +1,4 @@
+import {lessonFor,tutorialCoach} from './tutorial.js?v=11.12.20'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -117,7 +118,10 @@ const practice=specialty?1:Number(params.get('practice'))||0
 const isPractice=!mini&&!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
 if(!mini&&!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const roundDifficulty=roundSettings(saved,params.get('difficulty'))
-const conditions=roundDifficulties[career||daily||isPractice?'club':roundDifficulty]
+const lesson=isPractice?lessonFor(params.get('lesson')):null
+const training=lesson&&lesson.course===slug&&lesson.hole===practice?lesson:null
+let coach
+const conditions=roundDifficulties[training?'amateur':career||daily||isPractice?'club':roundDifficulty]
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||miniCourse||course).length?saved.scores:[]
@@ -286,10 +290,10 @@ document.querySelector('header small').textContent=specialty?venue:daily?'Daily 
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.19'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.20'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -314,7 +318,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.19')
+ u.searchParams.set('v','11.12.20')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -529,6 +533,7 @@ function showResult(){
   storeRound({scores:lastHole?[]:card,opponents:lastHole?[]:rivalCard,shots:0,x:0,z:0,complete:false,run:lastHole?null:run,...fresh})
   const next=new URL(location.href);next.searchParams.set('play','round');location.replace(next.href)
  }
+ coach?.shot({holed:true})
  $('guide').textContent=isPractice?'Practice complete':lastHole?'Round complete · Par '+parSum:title+' complete'
  if(!isPractice&&lastHole){
   const context={run,slot:key,slug,mode:config.mode,pars:course.map(h=>h.par)}
@@ -3232,6 +3237,7 @@ function finishTurn(X,Z,holed,penalty,moment,keepLanding=false){
   ball.visible=shadow.visible=true
   setup()
   if(penalty)$('guide').textContent=landed+' · +1 stroke · Hit again'
+  coach?.shot({detail:penalty?'Your shot incurred a penalty. Try a safer line.':title+' · '+detail+'.'})
  })
 }
 // Keep both players on the same contact clock. The forecast owns the wind,
@@ -4327,7 +4333,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.19')
+ home.searchParams.set('v','11.12.20')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4466,8 +4472,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.19'))
- else location.assign(homeScreenURL(location.href,'11.12.19'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.20'))
+ else location.assign(homeScreenURL(location.href,'11.12.20'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4579,6 +4585,11 @@ function startCourseIntro(manual=false,after){
 }
 $('load').textContent=''
 $('courseOverview').onclick=()=>startCourseIntro(true)
-if(!paired)startCourseIntro()
+if(training){
+ document.body.classList.add('training')
+ coach=tutorialCoach(training,{ready,retry:reset,exit:href=>{
+ const u=new URL(href);if(roundHost&&!u.searchParams.has('lesson'))roundHost.exit(href);else location.assign(href)
+}})
+}else if(!paired)startCourseIntro()
 if(roundHost?.context())audio.unlock()
 startAmbient()
