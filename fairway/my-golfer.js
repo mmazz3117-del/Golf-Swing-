@@ -1,10 +1,11 @@
 // The editor owns a temporary copy until the entire golfer is saved.
-import {outfits,previewLook} from './looks.js?v=11.12.18'
-import {changeStyle,escapeText} from './studio.js?v=11.12.18'
+import {outfits,previewLook} from './looks.js?v=11.12.19'
+import {changeStyle,escapeText} from './studio.js?v=11.12.19'
 import {sponsorChoices,signSponsor} from './sponsors.js?v=11.6.1'
 
 import {cast,playerKits} from './cast.js?v=11.9.2'
-import {castChoices,firstIn} from './shop-floor.js?v=11.12.18'
+import {switchCharacter} from './wardrobe.js?v=11.12.19'
+import {castChoices,firstIn} from './shop-floor.js?v=11.12.19'
 const free=new Set([...playerKits.map(o=>o.id),'tide','coral','pine','iris','watchhill','newport','wickford','bristol'])
 const tones={'':'Original','#f7d1b1':'Light','#e6ae7e':'Warm','#b5754f':'Tan','#875039':'Deep','#573327':'Rich'}
 const shades={'#302018':'Espresso','#4a291d':'Chestnut','#a14e2e':'Copper','#d9b871':'Blond','#998d82':'Silver','#e0ddcf':'White'}
@@ -66,7 +67,7 @@ export function editGolfer(player,{step=1,first=false,onSave,onCancel}={}){
   dialog.querySelectorAll('canvas').forEach(canvas=>{
    const model={...draft}
    if(canvas.dataset.model){model.character='';changeStyle(model,'preset',canvas.dataset.model)}
-   if(canvas.dataset.actor)model.character=canvas.dataset.actor
+   if(canvas.dataset.actor)Object.assign(model,switchCharacter(model,canvas.dataset.actor))
    canvas.classList.toggle('mg-left',!!model.left)
    previewLook(canvas,model,'head')
   })
@@ -131,7 +132,7 @@ export function editGolfer(player,{step=1,first=false,onSave,onCancel}={}){
   if('next' in b.dataset){next();return}
   if(b.dataset.styleTab){
    guests=b.dataset.styleTab==='guests'
-   if(!guests)draft.character=''
+   if(!guests)Object.assign(draft,switchCharacter(draft,''))
    draw();return
   }
   if(b.dataset.series&&firstIn(b.dataset.series)){
@@ -139,7 +140,7 @@ export function editGolfer(player,{step=1,first=false,onSave,onCancel}={}){
    draw();return
   }
   if(cast.some(c=>c.id===b.dataset.guest)){
-   draft.character=b.dataset.guest
+   Object.assign(draft,switchCharacter(draft,b.dataset.guest))
    for(const item of dialog.querySelectorAll('[data-guest]')){
     item.setAttribute('aria-pressed',String(item===b))
     item.querySelector('i').textContent=item===b?'✓':''
@@ -149,8 +150,9 @@ export function editGolfer(player,{step=1,first=false,onSave,onCancel}={}){
   if(deal!==undefined){
    if(!signSponsor(draft,deal))return
   }else if(field==='preset'){
+   Object.assign(draft,switchCharacter(draft,''))
    if(!changeStyle(draft,field,value))return
-   draft.character='';guests=false
+   guests=false
   }else if(field==='look'){
    if(!wardrobe.some(o=>o.id===value))return
    draft.look=value

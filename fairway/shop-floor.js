@@ -35,7 +35,7 @@ export function characterStage(p,selected,editable=true,collection='',name='My l
      !on?'<button class="customKit" data-keep>Cancel</button>':editable&&!c?'<button class="customKit" data-edit-look>Edit my look ›</button>':''}</div>
  </section>`+
  (active?'<button data-base-look class="useBase"><span>My custom look</span><b>Preview '+name+' ›</b></button>':'')+castChoices(choice,active,series)+
- '<p class="tip">Tap a portrait to preview. Confirm your choice to play as that golfer. Your name, swing hand, gear and scores stay with you.</p>'
+ '<p class="tip">Tap a portrait to preview. Confirm your choice to play as that golfer. Each golfer keeps their own wardrobe. Your name, swing hand, clubs, points and scores stay with you.</p>'
 }
 export function baseNotice(p){
  const guest=actor(p.character)

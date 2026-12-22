@@ -1,4 +1,4 @@
-import {skinMap} from './celebration-face.js?v=11.12.18'
+import {skinMap} from './celebration-face.js?v=11.12.19'
 // Right-handed profile. Model the small details in millimetres, then emit a
 // single indexed mesh in metres so the whole head costs one draw call.
 export function createHead(T,kit={}) {

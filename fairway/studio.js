@@ -1,10 +1,10 @@
-import {racks,rackArt} from './wardrobe-rack.js?v=11.12.18'
+import {racks,rackArt} from './wardrobe-rack.js?v=11.12.19'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
-import {outfits} from './looks.js?v=11.12.18'
-import {modelStore} from './shop-floor.js?v=11.12.18'
+import {outfits} from './looks.js?v=11.12.19'
+import {modelStore} from './shop-floor.js?v=11.12.19'
 import {productArt} from './catalog-art.js?v=11.12.16'
 
-import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=11.12.18'
+import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=11.12.19'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']
@@ -179,7 +179,7 @@ export function appearanceControl(p){
  return '<div class="appearanceMode"><b>Golfer appearance</b><div class="switches" role="group" aria-label="Golfer appearance">'+
  option('render-mode','realistic','Realistic',mode==='realistic')+
  option('render-mode','tailored','Full 3D wardrobe',mode==='tailored')+'</div><small>'+
- (mode==='realistic'?'Original lifelike swing photos. Colors carry over; advanced clothing shapes use the closest classic style.':'Full custom clothing shapes, shown on a 3D golfer.')+'</small></div>'
+ (mode==='realistic'?'Lifelike swing photos for every golfer. Special costumes and clothing shapes use the closest classic style.':'Full custom clothing shapes, shown on a 3D golfer.')+'</small></div>'
 }
 export function accessoryStore(p,section='tops'){
  if(!Object.hasOwn(wardrobeTabs,section))section='tops'

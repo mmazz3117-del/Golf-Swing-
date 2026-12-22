@@ -1,4 +1,4 @@
-import {previewLook} from './looks.js?v=11.12.18'
+import {previewLook} from './looks.js?v=11.12.19'
 import {relative} from './scoreboard.js?v=11.10.3'
 
 const portraits={finn:'dev',ellis:'graham',reed:'malik',cora:'luz',kenji:'ren',priya:'imani',hugo:'marco',noor:'zara',diego:'cruz',marin:'mina',eli:'west',inez:'vesper',jules:'blitz',maeve:'maeve',sol:'sundown'}

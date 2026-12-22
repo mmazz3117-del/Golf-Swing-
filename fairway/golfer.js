@@ -1,7 +1,7 @@
-import {tailoredKit,printFabric} from './wardrobe.js?v=11.12.18'
+import {tailoredKit,printFabric} from './wardrobe.js?v=11.12.19'
 import {woodSwing} from './club-models.js?v=11.11.6'
 import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.12.7'
-import {createHead} from './head.js?v=11.12.18'
+import {createHead} from './head.js?v=11.12.19'
 import {asCharacter} from './cast.js?v=11.9.2'
 
 // Bake a single continuous fold field into the existing UV atlas. The arms

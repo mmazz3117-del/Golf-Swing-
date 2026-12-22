@@ -22,6 +22,19 @@ export const hasWardrobe=p=>!!p&&(wardrobeKeys.some(k=>!!p[k]&&p[k]!==Object.key
 // survive either render mode, including old saves.
 export const golferRenderMode=p=>p?.renderMode==='tailored'?'tailored':'realistic'
 export const usesTailoredRig=p=>golferRenderMode(p)==='tailored'&&hasWardrobe(p)
+// Switching actors always starts with their own wardrobe, not the former golfer’s.
+// Store clothing separately without altering the player’s identity, score or equipment.
+const clothingKeys=['renderMode','look','hat','shades','glove','shoes','hatChosen','shadesChosen','gloveChosen','shoesChosen','outfitChosen',...wardrobeKeys]
+export const clothingSnapshot=p=>Object.fromEntries(clothingKeys.filter(k=>Object.hasOwn(p,k)).map(k=>[k,p[k]]))
+export function switchCharacter(p,next){
+ if((p.character||'')===next)return p
+ const before=p.character||''
+ const saved={...(p.characterWardrobes||{}),[before]:clothingSnapshot(p)}
+ // Keep an original custom look for older saves made while using a guest.
+ if(before&&!Object.hasOwn(saved,''))saved['']={...clothingSnapshot(p),renderMode:'realistic'}
+ const outfit=saved[next]||{...clothingSnapshot(p),...restoreWardrobe(),renderMode:'realistic',hatChosen:false,shadesChosen:false,gloveChosen:false,shoesChosen:false,outfitChosen:false}
+ return {...p,...outfit,character:next,characterWardrobes:saved}
+}
 export function photoWardrobe(p){
  const kit=restoreWardrobe(p)
  const pattern=kit.topPattern==='auto'?p.pattern:kit.topPattern==='solid'?null:kit.topPattern

@@ -1,5 +1,5 @@
 import {asCharacter,cast,playerKits} from './cast.js?v=11.9.2'
-import {photoWardrobe} from './wardrobe.js?v=11.12.18'
+import {photoWardrobe} from './wardrobe.js?v=11.12.19'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -571,7 +571,7 @@ export async function previewLook(canvas,player,mode='full'){
  // Use the same studio portrait in the roster, editor, HUD and active
  // Classic card. Full swing previews are reserved for fitted outfits.
  const person=player?.character&&cast.find(c=>c.id===player.character)
- const photo=!!person&&!player.fittingPreview&&mode!=='glove'&&(person.series==='classic'||mode==='head'||mode==='portrait')
+ const photo=!!person&&!player.fittingPreview&&mode!=='glove'&&(mode==='head'||mode==='portrait')
  if(canvas.classList?.toggle)canvas.classList.toggle('photoCard',photo)
  if(photo){
   const sheet=await source(person.series).catch(()=>null)

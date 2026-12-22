@@ -1,4 +1,4 @@
-import {puttingHair} from './looks.js?v=11.12.18'
+import {puttingHair} from './looks.js?v=11.12.19'
 
 // The golfer releases the trailing hand and reacts to the score. Joint
 // positions are in the native swing frame. Keep the measured sleeve, skin,

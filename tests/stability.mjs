@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.18/)
+ assert.match(html,/V11\.12\.19/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -572,4 +572,18 @@ check('Existing wardrobes never silently switch away from realistic play',()=>{
  assert.equal(p.points,3256)
  assert.match(appearanceControl(p),/data-render-mode="realistic" aria-pressed="true"/)
  assert.match(appearanceControl({...p,renderMode:'tailored'}),/data-render-mode="tailored" aria-pressed="true"/)
+})
+
+import {switchCharacter} from '../fairway/wardrobe.js'
+check('Switching between guests restores distinct wardrobes and preserves custom look',()=>{
+ const base={...restoreKit({topColor:'plum',topPattern:'plaid',hat:'beanie',shoes:'neon'},[]),name:'Matty',character:'',points:3256,hatChosen:true,shoesChosen:true}
+ const blitz=switchCharacter(base,'blitz')
+ assert.equal(blitz.topColor,'auto');assert.equal(asCharacter(blitz).hat,'none');assert.equal(asCharacter(blitz).shirt,'#056469')
+ assert.equal(blitz.points,3256);assert.equal(blitz.name,'Matty')
+ const mina=switchCharacter(blitz,'mina')
+ assert.equal(asCharacter(mina).shirt,'#07a0b5');assert.equal(asCharacter(mina).preset,'woman')
+ const back=switchCharacter(mina,'');assert.equal(back.topColor,'plum');assert.equal(back.hat,'beanie');assert.equal(back.shoes,'neon');assert.equal(back.points,3256)
+ const existing=switchCharacter({...base,character:'blitz'},'');assert.equal(existing.hat,'beanie')
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(game,/isClassic\(golfer.character\)\&\&golferRenderMode\(golfer\)==='tailored'/)
 })
