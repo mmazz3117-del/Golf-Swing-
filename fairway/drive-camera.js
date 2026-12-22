@@ -9,7 +9,7 @@ export function driveCameras({path,ground,aspect,safeSide=1}){
  const length=hypot(ex-sx,ez-sz)
  if(length<90||!Number.isFinite(length))return null
  const dx=(ex-sx)/length,dz=(ez-sz)/length
- const sideStart=.235,frontStart=.575
+ const sideStart=.155,frontStart=.605
  const bank=clamp(24/aspect**.25,21,38)
  const point=(along,offset)=>[sx+dx*along-dz*offset,sz+dz*along+dx*offset]
  const flight=(t)=>{
@@ -18,13 +18,15 @@ export function driveCameras({path,ground,aspect,safeSide=1}){
  }
  const rail=(t,name,side=1)=>{
   if(name==='side'){
-   const p=smooth((t-sideStart)/(frontStart-sideStart))
-   const [x,z]=point(length*mix(.29,.54,p),side*bank)
+   // Keep the dolly slower than the ball and never pull it back across
+   // the frame while the dolly overtakes the middle of the trajectory.
+   const p=clamp((t-sideStart)/(frontStart-sideStart),0,1)
+   const [x,z]=point(length*mix(.19,.43,p),side*bank)
    return [x,z]
   }
   // Stay downrange of the final lie even when a fast drive runs out.
   const p=smooth((t-frontStart)/(1-frontStart))
-  return point(length+mix(18,11,p),side*mix(bank*.53,bank*.43,p))
+  return point(length+mix(22,17,p),side*mix(bank*.77,bank*.62,p))
  }
  const clearance=(name,start,end,side)=>{
   let y=-Infinity
@@ -41,12 +43,16 @@ export function driveCameras({path,ground,aspect,safeSide=1}){
   return y
  }
  const preferred=safeSide<0?-1:1
- const choose=(name,start,end)=>{
-  const a=clearance(name,start,end,preferred),b=clearance(name,start,end,-preferred)
-  return b+4<a?{side:-preferred,y:b}:{side:preferred,y:a}
- }
- const side=choose('side',sideStart,frontStart)
- const front=choose('front',frontStart,1)
+ // Both cameras must be on the same side of the direction of play.
+ // If one side has a high bank, mirror both views, never just one.
+ const route=side=>({
+  side,across:clearance('side',sideStart,frontStart,side),
+  incoming:clearance('front',frontStart,1,side)
+ })
+ const first=route(preferred),other=route(-preferred)
+ const chosen=other.across+other.incoming+4<first.across+first.incoming?other:first
+ const side={side:chosen.side,y:chosen.across}
+ const front={side:chosen.side,y:chosen.incoming}
  if(!Number.isFinite(side.y+front.y))return null
  return {
   frame(t,x,z,lift){
@@ -56,8 +62,14 @@ export function driveCameras({path,ground,aspect,safeSide=1}){
    const height=ground(x,z)+lift
    // Keep a little breathing room above the ball without allowing
    // narrow portrait screens to lose it at a cut.
-   const headroom=clamp(hypot(u-x,v-z)*.08,.7,3.6)
-   return {name,eye:[u,shot.y,-v],target:[x,height+headroom,-z]}
+   const headroom=clamp(hypot(u-x,v-z)*.064,.6,3)
+   // Give the ball a small, continuous sweep across the screen.
+   // At the cut both views place it on the same side of the frame.
+   const horizontal=hypot(u-x,v-z)
+   const sweep=clamp((t-sideStart)/(.89-sideStart),0,1)
+   const offset=shot.side*(sweep-.5)*horizontal*clamp(aspect*.15,.063,.25)
+   const rightX=(z-v)/horizontal,rightZ=(x-u)/horizontal
+   return {name,eye:[u,shot.y,-v],target:[x+rightX*offset,height+headroom,-z+rightZ*offset]}
   }
  }
 }

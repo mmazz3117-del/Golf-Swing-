@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.8/)
+ assert.match(html,/V11\.12\.9/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -480,14 +480,40 @@ check('Drive cameras frame the live ball at both cuts in portrait and landscape'
   const path=forecast({x:5,z:12,dir:.24,length:239,wind,grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
   const cam=new Three.PerspectiveCamera(42,aspect,.02,1200)
   const rails=driveCameras({path,ground,aspect})
-  assert.equal(rails.frame(.234,...path.at(.234)),null)
-  for(let n=235;n<=1000;n++){
+  assert.equal(rails.frame(.154,...path.at(.154)),null)
+  for(let n=155;n<=1000;n++){
    const t=n/1000,[x,z,h]=path.at(t),frame=rails.frame(t,x,z,h)
-   assert.equal(frame.name,t<.575?'side':'front')
+   assert.equal(frame.name,t<.605?'side':'front')
    cam.position.set(...frame.eye);cam.lookAt(...frame.target);cam.updateMatrixWorld()
    const p=new Three.Vector3(x,ground(x,z)+h,-z).project(cam)
    assert.ok(Math.abs(p.x)<.50&&Math.abs(p.y)<.65&&p.z<1,'Ball in frame at '+t)
    assert.ok(frame.eye[1]>ground(frame.eye[0],-frame.eye[2]))
   }
+ }
+})
+check('The ball travels across both drive views in the same screen direction',()=>{
+ for(const aspect of [.43,1.8])for(const safeSide of [-1,1])for(const wind of [[8,-3],[-11,5]]){
+  const ground=(x,z)=>Math.max(0,21-Math.hypot(x-19,z-210)/2.4)
+  const path=forecast({x:0,z:0,dir:.03,length:248,wind,grade:[0,0],height:ground,clubName:'Driver',surface:()=>'Fairway'})
+  const film=driveCameras({path,ground,aspect,safeSide})
+  const dir=[],screen=[]
+  const cam=new Three.PerspectiveCamera(42,aspect,.02,1200)
+  const project=t=>{
+   const [x,z,h]=path.at(t)
+   return new Three.Vector3(x,h+ground(x,z),-z).project(cam).x
+  }
+  for(let i=156;i<980;i+=3){
+   const t=i/1000,f=film.frame(t,...path.at(t))
+   cam.position.set(...f.eye);cam.lookAt(...f.target);cam.updateMatrixWorld()
+   dir.push(Math.sign(project(t+.002)-project(t-.002)))
+   screen.push(project(t))
+  }
+  assert.equal(new Set(dir).size,1,'camera cut must not cross the direction of play')
+  // Verify both the perceived trajectory and the actual position before
+  // and after the cut. The camera may settle gently once the ball lands.
+  assert.ok((screen[210]-screen[0])*dir[0]>.06)
+  const cut=Math.ceil((605-156)/3)
+  assert.ok(Math.abs(screen[cut]-screen[cut-1])<.04)
+  for(let j=1;j<cut+50;j++)assert.ok((screen[j]-screen[j-1])*dir[0]>-.003)
  }
 })
