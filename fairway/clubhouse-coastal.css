@@ -145,3 +145,68 @@
 #clubhouse .appearanceMode .switches button[aria-pressed=true]{background:var(--clubBlue);color:white;border-color:var(--clubBlue)}
 #clubhouse .appearanceMode small{display:block;font-size:.72rem;line-height:1.28;margin-top:5px;color:var(--clubText)}
 #clubhouse .playerStage+.useBase{margin:8px 0}
+
+/* The Locker is personal styling; the Pro Shop is for performance gear. */
+#clubhouse[data-section=outfits]{--clubBg:#eee9e0;--clubCard:#fbf8f2;--clubLine:#cbbfb2;--clubBlue:#72563d}
+#clubhouse[data-section=outfits] nav{background:#e4dbcd}
+#clubhouse[data-section=outfits] nav button[aria-pressed=true]{background:#72563d;border-color:#72563d}
+#clubhouse[data-section=outfits] .useBase span{color:#385563}
+#clubhouse .lockerNav{display:grid;grid-template-columns:1.15fr 1fr;gap:5px;flex:none;margin:0 0 7px}
+#clubhouse .lockerNav button{min-height:41px;padding:5px;color:#4d392b;border:1px solid #cbbfb2;background:#fcf9f2;border-radius:9px;font-size:clamp(12px,3.2vw,15px);white-space:normal;line-height:1.15}
+#clubhouse .lockerNav button[aria-pressed=true]{background:#72563d;color:#fff;border-color:#72563d}
+#clubhouse #clubPanel[data-wardrobe=true]{--wardrobe-height:clamp(110px,16dvh,150px);padding-bottom:0}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeDock{padding:0 0 7px;background:var(--clubBg)}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero{grid-template-columns:minmax(0,50%) minmax(0,1fr);background:linear-gradient(115deg,#605347,#302c28);border-radius:12px}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero.wardrobeExpanded canvas{height:clamp(175px,27dvh,244px)}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero h3{font-size:clamp(16px,4.4vw,24px)}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero p{font-size:.76rem}
+#clubhouse .wardrobeHero .previewSize{margin-top:6px;background:#ffffff12;border:1px solid #ffffff55;color:#fff;min-height:32px;padding:4px 8px;border-radius:7px;font-size:12px;line-height:1.1}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin-bottom:7px;scrollbar-width:none}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs button{white-space:nowrap;flex:1 0 auto;padding:5px 9px;min-height:39px;font-size:12px}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs button[aria-pressed=true]{background:#72563d;border-color:#72563d}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeScroll{flex:1 1 0;min-height:0;padding:0 2px 12px;scroll-padding-block:5px 14px}
+#clubhouse #clubPanel[data-wardrobe=true] .rackGrid{gap:8px}
+#clubhouse #clubPanel[data-wardrobe=true] .rackGrid button{background:#fffdf8;border-color:#d4c7b7;min-height:104px;grid-template-rows:clamp(60px,17vw,86px) minmax(34px,1fr)}
+#clubhouse #clubPanel[data-wardrobe=true] .rackGrid button[aria-pressed=true]{border-color:#72563d;box-shadow:inset 0 0 0 1px #72563d;background:#f1e6d3}
+#clubhouse #clubPanel[data-wardrobe=true] .rackPhoto{background:linear-gradient(145deg,#fffcf6,#e5d9c6)}
+#clubhouse #clubPanel[data-wardrobe=true] .rackLabel{color:#3e3025}
+#clubhouse #clubPanel[data-wardrobe=true]>.lineup{margin:3px 0}
+#clubhouse:has(#clubPanel[data-wardrobe=true]){height:min(90dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px),765px);padding-bottom:8px}
+#clubhouse:has(#clubPanel[data-wardrobe=true]) #clubNotice:empty{display:none}
+#clubhouse:has(#clubPanel[data-wardrobe=true]) #clubNotice:not(:empty){margin:2px 12px 0;padding:2px;min-height:0}
+@media(max-width:550px){
+ #clubhouse:has(#clubPanel[data-wardrobe=true]) form{margin-bottom:7px}
+ #clubhouse:has(#clubPanel[data-wardrobe=true]) nav button{height:43px}
+ #clubhouse #clubPanel[data-wardrobe=true]{padding-inline:10px}
+}
+@media(max-height:510px) and (min-width:550px){
+ #clubhouse #clubPanel[data-wardrobe=true]{display:flex;gap:0}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeDock{display:block}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero{grid-template-columns:1fr 1fr}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero canvas{height:80px}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero>div{display:block}
+ #clubhouse #clubPanel[data-wardrobe=true] .wardrobeHero.wardrobeExpanded canvas{height:125px}
+ #clubhouse #clubPanel[data-wardrobe=true] .rackGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* Purchase controls never scroll away from the selected club. */
+#clubhouse #clubSelection:not([hidden]){flex:none;padding:8px 13px 0;border-top:1px solid #b4c9d3;background:#e2e9ee}
+#clubhouse #clubSelection[hidden]{display:none}
+#clubhouse .shopSelection{display:grid;gap:6px;background:#fff;border:1px solid #b6ccd6;border-radius:12px;padding:9px 10px;color:#173b49;box-shadow:0 -2px 9px #23465d14}
+#clubhouse .selectedCopy{display:grid;gap:2px}
+#clubhouse .selectedCopy strong{font-size:15px;line-height:1.12}
+#clubhouse .selectedCopy small{font-size:11px;line-height:1.25;color:#315565}
+#clubhouse .shopSelection .kitSale{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
+#clubhouse .shopSelection .kitSale:has(>button:only-child){grid-template-columns:1fr}
+#clubhouse .shopSelection .kitSale button{min-height:42px;height:auto;padding:5px 7px;font-size:13px;white-space:normal;border-radius:9px}
+#clubhouse .shopSelection #testGear{background:#f1f7fa;color:#126378;border-color:#a7c3ce}
+#clubhouse .shopSelection #testGear svg{width:16px;height:16px}
+#clubhouse #clubSelection .gold{background:#cde8a9;color:#193624;border-color:#87b365}
+#clubhouse #clubSelection .gold:disabled{background:#e2ecee;color:#466373;border-color:#b4c9d3}
+@media(max-height:540px){#clubhouse .selectedCopy small{max-height:2.6em;overflow:auto}#clubhouse .shopSelection{padding:5px}}
+
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs button{padding:4px 2px;min-width:0;font-size:clamp(10px,3vw,12px)}
+#clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs button:last-child{grid-column:auto}
+#clubhouse .selectedCopy small{font-weight:500;text-transform:none;letter-spacing:0}
+#clubhouse .selectedCopy strong{font-family:system-ui;font-style:normal;letter-spacing:0}

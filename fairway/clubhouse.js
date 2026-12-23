@@ -4,10 +4,10 @@ import {clubModel,restoreClubChoices} from './club-models.js?v=11.12.22'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
 import {careerBook,validPlayer} from './career.js?v=11.9.2'
-import {editGolfer} from './my-golfer.js?v=11.12.22'
+import {editGolfer} from './my-golfer.js?v=11.12.23'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.12.19'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=11.12.22'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=11.12.23'
 import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=11.12.19'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {openRange} from './range.js?v=11.12.22'
@@ -16,7 +16,7 @@ import {recordsPanel,savedChallengeRounds} from './records.js?v=11.11.4'
 import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.12.22'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields,isClassic} from './cast.js?v=11.9.2'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.12.22'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.12.23'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -182,7 +182,7 @@ export function clubhouse(){
   // Inspecting a partner's records or equipment must not swap the order
   // of the two players and accidentally select a different round save.
   let profile=golfer?.id??config.first
-  let course=slug,tab=showRecords?'records':page==='upgrades'?'gear':page==='characters'?'golfer':'play',id=config.first,notice='',preview='',confirm='',bag='driver',wardrobeTab='tops'
+  let course=slug,tab=showRecords?'records':page==='upgrades'?'gear':page==='characters'?'golfer':'play',id=config.first,notice='',preview='',confirm='',bag='driver',wardrobeTab='tops',lockerPage='wardrobe',wardrobeExpanded=false
   if(golfer){id=profile;if(inCareer)choose()}
   let collection=collectionFor(players[id].look),section='cast',view='',showSaved=false,selectedKit='',guest=null,collectionTab=''
   const shopOrder={clubs:'slot',balls:'slot'}
@@ -266,13 +266,12 @@ export function clubhouse(){
     previous.map(q=>'<button data-restore="'+q.id+'">'+esc(q.name)+' · '+(careers[q.id]?'Season '+careers[q.id].number+' · '+careers[q.id].results.length+' events':q.holes+' holes played')+' ›</button>').join('')+'</details>'
   }
   function extras(p){
-   if(bag==='accessories')return accessoryStore(p,wardrobeTab)
    if(bag==='balls')return colorStore(p,balls,shopOrder.balls)
    if(['woods','hybrid','irons','wedges'].includes(bag))return clubModelStore(p,bag,preview)
    return upgradeStore(p,bag==='putter'?bag:selectedKit,shopOrder.clubs)
   }
   function render(reset=false){
-   panel.dataset.wardrobe=String(tab==='gear'&&bag==='accessories')
+   panel.dataset.wardrobe=String(tab==='outfits'&&lockerPage==='wardrobe')
    const top=reset?0:(panel.querySelector('.wardrobeScroll')??panel).scrollTop
    const active=document.activeElement
    const focus=active&&panel.contains(active)&&Object.keys(active.dataset)[0]
@@ -292,14 +291,22 @@ export function clubhouse(){
     markup+=section==='cast'?characterStage(p,guest,p===player,collectionTab,p.created?esc(p.name):'My look'):creator(editorProfile(p),section,edit,view,{guest:!!p.character})
     if(p===player)markup+=sponsorStrip(p)
    }
-   if(tab==='outfits')markup+=baseNotice(p)+locker(p,collection,preview,prices,view,showSaved)
+   if(tab==='outfits'){
+    markup+='<div class="lockerNav" role="group" aria-label="Locker views">'+choice('locker-page','wardrobe','Clothing & accessories',lockerPage==='wardrobe')+choice('locker-page','outfits','Outfits & saved looks',lockerPage==='outfits')+'</div>'
+    markup+=lockerPage==='wardrobe'?accessoryStore(p,wardrobeTab,wardrobeExpanded):baseNotice(p)+locker(p,collection,preview,prices,view,showSaved)
+   }
    if(tab==='gear')markup+=shop(p,bag,preview,()=>extras(p))
    if(tab==='gear')markup+='<details class="shopHelp"><summary>Points &amp; equipment rules</summary>'+tip('Daily Three uses standard gear. You can remove or refit any purchased upgrade for free.')
-   if(tab==='outfits'||tab==='gear')markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Finish an 18-hole tournament for 350 more, plus bonuses. Practice earns no points.')
+   if(tab==='gear')markup+=tip('Earn 25 pts per hole, 35 for par or 45 for birdie or better. Finish an 18-hole tournament for 350 more, plus bonuses. Practice earns no points.')
    if(tab==='gear'&&p.rewards.events)markup+=tip('Tournament bonuses earned · '+count(p.rewards.earned)+' pts across '+p.rewards.events+(p.rewards.events===1?' event':' events'))
    if(tab==='gear')markup+='</details>'
    const expanded=panel.querySelector('.otherItems')?.open
    panel.innerHTML=markup
+   const dock=$('clubSelection')
+   dock.replaceChildren()
+   const selected=panel.querySelector('.shopSelection')
+   if(selected)dock.append(selected)
+   dock.hidden=!selected
    const wardrobeScroll=panel.querySelector('.wardrobeScroll')
    const shopHelp=panel.querySelector('.shopHelp')
    if(wardrobeScroll&&shopHelp)wardrobeScroll.append(shopHelp)
@@ -470,9 +477,9 @@ export function clubhouse(){
     $('shopSort').focus({preventScroll:true})
    }
   }
-  panel.onclick=e=>{
+  const panelClick=e=>{
    const b=e.target.closest('button')
-   if(!b||b.disabled||!panel.contains(b))return
+   if(!b||b.disabled||!(panel.contains(b)||$('clubSelection').contains(b)))return
    const a=b.dataset
    notice=''
    if('sponsor'in a)return editProfile({step:3,done:refresh})
@@ -574,14 +581,16 @@ export function clubhouse(){
    else if(a.renderMode&&['realistic','tailored'].includes(a.renderMode)){
     return setOption('renderMode',a.renderMode,a.renderMode==='realistic'?'Realistic golfer in play':'Full 3D wardrobe in play')
    }
-   else if('wardrobeOpen'in a){tab='gear';bag='accessories';preview=selectedKit='';render(true);return}
+   else if('wardrobeOpen'in a){tab='outfits';lockerPage='wardrobe';preview=selectedKit='';render(true);return}
+   else if(a.lockerPage&&['wardrobe','outfits'].includes(a.lockerPage)){lockerPage=a.lockerPage;preview=view='';showSaved=false;render(true);return}
+   else if('previewSize'in a){wardrobeExpanded=!wardrobeExpanded;render();return}
    else if(a.wardrobeTab&&Object.hasOwn(wardrobeTabs,a.wardrobeTab)){wardrobeTab=a.wardrobeTab;render(true);return}
    else if(a.bag){bag=a.bag==='clubs'?'driver':a.bag;preview=selectedKit='';render(true);return}
    else if(a.standardClub&&['woods','hybrid','irons','wedges'].includes(bag)&&a.standardClub===bag){
     const choices={...current().clubChoices};delete choices[bag]
     return setOption('clubChoices',choices,'Extra club removed; your stock club stays in the bag')
    }
-   else if('rackItem'in a&&bag==='accessories'){
+   else if('rackItem'in a&&tab==='outfits'&&lockerPage==='wardrobe'){
     const p=current(),before={...p},choice=rackChoice(wardrobeTab,Number(a.rackItem))
     if(!choice)return
     for(const [part,value] of Object.entries(choice.kit)){
@@ -592,7 +601,7 @@ export function clubhouse(){
     else notice=choice.name+' equipped'
     refresh();return
    }
-   else if(a.shopStyle&&bag==='accessories'){
+   else if(a.shopStyle&&tab==='outfits'&&lockerPage==='wardrobe'){
     const p=current(),before={...p},part=a.part
     if(!['hat','shades','glove','shoes',...wardrobeKeys].includes(part)||!changeStyle(p,part,a.shopStyle))return
     if(!wardrobeKeys.includes(part))p[part+'Chosen']=true
@@ -647,6 +656,8 @@ export function clubhouse(){
    else return
    render()
   }
+  panel.onclick=panelClick
+  $('clubSelection').onclick=panelClick
   render(true);modal.showModal()
  }
  return {config,other,players,player,saveGolfer,edit:editProfile,modeName,badge,award,open,credit,catchup:catchup[first],key:slug=>keyFor(slug,config)}

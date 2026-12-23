@@ -36,7 +36,7 @@ function piece(list,x,y,w,h,render){
  return ctx=>ctx.drawImage(c,x,y)
 }
 
-export function greenReaction(source,golfer,{score,par,penalty,putt},glove){
+export function greenReaction(source,golfer,{score,par,penalty,putt,gesture},glove){
  const female=golfer.preset==='woman'
  const r=female?woman:man
  const {hip,neck,shoulder,elbow,fist}=r
@@ -113,46 +113,41 @@ export function greenReaction(source,golfer,{score,par,penalty,putt},glove){
  function draw(p,t){
   const ease=(a,b)=>smooth((t-a)/(b-a))
   const beat=(a,b,c)=>ease(a,b)-ease(b,c)
-  const stand=ease(.015,.40),look=ease(.015,.26)
-  const settle=ease(.63,.96)
-  const miss=result<0
-  // The fist comes up with the shoulder, then the elbow drives down
-  // on the accent. The largest scores get a second, shorter pump.
-  const up=good?ease(.07,.375):ease(.11,.41)
-  const punch=good?ease(.39,.515):ease(.44,.63)
-  const again=huge?beat(.505,.65,.76):0
-  const down=miss?0:good?beat(.375,.51,.705)+again*.6:beat(.41,.62,.77)
-  const easeOut=good?ease(huge?.76:.65,1):ease(.64,.975)
-  const spine=(miss?-9*stand+6*settle:-16*stand+4*settle+3*down)*rad
+  const stand=ease(.025,.35),look=ease(.03,.22),settle=ease(.74,.98)
+  const nod=gesture==='nod',salute=gesture==='salute',double=gesture==='double'||gesture==='roar'
+  const miss=result<0,ace=score===1&&!penalty
+  const up=nod?0:salute?beat(.12,.42,.86):beat(.09,.35,.66)
+  const accent=nod?0:salute?.12*beat(.42,.57,.75):beat(.32,.43,.63)
+  const again=double?beat(.53,.70,.96):0
+  const headDip=nod?beat(.28,.43,.62):.38*accent
+  const spine=(-7*stand+3*settle+2.5*accent)*rad
   const breath=sin(t*PI*2)
-  const pitch=miss?(-6*look+22*ease(.24,.55)-7*settle):
-   (-13*look+(good?14:17)*down+9*settle+2*breath)
-  const leanX=miss?5*stand:6*down+3*breath
-  const lift=miss?4*stand:-2*stand+6*down+1.5*breath
+  const pitch=-7*look+15*headDip+4*settle+1*breath
+  const leanX=3*stand+3*accent+2*again
+  const lift=-3*stand+3*accent+2*again
   const dx=shoulder[0]-hip[0],dy=shoulder[1]-hip[1]
   const joint=[hip[0]+leanX+dx*cos(spine)-dy*sin(spine),hip[1]+lift+dx*sin(spine)+dy*cos(spine),0]
-  const ace=score===1&&!penalty
-  const high=ace?59:huge?46:good?37:21
-  const a=9+(miss?-11*stand:(high-9)*up-(high+18)*punch+55*again+20*easeOut)
-  const b=12+(miss?7*look+5*settle:
-   (ace?151:huge?144:good?132:80)*up-(good?45:27)*punch+45*again-(huge?95:good?84:49)*easeOut)
+  // Keep the elbow below the shoulder and the hand within an ordinary
+  // celebratory range, rather than the old high repetitive fist.
+  const a=9+(nod?2*stand:salute?22*up:28*up-12*accent+22*again)
+  const b=12+(nod?7*stand:salute?70*up:85*up-26*accent+(ace?80:67)*again)
   p.clearRect(0,0,740,1110)
   const lag=ease(.11,.55)
-  const trailAngle=.48-.10*lag+.042*sin(t*PI*3)
+  const trailAngle=.43-.07*lag+(salute?-.18*up:.015*sin(t*PI*3))
   carry(p,[joint[0]-76,joint[1]+2,-150],.31+.055*stand,trailAngle,-.29+.21*lag-.06*sin(PI*3*t))
   p.save()
   p.clip(legs);p.drawImage(source,0,0);p.restore()
   p.save()
   p.translate(hip[0]+leanX,hip[1]+lift)
   p.rotate(spine);p.translate(-hip[0],-hip[1])
-  const nod=texture=>{
+  const headTurn=texture=>{
    p.save();p.translate(...neck);p.rotate(pitch*rad);p.translate(-neck[0],-neck[1]);texture(p);p.restore()
   }
   cut(p,female?'M225 200L259 201L263 249L224 240Z':'M221 175L254 185L262 236L220 217Z',-6,14)
-  nod(head);core(p);if(hair)nod(hair)
+  headTurn(head);core(p);if(hair)headTurn(hair)
   p.restore()
   const jointB=bone(p,sleeve,shoulder,elbow,joint,a*rad,.24*up)
-  bone(p,hand,elbow,fist,jointB,b*rad,.38*up-.17*easeOut)
+  bone(p,hand,elbow,fist,jointB,b*rad,.18*up+.12*again)
  }
  return {draw,dispose(){for(const part of list)part.width=part.height=0;list.length=0}}
 }

@@ -16,10 +16,10 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.12.22">
+<link rel="modulepreload" href="./launch.js?v=11.12.23">
 <link rel="stylesheet" href="./tutorial.css?v=11.12.22">
-<link rel="modulepreload" href="./clubhouse.js?v=11.12.22">
-<link rel="modulepreload" href="./studio.js?v=11.12.22">
+<link rel="modulepreload" href="./clubhouse.js?v=11.12.23">
+<link rel="modulepreload" href="./studio.js?v=11.12.23">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.12.22">
 <link rel="manifest" href="../ocean-state.webmanifest?v=11.9.2">
@@ -411,7 +411,7 @@ body.islandIntro #overlay{visibility:hidden}
 <link rel="stylesheet" href="./play-hud.css?v=11.11.7">
 <link rel="stylesheet" href="./pro-shop.css?v=11.11.1">
 <link rel="stylesheet" href="./roster.css?v=11.9.2">
-<link rel="stylesheet" href="./clubhouse-coastal.css?v=11.12.19">
+<link rel="stylesheet" href="./clubhouse-coastal.css?v=11.12.23">
 <style>
 .lunarRound #windNeedle{visibility:hidden}
 #playMoon,#playPrehistoric,#chooseMini{justify-content:space-between;border-color:#d8c18f80;background:linear-gradient(110deg,#234852,#183640);text-align:left;font-size:15px}
@@ -648,6 +648,7 @@ body.islandIntro #overlay{visibility:hidden}
  <form method="dialog"><strong>Clubhouse</strong><span id="balance"></span><button aria-label="Close clubhouse">×</button></form>
  <nav aria-label="Player options"><button id="playTab">Play</button><button id="golferTab">My Golfer</button><button id="outfitsTab">Locker</button><button id="gearTab">Pro Shop</button><button id="recordsTab">Records</button></nav>
  <div id="clubPanel"></div>
+ <div id="clubSelection" hidden></div>
  <div role="status" id="clubNotice"></div>
 </dialog>
 <dialog id="myGolfer" aria-label="My golfer"></dialog>
@@ -670,7 +671,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.12.22</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.12.23</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -796,8 +797,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.12.22</div>
+  <div class="welcome-version">V11.12.23</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.12.22" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.12.23" onerror="errorLoading()"></script></body></html>

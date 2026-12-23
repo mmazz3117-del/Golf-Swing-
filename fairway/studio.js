@@ -1,7 +1,7 @@
 import {racks,rackArt} from './wardrobe-rack.js?v=11.12.19'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.12.19'
-import {modelStore} from './shop-floor.js?v=11.12.22'
+import {modelStore} from './shop-floor.js?v=11.12.23'
 import {productArt} from './catalog-art.js?v=11.12.16'
 
 import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=11.12.19'
@@ -167,8 +167,8 @@ export function locker(p,collection,preview,prices,view,showSaved){
  <p class="tip">Save up to 12 combinations per golfer.</p>`
 }
 
-export const wardrobeTabs={tops:'Shirts',headwear:'Hats',footwear:'Shoes',bottoms:'Bottoms',extras:'Gloves & eyewear'}
-const wardrobeLabels={tops:'Shirt collection',headwear:'Hat collection',footwear:'Shoe collection',bottoms:'Bottoms collection',extras:'Gloves & eyewear'}
+export const wardrobeTabs={tops:'Shirts',headwear:'Hats',footwear:'Shoes',bottoms:'Bottoms',extras:'Extras'}
+const wardrobeLabels={tops:'Shirt collection',headwear:'Hat collection',footwear:'Shoe collection',bottoms:'Bottoms collection',extras:'Extras'}
 function tile(attr,id,label,art,selected,props){
  return option(attr,id,'<span class="rackPhoto">'+art+'</span><span class="rackLabel">'+label+'</span>',selected,props)
 }
@@ -188,18 +188,18 @@ export function appearanceControl(p){
  option('render-mode','tailored','Full 3D wardrobe',mode==='tailored')+'</div><small>'+
  (mode==='realistic'?'Lifelike swing photos for every golfer. Special costumes and clothing shapes use the closest classic style.':'Full custom clothing shapes, shown on a 3D golfer.')+'</small></div>'
 }
-export function accessoryStore(p,section='tops'){
+export function accessoryStore(p,section='tops',expanded=false){
  if(!Object.hasOwn(wardrobeTabs,section))section='tops'
  const kit={...restoreWardrobe(p),...asCharacter(p)}
  const available=racks[section]?.length??Object.keys(pieces.shades).length+Object.keys(pieces.glove).length
  return '<div class="wardrobe"><div class="wardrobeDock"><div class="wardrobeTabs" role="group" aria-label="Wardrobe categories">'+
  Object.entries(wardrobeTabs).map(([k,label])=>option('wardrobe-tab',k,label,k===section)).join('')+'</div>'+
- '<div class="wardrobeHero"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="Preview of your golfer’s outfit"></canvas><div><small>WARDROBE</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options · Tap to equip</p></div></div></div>'+
- '<div class="wardrobeScroll" role="region" aria-label="'+wardrobeLabels[section]+'" tabindex="0">'+appearanceControl(p)+optionsFor(kit,section)+'</div></div>'
+ '<div class="wardrobeHero '+(expanded?'wardrobeExpanded':'')+'"><canvas id="wardrobePlayer" class="'+(p.left?'mirrored':'')+'" role="img" aria-label="Preview of your golfer’s outfit"></canvas><div><small>MY LOCKER</small><h3>'+wardrobeLabels[section]+'</h3><p>'+available+' options · Tap to equip</p><button class="previewSize" data-preview-size aria-expanded="'+expanded+'">'+(expanded?'Smaller preview':'Larger preview')+'</button></div></div></div>'+
+ '<div class="wardrobeScroll" role="region" aria-label="'+wardrobeLabels[section]+'" tabindex="0">'+optionsFor(kit,section)+'</div></div>'
 }
 export function shop(p,slot,preview,extras){
- const department=slot==='ballType'||slot==='balls'?'balls':slot==='accessories'?'accessories':'clubs'
- const head=(department==='accessories'?'':'<div class="shopHero"><small>EQUIPMENT &amp; APPAREL</small><h2>Pro Shop</h2><p>Build your bag. Make it yours.</p></div>')+tabs('bag',{clubs:'Clubs',ballType:'Balls',accessories:'Wardrobe'},department==='balls'?'ballType':department)+
+ const department=slot==='ballType'||slot==='balls'?'balls':'clubs'
+ const head='<div class="shopHero"><small>PERFORMANCE EQUIPMENT</small><h2>Pro Shop</h2><p>Clubs, balls and fittings</p></div>'+tabs('bag',{clubs:'Clubs',ballType:'Balls'},department==='balls'?'ballType':department)+
  (department==='clubs'?'<div class="clubCategories" role="group" aria-label="Club categories">'+Object.entries({driver:'Drivers',woods:'Woods',hybrid:'Hybrids',irons:'Irons',wedges:'Wedges',putter:'Putters',fits:'Fittings'}).map(([id,label])=>option('bag',id,label,slot===id)).join('')+'</div><p class="shopCount">Pick a category to see its clubs.</p>':department==='balls'?tabs('bag',{ballType:'Ball models',balls:'Colors'},slot):'')
  return head+(products[slot]?modelStore(p,slot,preview,products[slot]):extras())
 }

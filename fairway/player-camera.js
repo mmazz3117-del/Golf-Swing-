@@ -1,13 +1,13 @@
 import {finishSource} from './looks.js?v=11.12.19'
 import {driveMotion} from './drive-motion.js?v=11.12.19'
-import {greenReaction} from './green-reaction.js?v=11.12.22'
+import {greenReaction} from './green-reaction.js?v=11.12.23'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 
 // Project the moving player and its silhouette from the same pose.
 // Hold the stance at the shot origin, with a fixed vertical
 // scale in world space. No changes to the ball, player pose or shot clock.
-export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,putt,penalty,score,par,view}){
+export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gesture,putt,penalty,score,par,view}){
  const hand=golfer.left?-1:1
  const finish=watch
  const build=1+.12*((golfer.build??50)-50)/50
@@ -44,7 +44,7 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,putt,p
   if(!live||!frame)return
   source=frame
   rig=finish?driveMotion(frame.body,golfer,reaction):
-   greenReaction(frame.body,golfer,{score,par,penalty,putt},frame.glove)
+   greenReaction(frame.body,golfer,{score,par,penalty,putt,gesture},frame.glove)
   pose(time)
  }).catch(error=>{
   // A low-memory canvas failure must never trap the player in a cutaway.
@@ -67,19 +67,19 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,putt,p
    const narrow=min(1,w/h*2.1)
    // The longer shot shows the club over the shoulder. The closer
    // green-side camera keeps the framing above the end of the shaft.
-   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.91,1.032,f)
-   const height=min(target,(1017-top)*w/((finish?527:457)*h*build))
+   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.66,.73,f)
+   const height=min(target,(1017-top)*w/((finish?527:470)*h*build))
    const scale=height*h/(1017-top),sx=scale*build,sy=scale*stature
-   const inset=finish?mix(.19,.159,f):mix(.205,.186,f)
+   const inset=finish?mix(.19,.159,f):mix(.12,.10,f)
    const ground=(inset+height)*h
-   const side=finish?mix(.293,.31,f):mix(.31,.296,f)
+   const side=finish?mix(.293,.31,f):mix(.46,.43,f)
    const offset=(side-.5)*min(w,.585*h)
    const px=w*.5+hand*offset
    // The camera and photo share a pinhole projection. A small lateral
    // truck reveals real parallax in the green, gallery and tree line.
    if(cam.fov!==(finish?40:37)){cam.fov=finish?40:37;cam.updateProjectionMatrix()}
    const focal=h/(2*tan(cam.fov*PI/360)),depth=nativeScale*focal/scale
-   const yaw=dir+hand*(finish?mix(.115,-.018,f):mix(-.39,-.18,f))
+   const yaw=dir+hand*(finish?mix(.115,-.018,f):gesture==='salute'?mix(-.31,-.08,f):gesture==='nod'?mix(-.16,-.31,f):mix(-.40,-.19,f))
    const pitch=atan((finish?.13:.085)*h/focal)
    const lateral=(px-w*.5)*depth/focal,vertical=(h*.5-ground)*depth/focal
    const back=depth*cos(pitch)+vertical*sin(pitch)

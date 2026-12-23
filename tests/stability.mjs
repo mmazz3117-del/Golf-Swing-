@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.22/)
+ assert.match(html,/V11\.12\.23/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -127,7 +127,7 @@ check('Flyover preserves reduced motion, saves, and normal golf audio; commentar
 })
 
 import {isFreshTee} from '../fairway/course-intro.js'
-import {shotReaction} from '../fairway/shot-reactions.js'
+import {shotReaction,celebrationStyle} from '../fairway/shot-reactions.js'
 check('Any fresh tee qualifies; resumes and a played second ball do not',()=>{
  assert.ok(isFreshTee({}))
  for(const state of [{shots:1},{x:3},{z:18},{complete:true},{balls:[{}, {shots:1}]}])assert.equal(isFreshTee(state),false)
@@ -647,4 +647,22 @@ check('New ball models have authentic effects and retain paid ownership',()=>{
  }
  assert.ok(forecast({...base,ballType:'tourspin'}).total<stock.total)
  assert.ok(forecast({...base,ballType:'crosswind'}).end[0]<stock.end[0])
+})
+
+check('Birdie celebrations rotate three styles and exceptional scores get distinct gestures',()=>{
+ assert.deepEqual([0,1,2].map(n=>celebrationStyle('birdie',n)),['nod','pump','salute'])
+ assert.equal(celebrationStyle('eagle',0),'double')
+ assert.equal(celebrationStyle('ace',1),'roar')
+})
+check('Equipment selections expose their own persistent purchase controls and wardrobe is separate',()=>{
+ const p={points:3000,owned:['wood7'],clubChoices:{woods:'wood7'}}
+ assert.match(clubModelStore(p,'woods','wood6'),/class="shopSelection"[\s\S]+data-buy="wood6"/)
+ assert.match(accessoryStore(p,'tops'),/data-preview-size/)
+ assert.doesNotMatch(accessoryStore(p,'tops'),/Golfer appearance/)
+ const js=readFileSync(new URL('../fairway/clubhouse.js',import.meta.url),'utf8')
+ assert.match(js,/dock.append\(selected\)/)
+ assert.match(js,/tab==='outfits'&&lockerPage==='wardrobe'/)
+ const studio=readFileSync(new URL('../fairway/studio.js',import.meta.url),'utf8')
+ assert.match(studio,/PERFORMANCE EQUIPMENT/)
+ assert.doesNotMatch(studio,/accessories:'Wardrobe'/)
 })
