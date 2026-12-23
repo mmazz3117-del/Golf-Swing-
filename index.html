@@ -16,12 +16,12 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.12.21">
-<link rel="stylesheet" href="./tutorial.css?v=11.12.21">
-<link rel="modulepreload" href="./clubhouse.js?v=11.12.19">
-<link rel="modulepreload" href="./studio.js?v=11.12.19">
+<link rel="modulepreload" href="./launch.js?v=11.12.22">
+<link rel="stylesheet" href="./tutorial.css?v=11.12.22">
+<link rel="modulepreload" href="./clubhouse.js?v=11.12.22">
+<link rel="modulepreload" href="./studio.js?v=11.12.22">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
-<link rel="modulepreload" href="./flight.js?v=11.12.2">
+<link rel="modulepreload" href="./flight.js?v=11.12.22">
 <link rel="manifest" href="../ocean-state.webmanifest?v=11.9.2">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
@@ -349,7 +349,7 @@ html:not([data-playing]) #welcome{background:
 @media(max-width:440px){header small{letter-spacing:1px;font-size:9px}}
 </style>
 <link rel="stylesheet" href="./clubhouse.css?v=11.12.16">
-<link rel="stylesheet" href="./range.css?v=10.0">
+<link rel="stylesheet" href="./range.css?v=11.12.22">
 <link rel="stylesheet" href="./records.css?v=11.11.4">
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
 <link rel="stylesheet" href="./daily.css?v=11.11.8">
@@ -670,7 +670,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.12.21</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.12.22</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -739,9 +739,9 @@ body.islandIntro #overlay{visibility:hidden}
  <p>The wind pushes the ball in the direction of the arrow. Aim into a crosswind, add distance into a headwind and take some off with a tailwind. Watch the wind reading during flight to see how far it moved your shot.</p>
  <p>A red ring warns of sand, water or out of bounds with the wind included. The ball stops in sand. Play the next shot with your sand wedge without a penalty.</p>
  <p>On the green, the straight line ends at your chosen distance on level ground. Watch the white marks move downhill along the grid in both views. Movement across your line shows which way the putt will break. Faster marks mean a steeper slope. Follow the grid from the ball to the cup to spot changes in direction. Add pace uphill and ease off downhill.</p>
- <p>Tap Play lines or Pause lines on the green to control the moving marks. In Courses, turn Shot cutaways on to watch your golfer follow a drive or react to a score. Your custom golfer gives a fist pump for birdie and a double pump for eagles and aces. Tap Next to skip a scene. Both settings follow Reduce Motion until you choose otherwise.</p>
+ <p>Tap Play lines or Pause lines on the green to control the moving marks. In Courses, turn Shot cutaways on to watch your golfer follow a drive or react to a score. Birdies get a golfer reaction; eagles and holes-in-one get a special cup banner followed by a bigger celebration. Tap Next to skip a scene. Shot cutaways follow Reduce Motion unless you explicitly turn them on.</p>
  <p>Tap Putt Preview on the green or Preview in Aim. The gold line shows how a clean putt would roll at target power. The dashed line shows your straight aim. A gold dot marks where a miss would stop. You get one preview per putt, shared across both views. Zoom or tap Done to study the same line. Changing aim, hiding the line or starting your swing ends the preview. Tap-ins need no preview.</p>
- <p>Eagles and holes-in-one get an automatic celebration at the cup. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
+ <p>Eagles and holes-in-one get an automatic celebration at the cup, followed by an optional golfer cutaway. After a full swing or chip, tap Replay to see your swing in slow motion. Skip returns to the next shot. On Sawgrass 17, tap Cup replay to watch the landing from the green. Chip-ins and eagles also unlock a replay on the scorecard. Tap Skip to return. Replays leave your score unchanged.</p>
  <p>Tap the speaker to mute or enable all sounds. Switch off Tournament gallery to hide spectators and silence applause while keeping course sounds. Tap the club to change it. Backspin reduces roll and topspin increases it. Tap Done to return to the ball. Water or out of bounds adds one penalty stroke and a replay from your last position.</p></details>
 </div>
 </dialog>
@@ -796,8 +796,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.12.21</div>
+  <div class="welcome-version">V11.12.22</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.12.21" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.12.22" onerror="errorLoading()"></script></body></html>

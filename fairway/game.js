@@ -1,15 +1,15 @@
-import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.21'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=11.12.21'
+import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=11.12.22'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
-import {extendBag,woodSwing} from './club-models.js?v=11.11.6'
-import {shotReaction} from './shot-reactions.js?v=11.10.4'
+import {extendBag,woodSwing} from './club-models.js?v=11.12.22'
+import {shotReaction} from './shot-reactions.js?v=11.12.22'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
-import {finishCamera} from './player-camera.js?v=11.12.19'
-import {greenDirector} from './live-green.js?v=11.12.19'
+import {finishCamera} from './player-camera.js?v=11.12.22'
+import {greenDirector} from './live-green.js?v=11.12.22'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.19'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
 import {breakFlow} from './break-flow.js?v=11.5.1'
@@ -24,14 +24,14 @@ import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
 import {landingCamera} from './cutaway.js?v=11.4'
 import {equipLook,showLookFrame} from './looks.js?v=11.12.19'
-import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=11.12.19'
+import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=11.12.22'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.11.6'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.19'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.12.22'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.22'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
 import {recordRound} from './records.js?v=11.11.4'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
-import {playRival} from './rival.js?v=11.12.0'
+import {playRival} from './rival.js?v=11.12.22'
 import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels,miniFormat} from './mini-tour.js?v=11.12.1'
 import {createWoods} from './woods.js?v=11.6'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
@@ -54,7 +54,7 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=11.11.7'
-import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.12.2'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=11.12.22'
 const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
 const lunar=params.get('specialty')==='moon'
@@ -294,7 +294,7 @@ $('playTitle').textContent=venue
 const roundLabel=training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.21'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.22'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -319,7 +319,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.21')
+ u.searchParams.set('v','11.12.22')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -3156,13 +3156,14 @@ function endRollView(){
 }
 function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},next){
  const tap=putt&&hypot(x,z-pin)<=1&&(!holed||shots>=par)
- const showCut=cutawaysOn()&&!reducedMotion&&!keepLanding
+ const showCut=cutawaysOn()&&!keepLanding
  // Only use the photographic golfer fitted to the live shot. Keep a
  // landing view ready for unsupported golfers or a late-loading portrait.
- const reaction=shotReaction({enabled:showCut,classic:isClassic(golfer.character)&&playingCharacter(),putt,holed,penalty,moment,shots,par,
+ const reaction=shotReaction({enabled:showCut,classic:isClassic((paired?roster[active]:golfer).character)&&playingCharacter(),putt,holed,penalty,moment,shots,par,
   lie:surface(u,v),distance:hypot(u-x,v-z),remaining:hypot(u,v-pin)})
- const hold=moment?0:tap?510:holed?940:690
- const ms=!showCut?2350:tap?2460:putt?3020:3300
+ const scoreReaction=['ace','eagle','birdie'].includes(reaction)
+ const hold=moment?220:tap?510:holed?740:690
+ const ms=!showCut?2350:scoreReaction?(moment==='ace'?3700:3300):tap?2460:putt?3020:3300
  let cut
  busy=true
  document.body.classList.add('busy','striking','settled')
@@ -3171,7 +3172,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},
  if(holed){
   document.body.classList.add('drained')
   const card=(mini?miniCards[active]:paired&&active===1?opponents:scores).concat(shots)
-  recapScore({name:golfer.name,score:shots,par,card})
+  recapScore({name:paired?roster[active].name:golfer.name,score:shots,par,card})
  }
  nextLie.hidden=false
  nextLie.onclick=advance
@@ -3196,14 +3197,15 @@ function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},
     const landing=ballCut(u,v,holed)
     let portrait
     try{
-     const dressed={...golfer,...outfitFor(golfer)}
+     const subject=paired?roster[active]:golfer
+     const dressed={...subject,...outfitFor(subject)}
      if(usesTailoredRig(asCharacter(dressed))){
-      const shot=lastSwing?.swing
-      portrait=(reaction==='birdie'?golferReaction:watchShot)({T,scene,cam,meshFloor,x,z,dir:angle+aim,golfer:dressed,
-       putt,sun,score:shots,par,club:shot?.club||bag[club][1],power:shot?.power??power,gesture:'nod'})
+      const shot=paired&&active>0&&cpu?computerShot:lastSwing?.swing
+      portrait=(scoreReaction?golferReaction:watchShot)({T,scene,cam,meshFloor,x,z,dir:angle+aim,golfer:dressed,
+       putt,sun,score:shots,par,club:shot?.club||bag[club][1],power:shot?.power??power,gesture:reaction==='ace'?'roar':reaction==='eagle'?'pump':reaction==='birdie'?'salute':'nod'})
       portrait.ready=true
      }else portrait=finishCamera({cam,meshFloor,x,z,dir:angle+aim,golfer:asCharacter(dressed),
-      watch:reaction!=='birdie',reaction,putt,score:shots,par,view:()=>({w,h})})
+      watch:!scoreReaction,reaction,putt,score:shots,par,view:()=>({w,h})})
     }catch{}
     cut={
      frame(t){
@@ -3439,8 +3441,8 @@ function watchRival(){
  }
  begin()
  function begin(){
-  if(mini){Promise.resolve(visual).then(()=>{if(rivalTurn&&computerShot===action)animate(duration,followRival,()=>endRival(moment))})}
-  else animate(duration,followRival,()=>endRival(moment))
+  if(mini){Promise.resolve(visual).then(()=>{if(rivalTurn&&computerShot===action)animate(duration,followRival,()=>endRival(moment,true))})}
+  else animate(duration,followRival,()=>endRival(moment,true))
  }
  function followRival(t){
   const elapsed=t*duration
@@ -3499,7 +3501,7 @@ function watchRival(){
   }else if(progress>.12)$('travel').textContent=measure(hypot(a-x,b-z))
  }
 }
-function endRival(moment){
+function endRival(moment,watched=false){
  if(!rivalTurn)return
  waitingShot=null
  $('watchShot').hidden=true
@@ -3515,7 +3517,10 @@ function endRival(moment){
  $('view').textContent='Flyover'
  if(moment){
   const [a,b]=action.path.at(action.t)
-  return celebrate(moment,a,b,startTurn)
+  return celebrate(moment,a,b,cutawaysOn()?()=>landingPause('In the cup','In for '+shots,{u:a,v:b,holed:true,moment},startTurn):startTurn)
+ }
+ if(mini&&action.holed&&action.stroke===par-1&&cutawaysOn()&&watched){
+  return landingPause('Birdie','In for '+shots,{u,v,holed:true},startTurn)
  }
  startTurn()
 }
@@ -3824,11 +3829,11 @@ $('bag').onclick=()=>{
   if(active)b.classList.add('active')
   b.onclick=()=>{fn();$('bagDialog').close();if(zoom)lock();update()};$('clubs').append(b)
  }
- const ballName={stock:'Recommended',soft:'Soft ball',distance:'Distance ball'}
+ const ballName={stock:'Recommended',soft:'Soft ball',distance:'Distance ball',tourspin:'Tour Spin ball',crosswind:'Crosswind ball',allterrain:'Control ball',velocity:'Velocity ball'}
  select('Auto',ballName[ballType()],!manual,()=>{manual=false;recommend()})
  bag.forEach(([yd,name],i)=>{
   const fitted=name==='Driver'?driver():'stock'
-  const label=({forgiving:'Forgiving driver',tour:'Tour driver',highlaunch:'High Launch driver',stinger:'Low Flight driver',coastmax:'Coast Max driver',tourx:'Tour X driver'})[fitted]||name
+  const label=({forgiving:'Forgiving driver',tour:'Tour driver',highlaunch:'High Launch driver',stinger:'Low Flight driver',coastmax:'Coast Max driver',tourx:'Tour X driver',precision:'Precision Tour driver',launchpro:'Skyline Pro driver',linkspro:'Links Pro driver'})[fitted]||name
   const [a,b]=yardage({...opts(),dir:angle+aim,spin:0,length:yd,clubName:name}).end
   select(label,Math.round(hypot(a-x,b-z))+' yd',i===club,()=>{manual=true;clubAt(i);goal=1})
  })
@@ -4343,7 +4348,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.21')
+ home.searchParams.set('v','11.12.22')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4482,8 +4487,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.21'))
- else location.assign(homeScreenURL(location.href,'11.12.21'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.22'))
+ else location.assign(homeScreenURL(location.href,'11.12.22'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

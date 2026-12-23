@@ -1,4 +1,4 @@
-import {byClub,driverFlights} from './club-models.js?v=11.11.6'
+import {byClub,driverFlights,ballFlights} from './club-models.js?v=11.12.22'
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
 // The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
@@ -116,7 +116,8 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const dx=sin(dir)*lengthYd,dz=cos(dir)*lengthYd
  // Wind speed stays the same on the HUD, flag and course. Only the
  // ball's response to wind changes, and putts never use this force.
- const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))*(1-windResistance/100)*(variant?.wind??1)
+ const material=putt?null:ballFlights[ballType]
+ const force=lengthYd*(.0018+.0052*min(1,lengthYd/210))*(1-windResistance/100)*(variant?.wind??1)*(material?.wind??1)
  // Let the slope matter as the putt slows. Preserve the tap-in response
  // inside a foot and ease up to the full break over the next eight feet.
  const breakScale=putt?length*1.5*(1+ease(min(1,max(0,(length*3-1)/8)))):0
@@ -125,9 +126,8 @@ function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
  const stockAir=putt?0:.91-spin*.062-(ground?(1-ground.launch)*.04:0)
  const air=boost?(stockAir*length*factor+boost)/lengthYd:stockAir
  const start=height(x,z),cx=x+dx*air+driftX,cz=z+dz*air+driftZ
- const green=!putt&&(ground||ballType==='soft')&&(greenOverride??(surface?.(cx,cz)==='Green'))
- const soft=ballType==='soft'&&green
- let roll=soft?.45:!putt&&ballType==='distance'?1.4:1
+ const green=!putt&&(ground||material?.green!=null)&&(greenOverride??(surface?.(cx,cz)==='Green'))
+ let roll=(green?material?.green??material?.roll:material?.roll)??1
  roll*=(variant?.roll??1)*(putt?1:world?.roll??1)
  if(ground){
   // Preserve the ball material's relative effect. The club's rough
@@ -264,7 +264,7 @@ export function hazard(path,onRisk){
 // inverse would make it impossible to drag the target through a bunker.
 function aim(opts,u,v,green=false){
  let a=u-opts.x,b=v-opts.z,dir=atan2(a,b),length=hypot(a,b)
- const adjusted=opts.lieLab||green||opts.ballType==='distance'||(opts.driver==='tour'||driverFlights[opts.driver])&&opts.clubName==='Driver'||byClub(opts.clubName)
+ const adjusted=opts.lieLab||green||!!ballFlights[opts.ballType]||(opts.driver==='tour'||driverFlights[opts.driver])&&opts.clubName==='Driver'||byClub(opts.clubName)
  const contour=opts.putt&&opts.green
  const iterations=contour?18:!opts.putt&&adjusted?10:5
  let lastX=0,lastZ=0,step=1
@@ -287,7 +287,7 @@ function aim(opts,u,v,green=false){
 }
 
 function fitBall(opts,u,v){
- if(opts.putt||(!opts.lieLab&&opts.ballType!=='soft')||!opts.surface)return aim(opts,u,v)
+ if(opts.putt||(!opts.lieLab&&ballFlights[opts.ballType]?.green==null)||!opts.surface)return aim(opts,u,v)
  // The green edge is a discontinuity. Solve each side separately rather
  // than oscillating across the fringe. Prefer a direct carry onto the
  // green unless only a shorter shot rolling on can reach this spot.

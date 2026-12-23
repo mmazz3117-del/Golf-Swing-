@@ -1,6 +1,6 @@
-import {clubModel} from './club-models.js?v=11.11.6'
-import {clubs,forecast} from './flight.js?v=11.11.6'
-import {performanceFor} from './fittings.js?v=11.11.6'
+import {clubModel,ballFlights} from './club-models.js?v=11.12.22'
+import {clubs,forecast} from './flight.js?v=11.12.22'
+import {performanceFor} from './fittings.js?v=11.12.22'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
@@ -16,19 +16,19 @@ export function compare({driver,ballType,fit,test,miss,variant}){
  const wedge=test==='wedge',clubName=wedge?'Wedge':'Driver'
  const length=clubs.find(([,name])=>name===clubName)[0]+(wedge?0:fit.woods)
  const error=miss*(1-fit.grip/100)
- const shot={x:0,z:0,dir:error,error,length,clubName,wind:[0,0],grade:[0,0],
+ const shot={x:0,z:0,dir:error,error,length,clubName,wind:[ballFlights[ballType]?.wind?8:0,0],grade:[0,0],
   height:()=>0,surface:(u,v)=>wedge&&Math.hypot(u,v-100)<17?'Green':Math.abs(u)<18?'Fairway':'Rough'}
  const stock=forecast(shot),trial=forecast({...shot,driver,ballType})
  const away=path=>Math.abs(path.end[0]),roll=path=>path.total-path.carry
  const carry=trial.carry-stock.carry,run=roll(trial)-roll(stock),saved=away(stock)-away(trial)
  const gains=[]
  if(carry>.05)gains.push('+'+carry.toFixed(1)+' yd carry')
- if(saved>.05)gains.push(saved.toFixed(1)+' yd closer to center')
+ if(Math.abs(saved)>.05)gains.push(Math.abs(saved).toFixed(1)+' yd '+(saved>0?'closer to center':'farther offline'))
  if(Math.abs(run)>.05)gains.push((run>0?'+':'−')+Math.abs(run).toFixed(1)+' yd roll')
  const tip=ballType==='soft'&&!wedge?'Choose Wedge to feel the Soft ball stop on the green.':
   !wedge&&driver==='forgiving'?'Choose Mishit to see the Forgiving driver at work.':
   !wedge&&driver==='tour'?'Choose Clean to see the Tour driver add carry.':
-  wedge?'Try a Soft ball to stop closer to the flag.':
+  wedge?'Try a control ball to stop closer to the flag.':
   test==='miss'?'Try a Forgiving driver on this mishit.':'Try a Tour driver for extra carry.'
  const result=wedge?Math.hypot(trial.end[0],trial.end[1]-100).toFixed(1)+' yd from pin':
   (away(trial)<18?'Fairway':'Rough')+' · '+trial.total.toFixed(1)+' yd'
@@ -230,8 +230,8 @@ function render(c,sky,{trial,stock,length,wedge},t){
 
 const rows=[
  ['test','Shot',{clean:'Clean',miss:'Mishit',wedge:'Wedge'}],
- ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight',coastmax:'Coast Max',tourx:'Tour X'}],
- ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance'}]
+ ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight',coastmax:'Coast Max',tourx:'Tour X',precision:'Precision Tour',launchpro:'Skyline Pro',linkspro:'Links Pro'}],
+ ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance',tourspin:'Tour Spin',crosswind:'Crosswind',allterrain:'Control',velocity:'Velocity'}]
 ]
 
 export function openRange({driver='stock',ballType='stock',left=false,player,test,clubId}={}){
@@ -269,7 +269,7 @@ export function openRange({driver='stock',ballType='stock',left=false,player,tes
    [path.carry,path.total-path.carry,path.total,Math.abs(path.end[0])].map(n=>'<td>'+n.toFixed(1)+'</td>').join('')+'</tr>'
   stats.innerHTML=line('Trial',setup.trial)+line('Stock',setup.stock)
   render(c,sky,setup,0)
-  hint.textContent=(variant?'8 mph crosswind':setup.wedge?'100 yd flag':'Calm')+' · Swipe up ↑'
+  hint.textContent=(variant||ballFlights[state.ballType]?.wind?'8 mph crosswind':setup.wedge?'100 yd flag':'Calm')+' · Swipe up ↑'
   note.textContent=setup.note
   hit.textContent=swipe!=null?'Replay swipe':'Hit '+(variant?variant.name:setup.wedge?'wedge':state.test==='miss'?'off-center drive':'clean drive')
  }

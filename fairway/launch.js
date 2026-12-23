@@ -1,11 +1,11 @@
-import {tutorialMenu} from './tutorial.js?v=11.12.21'
+import {tutorialMenu} from './tutorial.js?v=11.12.22'
 import {miniSlot,miniFormats,miniFormat} from './mini-tour.js?v=11.12.1'
 import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.12.2'
 import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
 import {longHoles} from './long-holes.js?v=11.6'
 import {careerHome} from './career-home.js?v=11.12.19'
 import {confirmNewRound} from './round-menu.js?v=11.11.7'
-import {clubhouse} from './clubhouse.js?v=11.12.19'
+import {clubhouse} from './clubhouse.js?v=11.12.22'
 import {welcomeDaily} from './daily.js?v=11.11.9'
 import {catalog} from './courses.js?v=11.6'
 
@@ -17,7 +17,7 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=11.12.21').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=11.12.22').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
@@ -56,8 +56,8 @@ if(document.documentElement.hasAttribute('data-playing')){
   by('miniStart').textContent=state.finished?'Play again':progressed(state)?'Continue mini tournament':'Tee off'
  }
  by('chooseMini').onclick=()=>{refreshMini();by('miniSetup').showModal()}
- by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.21&specialty=moon&practice=1&intro=1';startRound(u.href)}
- by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.21&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
+ by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.22&specialty=moon&practice=1&intro=1';startRound(u.href)}
+ by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=11.12.22&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
  by('miniCancel').onclick=()=>by('miniSetup').close()
  miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
  miniCourse.onchange=()=>{fillFormats(miniLength.value);refreshMini()}
@@ -77,7 +77,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','11.12.21')
+  dest.searchParams.set('v','11.12.22')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)

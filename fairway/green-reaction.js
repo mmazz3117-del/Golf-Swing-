@@ -131,10 +131,11 @@ export function greenReaction(source,golfer,{score,par,penalty,putt},glove){
   const lift=miss?4*stand:-2*stand+6*down+1.5*breath
   const dx=shoulder[0]-hip[0],dy=shoulder[1]-hip[1]
   const joint=[hip[0]+leanX+dx*cos(spine)-dy*sin(spine),hip[1]+lift+dx*sin(spine)+dy*cos(spine),0]
-  const high=huge?46:good?37:21
+  const ace=score===1&&!penalty
+  const high=ace?59:huge?46:good?37:21
   const a=9+(miss?-11*stand:(high-9)*up-(high+18)*punch+55*again+20*easeOut)
   const b=12+(miss?7*look+5*settle:
-   (huge?144:good?132:80)*up-(good?45:27)*punch+45*again-(huge?95:good?84:49)*easeOut)
+   (ace?151:huge?144:good?132:80)*up-(good?45:27)*punch+45*again-(huge?95:good?84:49)*easeOut)
   p.clearRect(0,0,740,1110)
   const lag=ease(.11,.55)
   const trailAngle=.48-.10*lag+.042*sin(t*PI*3)

@@ -1,7 +1,7 @@
-import {clubModels} from './club-models.js?v=11.11.6'
+import {clubModels} from './club-models.js?v=11.12.22'
 import {cast} from './cast.js?v=11.9.2'
-import {gearArt} from './gear-art.js?v=11.11.6'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.11.6'
+import {gearArt} from './gear-art.js?v=11.12.22'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=11.12.22'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -106,7 +106,7 @@ export function upgradeStore(p,selected,sort='slot'){
   `<div class="shopTiles fitTiles" role="group" aria-label="Upgrade equipment">${ordered(rows,sort)}</div>
   <p class="tip fitNote">Each card shows what’s in your bag. Tap a category to compare all four models.</p>`
 }
-const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll',highlaunch:'Higher · softer',stinger:'Lower · more roll',coastmax:'Forgiveness · control',tourx:'Up to +17 yd'}
+const highlights={forgiving:'½ swing error',tour:'Up to +12 yd',soft:'−55% green roll',distance:'+40% turf roll',highlaunch:'Higher · softer',stinger:'Lower · more roll',coastmax:'Forgiveness · control',tourx:'Up to +17 yd',precision:'Control · soft landing',launchpro:'High launch · +9 yd',linkspro:'Low flight · +5 yd',tourspin:'−70% green roll',crosswind:'−22% wind drift',allterrain:'−20% turf roll',velocity:'+65% turf roll'}
 export function modelStore(p,slot,preview,list){
  const kind=slot==='driver'?'driver':'ball',equipped=p[slot]
  const current=list.find(([k])=>k===preview)||list.find(([k])=>k===equipped)||list[0]

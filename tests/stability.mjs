@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.21/)
+ assert.match(html,/V11\.12\.22/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -139,7 +139,11 @@ check('Only fitting live outcomes use optional same-golfer animations',()=>{
  assert.equal(shotReaction({...full,lie:'Green',shots:2,remaining:3}),'pin-seek')
  assert.equal(shotReaction({...full,lie:'Green',shots:2,remaining:14}),'approach')
  assert.equal(shotReaction({...full,holed:true,putt:true,shots:3}),'birdie')
- for(const o of [{classic:true},{enabled:false},{moment:'ace'},{moment:'eagle'},{penalty:'Water'}])assert.equal(shotReaction({...full,...o}),null)
+ assert.equal(shotReaction({...full,holed:true,putt:false,shots:3}),'birdie')
+ assert.equal(shotReaction({...full,holed:true,moment:'ace',shots:1}),'ace')
+ assert.equal(shotReaction({...full,holed:true,moment:'eagle',shots:2,classic:true}),'eagle')
+ assert.equal(shotReaction({...full,enabled:false,holed:true,moment:'ace'}),null)
+ for(const o of [{classic:true},{enabled:false},{penalty:'Water'}])assert.equal(shotReaction({...full,...o}),null)
 })
 
 import {leaderboard,liveLeaderboard,tourFor} from '../fairway/tour.js'
@@ -197,8 +201,8 @@ check('A fitted club survives reload only if owned and in the correct category',
  assert.ok(!extendBag(available('Rough',1,200),'Rough',saved).some(([,n])=>n==='7 wood'))
  for(const lie of ['Green','Sand'])assert.deepEqual(extendBag(available(lie,1,6),lie,saved),available(lie,1,6))
 })
-check('All 24 fitted-club range trials use real trajectories and unique club IDs',()=>{
- assert.equal(new Set(clubModels.map(m=>m.id)).size,24)
+check('All 31 fitted-club range trials use real trajectories and unique club IDs',()=>{
+ assert.equal(new Set(clubModels.map(m=>m.id)).size,31)
  for(const variant of clubModels){
   const shot=compare({variant,fit:performanceFor(null),test:'clean',miss:0})
   assert.notEqual(shot.trial.total,shot.stock.total)
@@ -231,8 +235,8 @@ check('After a Career hole both nines are visible without expanding details',()=
  assert.match(html,/data-hole="18" data-player="0" data-score=""/)
 })
 check('Two additional driver models restore from a save and play differently',()=>{
- assert.equal(products.driver.length,7)
- for(const driver of ['highlaunch','stinger','coastmax','tourx']){
+ assert.equal(products.driver.length,10)
+ for(const driver of ['highlaunch','stinger','coastmax','tourx','precision','launchpro','linkspro']){
   assert.equal(restoreKit({driver},[driver]).driver,driver)
   const trial=compare({driver,test:'clean',miss:0,fit:performanceFor(null)})
   assert.notEqual(trial.trial.total,trial.stock.total)
@@ -497,7 +501,7 @@ check('The continuous drive view stays behind the ball and holds screen size thr
   }
  }
  const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
- assert.match(source,/showCut=cutawaysOn\(\)&&!reducedMotion&&!keepLanding/)
+ assert.match(source,/showCut=cutawaysOn\(\)&&!keepLanding/)
  assert.match(source,/place\(X,Z,Y,!!driveFilm\)/)
 })
 
@@ -629,4 +633,18 @@ check('Perfect long strike earns bounded real flight distance; no bonus for miss
  assert.ok(Math.abs(perfect.total-normal.total-bonus)<1e-6)
  const hazard=forecast({...opts,length:opts.length+bonus,surface:(x,z)=>z>normal.carry+2?'Sand':'Fairway'})
  assert.equal(hazard.stuck,true)
+})
+
+check('New ball models have authentic effects and retain paid ownership',()=>{
+ const base={x:0,z:0,dir:0,length:100,wind:[8,0],grade:[0,0],height:()=>0,clubName:'Wedge',surface:()=> 'Green'}
+ const stock=forecast(base)
+ for(const ballType of ['tourspin','crosswind','allterrain','velocity']){
+  assert.equal(restoreKit({ballType},[ballType]).ballType,ballType)
+  assert.equal(restoreKit({ballType},[]).ballType,'stock')
+  assert.notDeepEqual(forecast({...base,ballType}).end,stock.end)
+  const putt={...base,length:8,putt:true,green:{slope:()=>[0,0]}}
+  assert.deepEqual(forecast({...putt,ballType}).end,forecast(putt).end)
+ }
+ assert.ok(forecast({...base,ballType:'tourspin'}).total<stock.total)
+ assert.ok(forecast({...base,ballType:'crosswind'}).end[0]<stock.end[0])
 })

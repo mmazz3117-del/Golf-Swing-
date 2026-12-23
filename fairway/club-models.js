@@ -1,5 +1,12 @@
 // Stable ownership IDs; labels remain stable for shot playback and fitting rules.
 export const clubModels=[
+ {id:'tour4wood',family:'woods',name:'Tour 4 wood',yards:245,loft:.119,roll:1.06,wind:.89,fee:1150,art:3,base:'3 wood',detail:'A controlled, low-spin fairway wood for long approaches into the wind.'},
+ {id:'wood6',family:'woods',name:'6 wood',yards:224,loft:.164,roll:.74,wind:1.1,fee:410,art:1,base:'3 wood',detail:'Bridges the 5 and 7 woods with a softer landing.'},
+ {id:'rescue5',family:'hybrid',name:'Tour rescue 5',yards:199,loft:.188,roll:.54,wind:1.17,fee:840,art:0,base:'Hybrid',detail:'High launch and reduced run for a demanding approach.'},
+ {id:'utility4',family:'irons',name:'4 utility iron',yards:205,loft:.111,roll:1.19,wind:.79,fee:720,art:3,base:'5 iron',detail:'A wind-cutting long iron for a narrow landing zone.'},
+ {id:'tour7',family:'irons',name:'Tour 7 iron',yards:168,loft:.184,roll:.66,wind:1.08,fee:670,art:0,base:'5 iron',detail:'A high, soft mid-iron shot to attack tight pins.'},
+ {id:'wedge54',family:'wedges',name:'54° approach wedge',yards:101,loft:.256,roll:.69,wind:1.05,fee:340,art:1,base:'Wedge',detail:'A useful distance between the 52° and 56° wedges.'},
+ {id:'wedge64',family:'wedges',name:'64° tour lob wedge',yards:60,loft:.42,roll:.12,wind:1.33,fee:1050,art:3,base:'Wedge',detail:'Very steep flight and minimal release for short-sided grass lies.'},
  {id:'strong3',family:'woods',name:'Strong 3 wood',yards:254,loft:.107,roll:1.17,wind:.83,fee:1050,art:3,base:'3 wood',detail:'A penetrating fairway shot. It runs farther, so allow extra room beyond the landing area.'},
  {id:'wood11',family:'woods',name:'11 wood',yards:184,loft:.225,roll:.44,wind:1.24,fee:710,art:2,base:'3 wood',detail:'A very high flight that comes down steeply. Crosswinds can move it more.'},
  {id:'hybrid7',family:'hybrid',name:'7 hybrid',yards:173,loft:.215,roll:.57,wind:1.14,fee:625,art:2,base:'Hybrid',detail:'An easy-launch approach from the rough with a short rollout.'},
@@ -39,4 +46,8 @@ export function extendBag(base,lie,player){
   .sort(([a],[b])=>a-b)
 }
 
-export const driverFlights={highlaunch:{loft:.151,wind:1.12,roll:.72},stinger:{loft:.094,wind:.79,roll:1.29},coastmax:{loft:.132,wind:.92,roll:.92,forgive:.72},tourx:{loft:.107,wind:.92,roll:1.18,boost:17}}
+export const ballFlights={soft:{green:.45},distance:{roll:1.4},tourspin:{green:.30,wind:1.12},crosswind:{roll:1.05,wind:.78},allterrain:{roll:.80,green:.72},velocity:{roll:1.65,wind:.92}}
+export const driverFlights={highlaunch:{loft:.151,wind:1.12,roll:.72},stinger:{loft:.094,wind:.79,roll:1.29},coastmax:{loft:.132,wind:.92,roll:.92,forgive:.72},tourx:{loft:.107,wind:.92,roll:1.18,boost:17},
+ precision:{loft:.125,wind:.86,roll:.67,forgive:.82},
+ launchpro:{loft:.169,wind:1.19,roll:.58,boost:9},
+ linkspro:{loft:.082,wind:.70,roll:1.5,boost:5}}

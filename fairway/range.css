@@ -32,9 +32,10 @@
 }
 #trialRange .rangeChoices{display:grid;gap:6px;margin:12px 0}
 #trialRange [role="group"]{
- display:grid;align-items:center;grid-template-columns:52px .82fr 1.15fr 1.06fr;gap:5px
+ display:grid;align-items:center;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:5px
 }
-#trialRange [role="group"] button{padding:0 3px;border-radius:13px}
+#trialRange [role="group"] button{padding:4px;border-radius:13px;min-height:39px;line-height:1.15}
+#trialRange [role="group"] span{grid-row:1 / span 4;align-self:start;padding-top:10px}
 #trialRange [aria-pressed="true"]{background:#96eed8;color:#032d32;border-color:transparent}
 #trialRange table{
  table-layout:fixed;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
@@ -58,7 +59,7 @@
  #trialRange .rangeHead{margin:0 -9px;padding:9px}
  #trialRange #rangeTitle{font-size:24px}
  #trialRange button{font-size:12px}
- #trialRange [role="group"]{grid-template-columns:44px .83fr 1.15fr 1.05fr;gap:3px}
+ #trialRange [role="group"]{grid-template-columns:44px repeat(3,minmax(0,1fr));gap:3px}
  #trialRange [role="group"] span,#trialRange thead th{font-size:9px;letter-spacing:.5px}
  #trialRange table{font-size:13px}
 }
