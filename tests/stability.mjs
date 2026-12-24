@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.0\.0/)
+ assert.match(html,/V12\.0\.1/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -704,4 +704,23 @@ check('Only actual unfinished mini rounds for the active golfer appear in Contin
  const storage={length:m.size,key:i=>[...m.keys()][i],getItem:k=>m.get(k)}
  const entries=miniResumeOptions(storage,0,[{id:'triggs',name:'Triggs Memorial',count:18}],miniFormat)
  assert.equal(entries.length,1);assert.equal(entries[0].hole,11);assert.equal(entries[0].format,'back');assert.equal(m.size,5)
+})
+check('Saved minis appear under one menu and resume using their exact original settings',()=>{
+ const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ assert.match(html,/id="savedMiniList" hidden/)
+ assert.match(launch,/resumeCard\('Current minis in progress'/)
+ assert.match(launch,/mode==='savedMinis'\)renderSavedMinis\(\)/)
+ assert.match(launch,/mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format/)
+ assert.match(launch,/savedMinis:'resumeMinis'/)
+ assert.doesNotMatch(launch,/resumeCard\('Resume Mini · /)
+ const m=new Map([
+  ['links.mini.v1.triggs.0.2.1.back',JSON.stringify({scores:[4]})],
+  ['links.mini.v1.triggs.0.1.3',JSON.stringify({scores:[3,4]})],
+  ['links.mini.v1.triggs.0.2.1.front',JSON.stringify({scores:[4],finished:true})]
+ ])
+ const s={length:m.size,key:i=>[...m.keys()][i],getItem:k=>m.get(k)}
+ const rows=miniResumeOptions(s,0,[{id:'triggs',name:'Triggs Memorial',count:18}],miniFormat)
+ assert.deepEqual(rows.map(({level,count,format,hole})=>[level,count,format,hole]),[[1,2,'back',11],[3,1,'quick',3]])
+ assert.equal(m.size,3)
 })

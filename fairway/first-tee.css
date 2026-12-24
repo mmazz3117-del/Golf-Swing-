@@ -5,7 +5,7 @@
 #welcomeActions #quickTee{flex-direction:column;gap:3px;min-height:55px}
 #welcomeActions #quickTee strong{font:750 18px/1.2 system-ui}
 #welcomeActions #quickTee span{font:550 11px/1.3 system-ui;color:inherit}
-#welcomeActions #continueModes{display:grid;gap:5px;max-height:140px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#welcomeActions #continueModes{display:grid;gap:5px;}
 #welcomeActions #continueModes button{min-height:43px;display:flex;flex-direction:column;gap:2px;text-align:center;padding:5px 8px;font-size:13px;border-radius:10px}
 #welcomeActions #continueModes span{font-size:11px;font-weight:500;color:#c2ece1}
 #welcomeActions #continueModes .primary span{color:#21443c}
@@ -23,8 +23,26 @@ body:is(.busy,.timing,.striking,.replaying,.flyingOver) #quickCoach{display:none
  #welcomeActions{gap:6px}
  #welcomeActions #quickTee{min-height:46px;padding:6px}
  #welcomeActions #chooseCareer{min-height:44px}
- #welcomeActions #continueModes{max-height:105px}
  .welcome-brand .brandMark{height:64px}
 }
 
 #welcomeSelect #learnToPlay{justify-content:center;gap:10px}
+
+
+/* Restrained clubhouse colors distinguish destinations without competing with gold. */
+#welcomeActions #quickTee:not(.primary){background:linear-gradient(145deg,#396b78,#245162);border-color:#9ecbd6aa;color:#fff}
+#welcomeActions #chooseCourse{background:linear-gradient(145deg,#32715d,#1f5149);border-color:#9ac8ac9c;color:#fff}
+#welcomeActions #chooseCompetition{background:linear-gradient(145deg,#4c5d87,#34456d);border-color:#adbee998;color:#fff}
+#welcomeActions #chooseCareer:not(.primary){background:linear-gradient(145deg,#72583b,#4a4536);border-color:#e5c590a8;color:#fff9e8}
+#welcomeActions #openWelcomeClub{background:linear-gradient(145deg,#6e5267,#4c3d55);border-color:#c9a8bf9c;color:#fff}
+#welcomeActions #chooseLearn{background:linear-gradient(145deg,#47747d,#2d535f);border-color:#add9df94;color:#fff}
+#welcomeActions #continueModes button.resume-career:not(.primary){background:linear-gradient(145deg,#60513a,#464436);border-color:#cdb78496}
+#welcomeActions #continueModes button.resume-mini:not(.primary){background:linear-gradient(145deg,#405981,#293f60);border-color:#b0c1e1a0}
+#welcomeActions #continueModes button.resume-daily:not(.primary){background:linear-gradient(145deg,#45685c,#2d4f47);border-color:#a7cdb9a0}
+#welcomeActions #continueModes button:not(.primary) span{color:#edf7f6}
+#savedMiniList{display:grid;gap:8px;min-width:0}
+#savedMiniList button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 14px;min-height:78px;background:linear-gradient(145deg,#405981,#293f60);border-color:#a6bbdb99;border-radius:14px}
+#savedMiniList .saved-mini-label{display:grid;gap:4px;min-width:0}
+#savedMiniList b{font:700 17px/1.15 system-ui;color:#fff9e7}
+#savedMiniList small{font:500 12px/1.3 system-ui;color:#e0edf7;text-transform:none;letter-spacing:0}
+#savedMiniList .saved-mini-arrow{font:600 26px/1 system-ui;color:#ffdfa5;flex:none}
