@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.4/)
+ assert.match(html,/V12\.1\.5/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -93,7 +93,7 @@ check('Returning from Locker waits for the on-course golfer refresh',()=>{
  assert.match(club,/creator\(editorProfile\(p\),section,edit,view,\{guest:\!\!p\.character\}\)/)
 })
 
-import {introMs,wantsCourseIntro,courseIntroFrame} from '../fairway/course-intro.js'
+import {introMs,wantsCourseIntro,courseIntroFrame,introClipPlanes} from '../fairway/course-intro.js'
 import {catalog} from '../fairway/courses.js'
 check('Every opening-hole flyover moves tee to green at lower altitude',()=>{
  assert.equal(introMs,11000)
@@ -872,4 +872,19 @@ check('Three independent tropical previews match their visible coastlines and pr
  assert.match(js,/const practice=specialty\?1/)
  assert.match(js,/function storeRound\(extra=\{\}\)\{\s*if\(isPractice\)return/)
  assert.match(js,/world:lunar\?lunarFlight:undefined/)
+})
+
+check('Stable aerial depth range preserves precision without changing tee, putting or Aim cameras',()=>{
+ for(const key of paradiseKeys){
+  const spec=paradiseSpec(key)
+  for(let i=0;i<=100;i++){
+   const view=courseIntroFrame(i/100,spec.pin,{aspect:.46,floor:(x,z)=>paradiseTerrain(spec,x,z)})
+   const {near,far}=introClipPlanes(true,false,false,view.position[1])
+   assert.deepEqual([near,far],[5,3600])
+   assert.ok(view.position[1]-paradiseTerrain(spec,view.position[0],-view.position[2])>near*6)
+  }
+ }
+ assert.deepEqual(introClipPlanes(false,false,false,3),{near:.018,far:1100})
+ assert.deepEqual(introClipPlanes(false,true,true,2),{near:.032,far:3100})
+ assert.deepEqual(introClipPlanes(false,true,false,100),{near:12,far:3100})
 })

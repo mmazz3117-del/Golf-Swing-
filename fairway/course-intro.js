@@ -29,3 +29,8 @@ export function courseIntroFrame(t,pin,{axis=()=>0,floor=()=>0,aspect=1}={}){
 export function isFreshTee({complete=false,shots=0,x=0,z=0,balls=[]}={}){
  return !complete&&!shots&&!x&&!z&&!balls.some(b=>b?.done||b?.shots||b?.x||b?.z)
 }
+
+// Aerial cameras never approach the ground. Preserve depth precision at altitude.
+export function introClipPlanes(active,chart,putt,height){
+ return active?{near:5,far:3600}:chart?{near:putt?.032:Math.max(.08,height*.12),far:3100}:{near:.018,far:1100}
+}

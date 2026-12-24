@@ -1,8 +1,8 @@
 import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop} from './paradise.js?v=12.1.4'
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.4'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.4'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.5'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.5'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -10,7 +10,7 @@ import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './l
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.12.22'
 import {shotReaction,reactionGesture} from './shot-reactions.js?v=12.1.1'
-import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
+import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee,introClipPlanes} from './course-intro.js?v=12.1.5'
 import {finishCamera} from './player-camera.js?v=12.1.1'
 import {greenDirector} from './live-green.js?v=12.1.1'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.19'
@@ -308,13 +308,13 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric||paradise?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.4'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.5'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
 $('credit').hidden=specialty||!inland
 document.title=venue+' · '+title
-let introActive=false
+let introActive=false,introRenderScale=1
 let w,h,angle,x,z,aim,shots,d,lie,putt,range,drag,busy,won,power,frame
 let previewUsed=!isPractice&&saved.previewUsed===true,preview=null
 function storeRound(extra={}){
@@ -333,7 +333,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.4')
+ u.searchParams.set('v','12.1.5')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -1084,6 +1084,7 @@ if(!lunar)turf.onBeforeCompile=s=>{
  float grains=smoothstep(.015,.124,diffuseColor.r-diffuseColor.g);
  float outsideGreen=1.-shortGrass;
  float rough=(1.-smoothstep(.21,.36,diffuseColor.g))*outsideGreen;
+ float aerialDetail=${paradise?'1.-.88*smoothstep(25.,65.,cameraPosition.y)':'1.'};
  // Three physical scales of growth. The blade field has soft roots
  // and occasional bright sun-facing tips. Mip filtering limits shimmer.
  vec3 grassPatch=texture2D(blades,yard*.013).rgb-.5;
@@ -1094,7 +1095,8 @@ if(!lunar)turf.onBeforeCompile=s=>{
  vec3 fine=texture2D(blades,vec2(-yard.y,yard.x)*.37).rgb-.5;
  float grain=(cut.r*1.19+cut.g*.47+detail*2.22)*(.49+.51*outsideGreen)+fine.r*.95+fine.g*.51;
  float wet=grassPatch.b*.36+growth*1.41+cut.b*.26;
- float tip=max(0.,cut.r+.21*cut.g-.165);
+ float tip=max(0.,cut.r+.21*cut.g-.165)*aerialDetail;
+ grain*=aerialDetail;
  float turfLight=clamp(.993+grain*(.63+outsideGreen*.25+rough*.11)+wet*(.53+rough*.3),.34,1.72);
  float gold=clamp((grassPatch.b*1.09+growth*3.9+cut.b*.64)*(.29+.26*outsideGreen+.61*rough),-.53,.57);
  vec3 turfColor=diffuseColor.rgb*vec3(1.045+gold*.59,1.-gold*.11,1.03-gold*.4)*turfLight;
@@ -1116,7 +1118,7 @@ if(!lunar)turf.onBeforeCompile=s=>{
   vec3 grassColor=diffuseColor.rgb*vec3(1.06+warmth*.88,1.+warmth*.13,1.035-warmth*.65);
   grassColor*=tuftLight*(1.+napLight);
   grassColor+=vec3(.29,.23,.089)*max(0.,pile.r+pile.g*.36-.25);
-  turfColor=mix(turfColor,grassColor,shortGrass*(1.-pond)*(1.-grains));
+  turfColor=mix(turfColor,grassColor,shortGrass*(1.-pond)*(1.-grains)*aerialDetail);
  }
  // Soft canopy light on the outskirts of the teeing area. Preserve the
  // clear strip around the ball and the full color of sand and water.
@@ -1133,7 +1135,7 @@ if(!lunar)turf.onBeforeCompile=s=>{
  float ridge=cos(rake)*(1.-smoothstep(.9,3.1,fwidth(rake)));
  float sand=texture2D(beach,yard*.53).r;
  float slope=dFdx(sand)-.45*dFdy(sand);
- float sandLight=clamp(.955+(sand-.51)*1.52+ridge*.078+slope*.81+grassPatch.b*.23,.47,1.4);
+ float sandLight=clamp(.955+(sand-.51)*1.52+ridge*.078*aerialDetail+slope*.81*aerialDetail+grassPatch.b*.23,.47,1.4);
  diffuseColor.rgb=mix(turfColor,diffuseColor.rgb*vec3(1.,.988,.947)*sandLight,grains);
  vec2 edgeDist=min(yard,extent-yard);
  // Longer feather along the flanks, shorter behind the tee. Dappled
@@ -1287,7 +1289,9 @@ const waterMat=new T.ShaderMaterial({
  float chop=texture2D(noiseMap,p*vec2(.016,.105)+t*.01).r-.51;
  float flow=texture2D(swellMap,p*vec2(.016,.081)+vec2(.012,.034)*t).b-.5;
  float fresnel=pow(clamp(1.-v.y,0.,1.),5.);
- float crest=sin(p.y*2.21+sin(p.x*.68)+chop*6.+t*1.35);
+ float phase=p.y*2.21+sin(p.x*.68)+chop*6.+t*1.35;
+ float aerialWater=${paradise?'smoothstep(22.,66.,cameraPosition.y)':'0.'};
+ float crest=sin(phase)*(1.-aerialWater*smoothstep(.5,2.3,fwidth(phase)));
  float wave=crest*.056+chop*1.16+flow*.46;
  ${paradise?`
  float bay=${paradise.bay[0]}.;
@@ -1304,10 +1308,12 @@ const waterMat=new T.ShaderMaterial({
  blue+=vec3(.021,.107,.15)*(wave+swell);
  float lightPath=exp(-12.*abs(v.x+.29+flow*.38));
  float glint=smoothstep(.172,.295,wave+.07*lightPath)*(1.-smoothstep(47.,225.,l));
- blue+=mix(vec3(.62,.69,.75),vec3(1.,.58,.23),golden)*glint*(.5+lightPath*1.2);
+ blue+=mix(vec3(.62,.69,.75),vec3(1.,.58,.23),golden)*glint*(.5+lightPath*1.2)*(1.-aerialWater*.89);
  if(shore<18.){
-  float breaker=sin(shore*1.85+swell*8.+1.37*t)+chop*2.2;
-  float foam=smoothstep(.52,1.27,breaker)*(1.-smoothstep(4.8,16.,shore));
+  float breakerPhase=shore*mix(1.85,.76,aerialWater)+swell*mix(8.,2.,aerialWater)+t*mix(1.37,.58,aerialWater);
+  float breaker=sin(breakerPhase)+chop*2.2*(1.-aerialWater*.88);
+  float aa=aerialWater*min(.5,fwidth(breaker));
+  float foam=smoothstep(.52-aa,1.27+aa,breaker)*(1.-smoothstep(4.8,16.,shore));
   foam+=.49*(1.-smoothstep(2.7,6.2,shore+swell*4.));
   blue=mix(blue,vec3(.74,.88,.85),min(.88,foam));
  }
@@ -2843,11 +2849,11 @@ function guideInk(sx,sy,gap){
 // 3D viewport changes resolution during movement on slower graphics devices.
 function draw(idle=false){
  const motion=busy||timing||drag||power>0||pinch
- const next=(motion||prehistoric&&tier===2)&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
+ const next=introActive&&paradise?introRenderScale:(motion||prehistoric&&tier===2)&&tier?min(fullScale,Math.sqrt((tier===2?245000:910000)/(w*h))):fullScale
  if(abs(next-renderScale)>.001){renderer.setPixelRatio(next);renderScale=next}
  // Use a deeper near plane for the overview to preserve the depth buffer.
- const chart=planning&&!review,near=chart?(putt?.032:max(.08,cam.position.y*.12)):.018
- if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
+ const chart=planning&&!review,{near,far}=introClipPlanes(introActive,chart,putt,cam.position.y)
+ if(cam.near!==near||cam.far!==far){cam.near=near;cam.far=far;cam.updateProjectionMatrix()}
  scene.fog.density=lunar?.00010:introActive?.00032:chart?.00017:paradise?.00057:.00155
  if(moonSky)moonSky.visible=!chart
  ridges.visible=!specialty&&!chart&&cam.position.y<64
@@ -4447,7 +4453,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.4')
+ home.searchParams.set('v','12.1.5')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4586,8 +4592,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.4'))
- else location.assign(homeScreenURL(location.href,'12.1.4'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.5'))
+ else location.assign(homeScreenURL(location.href,'12.1.5'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4679,6 +4685,7 @@ function startCourseIntro(manual=false,after){
  player.visible=ball.visible=shadow.visible=false
  flag.visible=pennantShadow.visible=true;flag.scale.setScalar(1)
  document.body.classList.add('islandIntro','busy')
+ introRenderScale=paradise?min(fullScale,Math.sqrt(640000/(w*h))):fullScale
  introActive=true
  main.inert=true
  cam.far=3600;cam.updateProjectionMatrix()

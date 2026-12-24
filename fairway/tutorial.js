@@ -32,14 +32,14 @@ export function markLearned(id,storage=globalThis.localStorage){
  if(!lessonFor(id))return false
  try{storage.setItem(key,JSON.stringify([...new Set([...learned(storage),id])]));return true}catch{return false}
 }
-export function lessonURL(href,l,version='12.1.4'){
+export function lessonURL(href,l,version='12.1.5'){
  const u=new URL(href);u.hash='';u.search=new URLSearchParams({v:version,play:'round',course:l.course,practice:String(l.hole),lesson:l.id})
  if(l.aim)u.searchParams.set('aim','1')
  if(l.lie)u.searchParams.set('lie',l.lie)
  if(l.putt)u.searchParams.set('putt','1')
  return u.href
 }
-export function tutorialHomeURL(href,version='12.1.4'){
+export function tutorialHomeURL(href,version='12.1.5'){
  const u=new URL(href);u.hash='';u.search=new URLSearchParams({v:version,learn:'1'});return u.href
 }
 const $=id=>document.getElementById(id)
