@@ -1,14 +1,14 @@
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.1'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.1'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.2'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.2'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.12.22'
-import {shotReaction,reactionGesture,pinLocator} from './shot-reactions.js?v=12.1.1'
+import {shotReaction,reactionGesture} from './shot-reactions.js?v=12.1.1'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee} from './course-intro.js?v=11.10.4'
 import {finishCamera} from './player-camera.js?v=12.1.1'
 import {greenDirector} from './live-green.js?v=12.1.1'
@@ -305,7 +305,7 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.1'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.2'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -330,7 +330,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.1')
+ u.searchParams.set('v','12.1.2')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -2662,15 +2662,6 @@ function greenRead(){
 
 // Only the putter gets a full line. The other clubs keep the short
 // alignment mark and their two wind-neutral distance references.
-function drawPinLocator(px,py,kind){
- if(kind==='cup'){circle(px,py,8,'#062c33de',4,.70);circle(px,py,8,'#fff8d5',2,.70)}
- else{
-  const pts=[[px,py],[px,py-21],[px+13,py-17],[px,py-12]]
-  line(pts,'#092c34',4);line(pts,'#fff9dc',1.8)
-  ink.beginPath();ink.moveTo(px,py-21);ink.lineTo(px+13,py-17);ink.lineTo(px,py-12);ink.closePath();ink.fillStyle='#f26045';ink.fill()
-  circle(px,py,3,'#ffefa8',1.5)
- }
-}
 function aimPath(f,px,py,pok){
  const [a,b]=f.end,compact=h<=530
  const gold='#ffdc83',aqua='#6bffea',red='#ffad94',dark='#042d34'
@@ -2685,14 +2676,20 @@ function aimPath(f,px,py,pok){
  if(putt)slopeMap(px,py)
  const risk=riskText(model())
  const [bx,by,bok]=atRest(x,z)
- if(!putt&&bok&&uok&&onMap(bx,by,bok)){
-  const length=hypot(ux-bx,uy-by)
-  const tip=min(75,length*.25)
-  if(tip>8){
-   const X=bx+(ux-bx)*tip/length,Y=by+(uy-by)*tip/length
-   const fade=ink.createLinearGradient(bx,by,X,Y)
-   fade.addColorStop(0,aqua);fade.addColorStop(.53,aqua);fade.addColorStop(1,'#6bffea00')
-   line([[bx,by],[X,Y]],fade,2.4)
+ // Show a short direction guide, even when zoom crops the ball from view.
+ // This is the selected still-air aim, not a live flight prediction.
+ if(!putt){
+  const angle=atan2(f.cz-z,f.cx-x)
+  const tail=atRest(f.cx-8*cos(angle),f.cz-8*sin(angle))
+  const from=onMap(bx,by,bok)&&by<h*.80?[bx,by]:tail
+  const to=onMap(bx,by,bok)&&by<h*.80?[ux,uy]:[cx,cy]
+  const length=hypot(to[0]-from[0],to[1]-from[1])
+  if((from===tail?tail[2]&&carryVisible:uok)&&length>12){
+   const dx=(to[0]-from[0])/length,dy=(to[1]-from[1])/length
+   const start=from===tail?[to[0]-dx*min(58,length),to[1]-dy*min(58,length)]:from
+   const end=from===tail?[to[0]-dx*11,to[1]-dy*11]:[from[0]+dx*min(75,length*.25),from[1]+dy*min(75,length*.25)]
+   line([start,end],'#092c3477',4,[5,4])
+   line([start,end],'#f7ffef',2,[5,4])
   }
  }
  // Connect only the two still-air marks, leaving the ring open.
@@ -2700,7 +2697,12 @@ function aimPath(f,px,py,pok){
   const dx=(ux-cx)/span,dy=(uy-cy)/span
   line([[cx+dx*9,cy+dy*9],[ux-dx*(radius+3),uy-dy*(radius+3)]],gold,1.8,[3,5])
  }
- if(pok&&px>12&&px<w-12&&py>75&&py<h-90)drawPinLocator(px,py,pinLocator(d,putt,true))
+ // The physical flag is hidden in overhead view, so show its original map icon.
+ if(putt&&pok)circle(px,py,8,'#ffffffed',1.6,.72)
+ if(!putt&&pok&&py>75&&py<h-90&&px>0&&px<w){
+  line([[px,py],[px,py-23]],'#fff',2)
+  ink.fillStyle='#ff593b';ink.beginPath();ink.moveTo(px,py-24);ink.lineTo(px+15,py-19);ink.lineTo(px,py-13);ink.fill()
+ }
  if(zoom&&pinOff){
   const dx=-a*cos(angle)-(pin-b)*sin(angle),dy=-a*sin(angle)+(pin-b)*cos(angle)
   const dir=atan2(dx,dy),edge=max(abs(sin(dir)),abs(cos(dir)))
@@ -2766,14 +2768,10 @@ function guideInk(sx,sy,gap){
    const at=t=>[sx+(tx-sx)*t/dist,sy+(ty-sy)*t/dist]
    const start=at(gap+1),end=at(extent)
    const fade=ink.createLinearGradient(...start,...end)
-   fade.addColorStop(0,'#ffffffe8');fade.addColorStop(.48,'#edfffde6');fade.addColorStop(1,'#edfffd00')
+   fade.addColorStop(0,'#ffffffff');fade.addColorStop(.75,'#edfffdef');fade.addColorStop(1,'#edfffd66')
    ink.save();ink.shadowColor='#01341f88';ink.shadowBlur=2
-   line([start,end],fade,2,[6,6]);ink.restore()
+   line([start,end],fade,2.3,[6,5]);ink.restore()
   }
- }
- if(!power&&!timing&&!rivalTurn){
-  const kind=pinLocator(d,putt,false),[px,py,pok]=project(0,pin,putt?.003:.018)
-  if(kind&&pok&&px>12&&px<w-15&&py>100&&py<h*.70&&hypot(px-sx,py-sy)>gap+12)drawPinLocator(px,py,kind)
  }
  if(power){
   const radius=min(99,w*.218,h*.124)
@@ -4395,7 +4393,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.1')
+ home.searchParams.set('v','12.1.2')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4534,8 +4532,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.1'))
- else location.assign(homeScreenURL(location.href,'12.1.1'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.2'))
+ else location.assign(homeScreenURL(location.href,'12.1.2'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.1/)
+ assert.match(html,/V12\.1\.2/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -786,4 +786,13 @@ check('Greenside reactions are distinct and targets stay legible without physics
  assert.equal(pinLocator(100,false,false),'flag')
  assert.equal(pinLocator(10,true,false),'cup')
  assert.equal(pinLocator(.5,true,false),null)
+})
+
+check('Only the real course flag appears in ground view; a zoomed aim still draws its short guide',()=>{
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.doesNotMatch(game,/drawPinLocator|pinLocator\(/)
+ assert.match(game,/flag\.visible=pennantShadow\.visible=!putt&&!planning/)
+ assert.match(game,/const tail=atRest\(f\.cx-8\*cos\(angle\),f\.cz-8\*sin\(angle\)\)/)
+ assert.match(game,/from===tail\?tail\[2\]&&carryVisible:uok/)
+ assert.match(game,/line\(\[start,end\],fade,2\.3,\[6,5\]\)/)
 })
