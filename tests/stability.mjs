@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.0\.1/)
+ assert.match(html,/V12\.0\.2/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -723,4 +723,14 @@ check('Saved minis appear under one menu and resume using their exact original s
  const rows=miniResumeOptions(s,0,[{id:'triggs',name:'Triggs Memorial',count:18}],miniFormat)
  assert.deepEqual(rows.map(({level,count,format,hole})=>[level,count,format,hole]),[[1,2,'back',11],[3,1,'quick',3]])
  assert.equal(m.size,3)
+})
+
+check('Career has one home entry, preserving its existing resume hub',()=>{
+ const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ const career=readFileSync(new URL('../fairway/career-home.js',import.meta.url),'utf8')
+ assert.doesNotMatch(launch,/resumeCard\('Resume Career'/)
+ assert.match(html,/id="chooseCareer"/)
+ assert.match(career,/\$\('chooseCareer'\)\.onclick=\(\)=>open\(\)/)
+ assert.match(career,/s\.active\?'Resume'/)
 })

@@ -1,4 +1,4 @@
-import {tutorialMenu} from './tutorial.js?v=12.0.1'
+import {tutorialMenu} from './tutorial.js?v=12.0.2'
 import {miniSlot,miniFormats,miniFormat,miniLevels} from './mini-tour.js?v=11.12.1'
 import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.12.2'
 import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
@@ -7,8 +7,7 @@ import {careerHome} from './career-home.js?v=11.12.19'
 import {confirmNewRound} from './round-menu.js?v=11.11.7'
 import {clubhouse} from './clubhouse.js?v=11.12.26'
 import {welcomeDaily,dailyRound} from './daily.js?v=11.11.9'
-import {careerBook,eventURL} from './career.js?v=11.9.2'
-import {firstTeeURL,miniResumeOptions} from './first-tee.js?v=12.0.1'
+import {firstTeeURL,miniResumeOptions} from './first-tee.js?v=12.0.2'
 import {catalog} from './courses.js?v=11.6'
 
 const host=roundAudioHost()
@@ -19,7 +18,7 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=12.0.1').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=12.0.2').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
@@ -75,15 +74,15 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('chooseMini').onclick=browseMini
  by('miniChange').onclick=()=>{by('miniSetup').close();show('mini')}
- by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.0.1&specialty=moon&practice=1&intro=1';startRound(u.href)}
- by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.0.1&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
+ by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.0.2&specialty=moon&practice=1&intro=1';startRound(u.href)}
+ by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.0.2&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
  by('miniCancel').onclick=()=>{by('miniSetup').close();list()}
  miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
  by('miniStart').onclick=()=>{
   const slug=miniCourse.id,count=+miniCount.value,level=+miniSkill.value,format=miniLength.value,u=new URL(location.href)
   const key=miniSlot(slug,club.config.first,{count,level,format})
   try{if(saved(key).finished)localStorage.removeItem(key);localStorage.setItem('links.mini.choice',JSON.stringify({slug,count,level,format}))}catch{}
-  u.hash='';u.search=new URLSearchParams({v:'12.0.1',mini:'1',course:slug,rivals:count,skill:level,format})
+  u.hash='';u.search=new URLSearchParams({v:'12.0.2',mini:'1',course:slug,rivals:count,skill:level,format})
   startRound(u.href)
  }
  const holeFor=(s,entry)=>Math.min(entry.count,(Array.isArray(s.scores)?s.scores.length:0)+1)
@@ -95,7 +94,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','12.0.1')
+  dest.searchParams.set('v','12.0.2')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
@@ -219,17 +218,14 @@ if(document.documentElement.hasAttribute('data-playing')){
   const card=make('',go);card.classList.add('resume-'+kind);add(card,'b',title);add(card,'span',detail);resumeModes.append(card)
   resumeModes.hidden=false;return card
  }
- try{
-  const book=careerBook(club.config.first),active=book.season?.active
-  if(active)resumeCard('Resume Career','Event '+(book.season.results.length+1)+' · Hole '+(active.scores.length+1),()=>{try{const fresh=careerBook(club.config.first);if(fresh.season?.active)startRound(eventURL(club.config.first,fresh.resume()));else career()}catch{career()}},'career')
- }catch{}
+ // Career Mode already provides resume through its event hub.
  try{
   const d=dailyRound('today',club.config.first)
   if(d.started&&!d.finished)resumeCard('Resume Daily Three','Hole '+(d.index+1)+' of 3',()=>startRound(d.url),'daily')
  }catch{}
  const currentMinis=()=>miniResumeOptions(localStorage,club.config.first,catalog,miniFormat)
  function resumeMini(m){
-  const u=new URL(location.href);u.hash='';u.search=new URLSearchParams({v:'12.0.1',mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format});startRound(u.href)
+  const u=new URL(location.href);u.hash='';u.search=new URLSearchParams({v:'12.0.2',mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format});startRound(u.href)
  }
  function renderSavedMinis(){
   const list=by('savedMiniList'),rows=currentMinis()

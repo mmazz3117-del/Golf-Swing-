@@ -36,7 +36,6 @@ body:is(.busy,.timing,.striking,.replaying,.flyingOver) #quickCoach{display:none
 #welcomeActions #chooseCareer:not(.primary){background:linear-gradient(145deg,#72583b,#4a4536);border-color:#e5c590a8;color:#fff9e8}
 #welcomeActions #openWelcomeClub{background:linear-gradient(145deg,#6e5267,#4c3d55);border-color:#c9a8bf9c;color:#fff}
 #welcomeActions #chooseLearn{background:linear-gradient(145deg,#47747d,#2d535f);border-color:#add9df94;color:#fff}
-#welcomeActions #continueModes button.resume-career:not(.primary){background:linear-gradient(145deg,#60513a,#464436);border-color:#cdb78496}
 #welcomeActions #continueModes button.resume-mini:not(.primary){background:linear-gradient(145deg,#405981,#293f60);border-color:#b0c1e1a0}
 #welcomeActions #continueModes button.resume-daily:not(.primary){background:linear-gradient(145deg,#45685c,#2d4f47);border-color:#a7cdb9a0}
 #welcomeActions #continueModes button:not(.primary) span{color:#edf7f6}
