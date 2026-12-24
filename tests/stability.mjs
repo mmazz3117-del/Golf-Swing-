@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.0/)
+ assert.match(html,/V12\.1\.1/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -770,4 +770,20 @@ check('Shot feedback setting persists independently, and Academy retains coachin
  assert.equal(values.get('links.sound.v1'),'off')
  assert.equal(setShotFeedback(storage,true),true)
  assert.equal(shotFeedbackEnabled(storage),true)
+})
+
+import {reactionGesture,pinLocator} from '../fairway/shot-reactions.js'
+check('Greenside reactions are distinct and targets stay legible without physics changes',()=>{
+ const base={enabled:true,classic:false,putt:true,holed:false,penalty:null,moment:null,shots:3,par:4,lie:'Green',distance:4,remaining:.3}
+ assert.equal(shotReaction(base),'near-miss')
+ assert.equal(shotReaction({...base,remaining:4}),'miss')
+ assert.equal(shotReaction({...base,remaining:1.4}),null)
+ assert.equal(shotReaction({...base,enabled:false}),null)
+ assert.equal(shotReaction({...base,penalty:'Water'}),null)
+ assert.equal(shotReaction({...base,putt:false,distance:30,lie:'Sand',remaining:12}),'wayward')
+ assert.notEqual(reactionGesture('near-miss',1,0,2),reactionGesture('near-miss',1,0,3))
+ assert.equal(reactionGesture('miss',1),'regret')
+ assert.equal(pinLocator(100,false,false),'flag')
+ assert.equal(pinLocator(10,true,false),'cup')
+ assert.equal(pinLocator(.5,true,false),null)
 })

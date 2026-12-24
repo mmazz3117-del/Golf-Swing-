@@ -652,12 +652,12 @@ export function createGolfer(T,scene,kitColors={}){
  function celebration(t,gesture,putt){
   const ramp=(a,b)=>smooth((t-a)/(b-a))
   const beat=(a,b,c,d)=>ramp(a,b)-ramp(c,d)
-  const roar=gesture==='roar',wave=gesture==='salute',nod=gesture==='nod'
+  const roar=gesture==='roar',double=gesture==='double',wave=gesture==='salute',nod=gesture==='nod'
   const rise=ramp(0,.32),turn=ramp(.02,.75),release=ramp(.66,1)
   const lift=wave?beat(.07,.38,.71,.997):nod?beat(.065,.34,.68,.97):
-   roar?beat(0,.235,.29,.423)+beat(.414,.618,.727,.986):
+   roar?beat(0,.235,.29,.423)+beat(.414,.618,.727,.986):double?.78*(beat(.04,.24,.29,.44)+beat(.48,.66,.73,.96)):
    beat(.04,.355,.378,.51)
-  const pull=wave||nod?0:roar?beat(.26,.417,.45,.607)+.48*beat(.74,.9,.92,1.05):
+  const pull=wave||nod?0:roar?beat(.26,.417,.45,.607)+.48*beat(.74,.9,.92,1.05):double?beat(.22,.35,.39,.50)+.72*beat(.65,.78,.83,.96):
    beat(.35,.52,.584,.93)
   const dip=nod?beat(.35,.51,.53,.70):wave?.52*beat(.6,.715,.734,.86):.74*pull
   const sweep=wave?sin((t-.32)*PI*9)*beat(.29,.39,.65,.74):0
@@ -675,8 +675,8 @@ export function createGolfer(T,scene,kitColors={}){
   }
  }
  function response({t,relative,putt,gesture}){
-  if(gesture)return celebration(t,gesture,putt)
-  const good=relative<0,bad=relative>0
+  if(gesture&&!['regret','read'].includes(gesture))return celebration(t,gesture,putt)
+  const good=!gesture&&relative<0,bad=gesture==='regret'||!gesture&&relative>0
   const rise=smooth((t+.04)/.36),turn=smooth((t+.06)/.75)
   const nod=sin(PI*smooth((t-.26)/.38)),drop=bad?smooth((t-.14)/.38):0
   const lift=good?smooth((t-.04)/.29)-smooth((t-.33)/.15):0
@@ -775,7 +775,7 @@ export function createGolfer(T,scene,kitColors={}){
   const motion=reaction&&!watch&&response(reaction)
   // Let the lead leg carry the finish. The club comes off the shoulder
   // before the hips unwind, and the gaze follows the distant landing.
-  const lower=watch?smooth((reaction.t-.13)/.72):0
+  const lower=watch?smooth((reaction.t-(reaction.reaction==='wayward'?.04:.13))/(reaction.reaction==='wayward'?.56:.72)):0
   const settle=watch?smooth((reaction.t-.33)/.63):0
   const back=amount<0,t=sat(abs(amount)/(back?1.98:2.29))
   const drive=isWood(name)
@@ -1108,8 +1108,8 @@ export function createGolfer(T,scene,kitColors={}){
 // metres for the camera and convert to course yards alongside the golfer.
 export function golferReaction(options){return postShot(options,false)}
 export function watchShot(options){return postShot(options,true)}
-function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,power=1,gesture},watch){
- const rig=createGolfer(T,scene,gesture?{...golfer,celebrating:true}:golfer)
+function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,power=1,gesture,reaction},watch){
+ const rig=createGolfer(T,scene,gesture&&!['regret','read'].includes(gesture)?{...golfer,celebrating:true}:golfer)
  const hand=golfer.left?-1:1,scale=1/.9144,base=meshFloor(x,z)
  const stature=1+.16*(Math.max(0,Math.min(1,(golfer.height??50)/100))-.5)
  rig.rotation.y=-dir;rig.position.set(x,base,-z);rig.scale.set(scale*hand,scale,scale)
@@ -1125,7 +1125,7 @@ function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,
  return {
   frame(t){
    if(watch){
-    rig.pose(2.29,club,t*2.7,ground,sun.position,.021,1,0,power,{t,watch})
+    rig.pose(2.29,club,t*2.7,ground,sun.position,.021,1,0,power,{t,watch,reaction})
     // Dolly towards the player and slide along the tee line. The mirrored
     // rig transform keeps a left-hander on the opposite side of the frame.
     const p=t*(2-t)
@@ -1141,7 +1141,7 @@ function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,
     return
    }
    rig.pose(0,putt?'Putter':club,t*2.45,ground,sun.position,.021,1,0,1,{t,relative,putt,gesture})
-   if(gesture){
+   if(gesture&&!['regret','read'].includes(gesture)){
     // Arc in front of the golfer. Keep the head and hands above the
     // lower third. In portrait, allow room for an extended elbow.
     const f=t*(2-t),roar=gesture==='roar',wave=gesture==='salute'

@@ -1,6 +1,6 @@
 import {finishSource} from './looks.js?v=11.12.19'
-import {driveMotion} from './drive-motion.js?v=11.12.19'
-import {greenReaction} from './green-reaction.js?v=11.12.25'
+import {driveMotion} from './drive-motion.js?v=12.1.1'
+import {greenReaction} from './green-reaction.js?v=12.1.1'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 
@@ -44,7 +44,7 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gestur
   if(!live||!frame)return
   source=frame
   rig=finish?driveMotion(frame.body,golfer,reaction):
-   greenReaction(frame.body,golfer,{score,par,penalty,putt,gesture},frame.glove)
+   greenReaction(frame.body,golfer,{score,par,penalty,putt,gesture,reaction},frame.glove)
   pose(time)
  }).catch(error=>{
   // A low-memory canvas failure must never trap the player in a cutaway.
@@ -67,7 +67,7 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gestur
    const narrow=min(1,w/h*2.1)
    // The longer shot shows the club over the shoulder. The closer
    // green-side camera keeps the framing above the end of the shaft.
-   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.60,.67,f)
+   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.57,.65,f)
    const height=min(target,(1017-top)*w/((finish?527:565)*h*build))
    const scale=height*h/(1017-top),sx=scale*build,sy=scale*stature
    const inset=finish?mix(.19,.159,f):mix(.18,.155,f)
@@ -79,7 +79,7 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gestur
    // truck reveals real parallax in the green, gallery and tree line.
    if(cam.fov!==(finish?40:37)){cam.fov=finish?40:37;cam.updateProjectionMatrix()}
    const focal=h/(2*tan(cam.fov*PI/360)),depth=nativeScale*focal/scale
-   const yaw=dir+hand*(finish?mix(.115,-.018,f):gesture==='salute'?mix(-.31,-.08,f):gesture==='nod'?mix(-.16,-.31,f):mix(-.40,-.19,f))
+   const yaw=dir+hand*(finish?mix(.115,-.018,f):gesture==='salute'?mix(-.31,-.08,f):['nod','regret','read'].includes(gesture)?mix(-.16,-.31,f):mix(-.40,-.19,f))
    const pitch=atan((finish?.13:.085)*h/focal)
    const lateral=(px-w*.5)*depth/focal,vertical=(h*.5-ground)*depth/focal
    const back=depth*cos(pitch)+vertical*sin(pitch)

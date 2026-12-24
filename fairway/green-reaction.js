@@ -36,7 +36,7 @@ function piece(list,x,y,w,h,render){
  return ctx=>ctx.drawImage(c,x,y)
 }
 
-export function greenReaction(source,golfer,{score,par,penalty,putt,gesture},glove){
+export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reaction},glove){
  const female=golfer.preset==='woman'
  const r=female?woman:man
  const {hip,neck,shoulder,elbow,fist}=r
@@ -122,19 +122,21 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture},glo
   const lift2=held(.46,.65,.76,.97)
   const wave=held(.08,.36,.71,.97)
   const overhead=held(.06,.34,.72,.98)
-  const up=salute?wave:roar?overhead:double?Math.max(lift1,lift2):lift1
-  const punch=salute||roar?0:held(.30,.44,.54,.70)+(double?.7*held(.68,.81,.84,.97):0)
+  const quiet=['regret','read'].includes(gesture),regret=gesture==='regret'
+  const glance=quiet?held(.10,.31,.60,.96):0
+  const up=quiet?0:salute?wave:roar?overhead:double?Math.max(lift1,lift2):lift1
+  const punch=quiet||salute||roar?0:held(.30,.44,.54,.70)+(double?.7*held(.68,.81,.84,.97):0)
   const flick=salute?sin((t-.36)*PI*10)*wave:0
-  const spine=(-9*stand+3*settle+8*punch-5*overhead)*rad
-  const pitch=-10*look+11*punch-8*overhead+4*settle
-  const leanX=8*stand+13*punch-8*overhead
-  const lift=-12*stand+9*punch-8*overhead
+  const spine=(-9*stand+3*settle+8*punch-5*overhead*(quiet?0:1)+(regret?7:3)*glance)*rad
+  const pitch=-10*look+11*punch-8*overhead*(quiet?0:1)+4*settle+(regret?15:6)*glance
+  const leanX=8*stand+13*punch-8*overhead*(quiet?0:1)
+  const lift=-12*stand+9*punch-8*overhead*(quiet?0:1)
   const dx=shoulder[0]-hip[0],dy=shoulder[1]-hip[1]
   const joint=[hip[0]+leanX+dx*cos(spine)-dy*sin(spine),hip[1]+lift+dx*sin(spine)+dy*cos(spine),0]
   // A big upper-arm lift visibly moves the elbow above the former
   // shoulder-level pose. The forearm follows with a bent, not locked, elbow.
-  const a=9+(salute?92*up:roar?108*up:50*up-25*punch)
-  const b=12+(salute?112*up+16*flick:roar?124*up:151*up+48*punch)
+  const a=9+(quiet?3*glance:salute?92*up:roar?108*up:50*up-25*punch)
+  const b=12+(quiet?8*glance:salute?112*up+16*flick:roar?124*up:151*up+48*punch)
   p.clearRect(0,0,740,1110)
   const lag=ease(.11,.55)
   const trailAngle=.43-.07*lag+(roar?-.22*up:salute?-.16*up:.06*sin(t*PI*3))

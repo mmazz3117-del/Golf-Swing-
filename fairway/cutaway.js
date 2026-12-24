@@ -5,11 +5,11 @@ const {atan,atan2,cos,hypot,max,min,sin,tan,PI}=Math
 const ease=t=>t*t*(3-2*t)
 const mix=(a,b,t)=>a+(b-a)*t
 
-export function landingCamera({cam,meshFloor,pin,u,v,side}){
+export function landingCamera({cam,meshFloor,pin,u,v,side,close=false}){
  const gap=hypot(u,pin-v),dir=atan2(-u,pin-v)
  const floor=meshFloor(u,v),lip=meshFloor(0,pin)
  const wide=ease(min(1,gap/32))
- const radius=.88+.79*min(1,gap/5)+1.15*wide
+ const radius=(close?1.04:.88)+.79*min(1,gap/5)+1.15*wide
  const half=cam.fov*PI/360
  // Narrow fields of view need a smaller arc to keep the cup in frame.
  const arc=min(.49,atan(tan(half)*cam.aspect)*.92)
@@ -17,7 +17,7 @@ export function landingCamera({cam,meshFloor,pin,u,v,side}){
   const r=radius*mix(1.22-.25*wide,.88+.53*wide,t)
   const yaw=dir+side*arc*mix(1.06,.32,t)*(1+min(1.65,r/max(gap,.08)))
   const a=u-r*sin(yaw),b=v-r*cos(yaw)
-  const eye=floor+r*mix(.35-.145*wide,.285+.086*wide,t)
+  const eye=floor+r*mix((close?.40:.35)-.145*wide,(close?.34:.285)+.086*wide,t)
   return {a,b,eye,yaw,r}
  }
  // Compute one lift for the whole move. A bank behind a bunker shouldn't
