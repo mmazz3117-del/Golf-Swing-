@@ -4,19 +4,18 @@ import {clubModel,restoreClubChoices} from './club-models.js?v=11.12.22'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
 import {careerBook,validPlayer} from './career.js?v=11.9.2'
-import {editGolfer} from './my-golfer.js?v=11.12.23'
+import {editGolfer} from './my-golfer.js?v=11.12.26'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
 import {outfits, previewLook} from './looks.js?v=11.12.19'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=11.12.23'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=11.12.26'
 import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=11.12.19'
 import {venueArt} from './catalog-art.js?v=11.7'
-import {openRange} from './range.js?v=11.12.22'
 import {catalog} from './courses.js?v=11.6'
 import {recordsPanel,savedChallengeRounds} from './records.js?v=11.11.4'
 import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.12.22'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields,isClassic} from './cast.js?v=11.9.2'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.12.23'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=11.12.26'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -655,13 +654,6 @@ export function clubhouse(){
     const p=current(),part=a.part,off={hat:'none',shades:'none',glove:'white',shoes:'white'}
     view='full';preview=preview||p.look
     if(changeStyle(p,part,p[part]===a.piece?off[part]:a.piece))commit('')
-    return
-   }
-   else if(a.trial){
-    const p=current(),trial=a.trial
-    openRange({driver:bag==='driver'?trial:p.driver,ballType:bag==='ballType'?trial:p.ballType,
-     left:p.left,player:p,clubId:clubModel(trial)?.id,
-     test:bag==='ballType'?'wedge':trial==='forgiving'?'miss':'clean'})
     return
    }
    else if(a.preview){preview=a.preview;view='full'}

@@ -1,7 +1,7 @@
 import {racks,rackArt} from './wardrobe-rack.js?v=11.12.19'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.12.19'
-import {modelStore} from './shop-floor.js?v=11.12.23'
+import {modelStore} from './shop-floor.js?v=11.12.26'
 import {productArt} from './catalog-art.js?v=11.12.16'
 
 import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=11.12.19'

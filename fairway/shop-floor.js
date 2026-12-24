@@ -119,13 +119,12 @@ export function modelStore(p,slot,preview,list){
    <span class="shopPlate"><b>${label}</b>${gearArt(slot,key)}${fitted?tick:''}</span>
    <span class="shopSpec">${highlights[key]||'Balanced'}</span><span class="shopCost"><b>${state}</b></span></button>`
  }).join('')
- const trial=`<button id="testGear" data-trial="${id}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 17V3l12 4-12 4M3 21h18"/><circle cx="17" cy="16" r="2"/></svg>Try on range</button>`
  const label=id===equipped?'Equipped':owned?'Equip '+kind:missing?'Need '+price(fee-p.points):'Buy · '+price(fee)
  const buy=`<button class="gold" data-buy="${id==='stock'?slot:id}" ${missing||id===equipped?'disabled':''}>${label}</button>`
- const stage=selectionBar(title+' '+kind,detail,trial+buy)
- return stage+`<div class="shopTools"><b>Compare ${kind}s · ${list.length} models</b><span>Free range trials</span></div>
+ const stage=selectionBar(title+' '+kind,detail,buy)
+ return stage+`<div class="shopTools"><b>Compare ${kind}s · ${list.length} models</b></div>
   <div class="shopTiles modelTiles" role="group" aria-label="Choose ${kind}">${grid}</div>
-  <p class="tip">Tap a ${kind} to see its stats, then try a shot on the range. Your bag stays the same until you equip it.</p>`
+  <p class="tip">Tap a ${kind} to view its details. Your bag stays the same until you equip it.</p>`
 }
 export function colorStore(p,balls,sort='slot'){
  const [,name,color]=balls.find(([key])=>key===p.ball)||balls[0]
@@ -151,8 +150,7 @@ export function clubModelStore(p,family,preview){
  const owned=m=>p.owned.includes(m.id)
  const selected=id===equipped
  const detail=model?model.detail+' Stock full-swing range: '+model.yards+' yd before fittings.':'Your standard '+stock+' stays in the bag. You can add one extra '+({woods:'wood',hybrid:'hybrid',irons:'iron',wedges:'wedge'}[family])+' to play alongside it.'
- const actions=model?'<button id="testGear" data-trial="'+model.id+'">Try on range</button>'+
-  '<button class="gold" data-buy="'+model.id+'" '+(selected||(!owned(model)&&p.points<model.fee)?'disabled':'')+'>'+
+ const actions=model?'<button class="gold" data-buy="'+model.id+'" '+(selected||(!owned(model)&&p.points<model.fee)?'disabled':'')+'>'+
   (selected?'In bag':owned(model)?'Equip':p.points<model.fee?'Need '+price(model.fee-p.points):'Buy · '+price(model.fee))+'</button>':
   '<button class="gold" data-standard-club="'+family+'" '+(selected?'disabled':'')+'>'+(selected?'Stock only':'Remove extra club')+'</button>'
  const grid=[null,...variants].map(m=>{
@@ -162,6 +160,6 @@ export function clubModelStore(p,family,preview){
    (key===equipped?'In bag':!m?'Free':owned(m)?'Owned':price(m.fee))+'</b></span></button>'
  }).join('')
  return selectionBar(model?.name||stock,detail,actions)+
-  '<div class="shopTools"><b>Compare '+headings[family].toLowerCase()+' · '+variants.length+' add-ons</b><span>Free range trials</span></div>'+
+  '<div class="shopTools"><b>Compare '+headings[family].toLowerCase()+' · '+variants.length+' add-ons</b></div>'+
   '<div class="shopTiles modelTiles">'+grid+'</div><p class="tip">Stock clubs stay available. Use the club picker during a round to find your fitted clubs.</p>'
 }

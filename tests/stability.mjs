@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.25/)
+ assert.match(html,/V11\.12\.26/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -217,7 +217,7 @@ check('All 31 fitted-club range trials use real trajectories and unique club IDs
 check('Shop previews, equipment buttons and the accessory selector expose the right category',()=>{
  const p={points:1000,owned:['wood7'],clubChoices:{woods:'wood7'}}
  const html=clubModelStore(p,'woods','wood5')
- assert.match(html,/data-trial="wood5"/)
+ assert.doesNotMatch(html,/data-trial|Try on range|Free range trials/)
  assert.match(html,/data-buy="wood5"/)
  assert.doesNotMatch(html,/data-item="hybrid4"/)
  assert.match(clubModelStore(p,'woods','standard'),/Remove extra club/)
