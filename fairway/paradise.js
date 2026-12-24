@@ -8,40 +8,121 @@ const specs={
  lava:{name:'Mauna Kai',town:'Hawaii-inspired',title:'Lava & Ocean',pin:398,par:4,season:42,side:1,coast:40,bay:[215,53,18],route:[[0,0],[-16,110],[-20,230],[-10,310],[0,398]],tips:'Favor the left half of the fairway. The lava cliffs and Pacific rise beside the green.',bunkers:[[-37,233,10,20],[6,365,7,14],[-18,402,8,10]],mountains:[[-108,690,190,165,104],[-270,890,250,220,69]]},
  lagoon:{name:'Bora Moana',town:'Tahiti-inspired',title:'The Emerald Lagoon',pin:211,par:3,season:43,side:-1,coast:37,bay:[109,46,78],route:[[0,0],[0,211]],tips:'A clear carry over the lagoon finds the island green. The right edge is the safe miss.',bunkers:[[17,208,8,10],[-11,226,6,8]],mountains:[[105,660,84,116,82],[28,720,96,112,106],[-125,790,145,150,64],[295,750,170,200,70]]}
 }
+// Each row is an authored hole: name, par, pin distance, coast side,
+// dogleg offset, inlet center/width/reach, coastal width, tee elevation.
+const cards={
+ azure:[
+ ['The Sapphire Crossing',3,174,1,0,87,42,72,32,14],
+ ['Trade Winds',4,408,1,-18,232,55,11,48,5],
+ ['Coconut Run',5,551,-1,23,326,56,18,55,6],
+ ['Coral Cove',4,362,-1,18,215,60,13,42,11],
+ ['Pelican Point',4,439,1,-26,275,54,17,48,7],
+ ['Sea Glass',3,157,-1,0,75,40,67,34,11],
+ ['The Sandbar',5,528,1,-16,300,70,11,54,4],
+ ['Hibiscus Bend',4,391,-1,30,185,48,15,50,5],
+ ['Blue Horizon',4,422,1,-20,292,50,15,47,15],
+ ['Marina Walk',4,370,-1,16,225,56,12,51,5],
+ ['Flamingo Bay',5,562,1,-27,330,66,17,53,8],
+ ['The Pearl',3,186,1,0,92,42,69,33,12],
+ ['Reef Break',4,415,-1,26,240,45,15,48,7],
+ ['Palm Avenue',4,385,1,-15,172,65,12,55,5],
+ ['Turtle Beach',5,536,-1,20,302,54,20,52,8],
+ ['Turquoise Jewel',3,201,-1,0,97,47,76,36,17],
+ ['Sunset Strand',4,405,1,-24,260,56,16,46,9],
+ ['The Grand Cay',4,455,-1,28,320,48,21,50,14]],
+ lava:[
+ ['Lava & Ocean',4,398,1,-20,215,53,18,40,9],
+ ['Koa Ridge',4,421,-1,20,223,56,12,60,13],
+ ['The Caldera',5,573,1,-28,358,60,15,65,17],
+ ['Plumeria Point',3,165,-1,0,81,40,73,47,19],
+ ['Black Sand',4,388,1,-15,212,64,20,51,8],
+ ['Makai',4,457,-1,26,270,57,17,58,11],
+ ['Lava Arch',5,548,1,-31,300,67,19,62,14],
+ ['The Crater Rim',3,191,1,0,94,45,76,50,21],
+ ['Island Crest',4,416,-1,18,230,55,12,58,14],
+ ['Pali Drop',4,384,1,-22,215,61,15,57,24],
+ ['Kukui Grove',5,590,-1,28,328,63,16,60,14],
+ ['The Fire Gate',3,178,-1,0,87,43,71,46,18],
+ ['Pacific Ridge',4,435,1,-25,250,62,20,58,15],
+ ['Orchid Terrace',4,361,-1,17,170,48,12,52,9],
+ ['Mauna Rise',5,566,1,-29,335,55,18,65,11],
+ ['Volcano View',3,219,1,0,111,48,83,50,20],
+ ['The Lava Shelf',4,412,-1,24,265,52,17,56,12],
+ ['Ocean of Fire',4,468,1,-26,300,72,18,58,22]],
+ lagoon:[
+ ['The Emerald Lagoon',3,211,-1,0,109,46,78,37,14],
+ ['Frangipani Run',4,366,1,-17,190,49,11,48,7],
+ ['Mountain Mist',5,542,-1,26,322,63,15,61,11],
+ ['Teal Cove',4,387,1,-23,216,52,18,46,8],
+ ['The Waterfall',4,431,-1,29,251,52,19,56,15],
+ ['Tiare Point',3,169,1,0,82,41,70,35,12],
+ ['The Motu',5,559,-1,23,320,57,20,51,8],
+ ['Breadfruit Bend',4,397,1,-31,200,66,14,52,6],
+ ['Otemanu',4,449,-1,25,293,55,18,51,19],
+ ['Coral Garden',4,374,1,-19,231,43,13,47,8],
+ ['The Rainforest',5,571,-1,30,348,64,16,60,12],
+ ['Blue Pearl',3,149,-1,0,70,35,68,33,9],
+ ['Hana Lagoon',4,413,1,-25,229,46,15,50,9],
+ ['Twin Peaks',4,426,-1,27,244,54,17,51,16],
+ ['The Long Motu',5,535,1,-23,305,62,20,54,8],
+ ['Tahiti Jewel',3,194,1,0,96,44,79,36,17],
+ ['Vanilla Grove',4,382,-1,19,202,47,13,52,6],
+ ['South Pacific',4,461,-1,28,294,61,17,54,18]]
+}
 export const paradiseKeys=Object.keys(specs)
-export const paradiseSpec=id=>specs[id]||null
+export const paradiseEntries=paradiseKeys.map(id=>{
+ const s=specs[id],rows=cards[id]
+ return {id,name:s.name,town:s.town,season:s.season,style:'paradise',world:true,fictional:true,count:18,
+  par:rows.reduce((n,r)=>n+r[1],0),yards:rows.reduce((n,r)=>n+r[2],0),tint:({azure:'#8bf3df',lava:'#e7ae8a',lagoon:'#99d9a4'})[id]}
+})
+export function paradiseSpec(id,hole=0){
+ const base=specs[id],r=cards[id]?.[hole];if(!base||!r)return null
+ if(hole===0)return {...base,id,hole,teeLift:r[8],width:19}
+ const [title,par,pin,side,bend,center,half,reach,coast,teeLift]=r
+ const route=par===3?[[0,0],[0,pin]]:[[0,0],[bend*.65,Math.round(pin*.29)],[bend,Math.round(pin*.57)],[bend*.45,Math.round(pin*.8)],[0,pin]]
+ const bunkers=[[-side*(15+hole%4),pin-8,6+hole%3,9+hole%4],[side*12,pin+14,5+hole%3,7+hole%4]]
+ if(par>3){bunkers.push([bend-side*23,Math.round(pin*.57),6+hole%3,13+hole%7]);if(par===5)bunkers.push([bend*.7-side*22,Math.round(pin*.31),7,12])}
+ const mountains=base.mountains.map(([x,z,w,d,h],i)=>[x+(hole%3-1)*35+(i%2?15:0),z+Math.max(0,pin-250)*.65+(hole%4)*25,w,d,h*(.86+(hole%5)*.07)])
+ if(id==='azure'&&[4,8,13,17].includes(hole))mountains.push([-side*140,pin+300,145,110,34+hole])
+ const tips=par===3?'Carry the inlet and favor the center of the green.':par===5?'Use the wider landing area, then plan your approach away from the shoreline.':'Follow the dogleg inland and leave yourself a clear approach to the flag.'
+ return {...base,id,hole,title,par,pin,side,coast,bay:[center,half,reach],route,bunkers,mountains,tips,teeLift,width:17+hole%6}
+}
 export function paradiseShore(spec,z){
  const [center,width,reach]=spec.bay
- return spec.coast+4*Math.sin(z*.032)+2*Math.sin(z*.081)-reach*Math.exp(-(((z-center)/width)**4))-(spec===specs.lava?15*smooth(z/130):0)
+ return spec.coast+4*Math.sin(z*.032)+2*Math.sin(z*.081)-reach*Math.exp(-(((z-center)/width)**4))-(spec.id==='lava'?15*smooth(z/130):0)
 }
-function axis(spec,z){
+export function paradiseAxis(spec,z){
  const r=spec.route
  for(let i=1;i<r.length;i++)if(z<=r[i][1]){
   const [a,b]=r.slice(i-1,i+1);return a[0]+(b[0]-a[0])*clamp((z-a[1])/(b[1]-a[1]),0,1)
  }
  return 0
 }
+const axis=paradiseAxis
 const coastDistance=(s,x,z)=>paradiseShore(s,z)-s.side*x
-export function paradiseCourse(id){
- const s=paradiseSpec(id);if(!s)return null
+export function paradiseLayout(s){
  const {pin,par,route}=s
- const entry={id,name:s.name,town:s.town,season:s.season,style:'paradise',world:true,count:1,par}
- // Clip the fairway at the shoreline: the bay stays a real water hazard.
  const slices=Array.from({length:Math.ceil(pin/3)},(_,i)=>Math.min(pin-4,6+i*3))
- const fairway=[...slices.map(z=>[axis(s,z)-17-3*Math.sin(z*.041),z]),...slices.slice().reverse().map(z=>[axis(s,z)+19+3*Math.cos(z*.033),z])]
+ const fairway=[...slices.map(z=>[axis(s,z)-s.width-3*Math.sin(z*.041),z]),...slices.slice().reverse().map(z=>[axis(s,z)+s.width+3*Math.cos(z*.033),z])]
  const seaEdge=Array.from({length:Math.ceil((pin+108)/1.5)+1},(_,i)=>{const z=-35+i*1.5;return [s.side*paradiseShore(s,z),z]})
  const sea=[...seaEdge,[s.side*180,pin+73],[s.side*180,-35]]
- const greens=[ellipse(0,pin,15,17)],sand=s.bunkers.map(a=>ellipse(...a))
+ const greens=[ellipse(0,pin,15+(s.hole%3),17)],sand=s.bunkers.map(a=>ellipse(...a))
  const tee=ellipse(0,0,8,11)
- const layout={number:1,title:s.title,par,pin,yards:pin,line:route,fairway:[fairway],greens,sand,water:[],sea:[sea],trees:[],grade:[.005,-.003],tip:s.tips}
- return {entry,course:{course:s.name,tee:'Signature tees',note:'Fictional preview, not a recreation of a real course.',holes:[layout],map:{hole:[route],tee:[tee],fairway:[fairway],green:greens,bunker:sand,sea:[sea]}}}
+ return {number:s.hole+1,title:s.title,par,pin,yards:pin,line:route,fairway:[fairway],greens,sand,water:[],sea:[sea],trees:[],tee,grade:[.004+.004*Math.sin(s.hole*1.7),-.003+.003*Math.cos(s.hole*2.2)],tip:s.tips}
+}
+export function paradiseCourse(id){
+ const entry=paradiseEntries.find(e=>e.id===id);if(!entry)return null
+ return {entry,course:{course:entry.name,tee:'Signature tees',note:'Fictional championship course inspired by tropical islands.',holes:cards[id].map((_,i)=>paradiseLayout(paradiseSpec(id,i)))}}
+}
+export function paradiseMap(layout){
+ return {hole:[layout.line],tee:[layout.tee],fairway:layout.fairway,green:layout.greens,bunker:layout.sand,sea:layout.sea}
 }
 export function paradiseTerrain(s,x,z){
  const shore=coastDistance(s,x,z),rough=smooth((Math.abs(x-axis(s,z))-18)/21)
  const h=2.6+.55*Math.sin(z*.025)+.37*Math.cos(x*.11+z*.023)+rough*.8*Math.sin(x*.067-z*.047)
- const cliff=s===specs.lava
- const elevated=(s===specs.lava?9:14)*Math.exp(-((z/30)**2))
- const land=h+(cliff?4.2:0)+elevated
+ const cliff=s.id==='lava'
+ const elevated=s.teeLift*Math.exp(-((z/30)**2))
+ const land=h+(cliff?4.2:0)+elevated+(s.hole?2.2*Math.sin(Math.PI*clamp(z/s.pin,0,1))*Math.sin(z*.019+s.hole*.7):0)
  // Sand shelves and volcanic bluffs fall to a common ocean level.
  let y=shore<0?-1.6-5.2*smooth(-shore/6):cliff?land*smooth(shore/4)-1.6*(1-smooth(shore/4)):land*smooth(shore/10)-1.6*(1-smooth(shore/10))
  for(const [a,b,w,h] of s.bunkers){const q=((x-a)/w)**2+((z-b)/h)**2;if(q<1)y-=.7*(1-q)}
@@ -51,17 +132,17 @@ export function paradiseTerrain(s,x,z){
 // shaded geometry with sculpted ridges rather than flat mountain silhouettes.
 export function paradiseBackdrop(T,scene,s,meshFloor,[left,right,back,front]){
  const {sin,cos,abs,exp,PI}=Math
- let seed=13547+s.season
+ let seed=13547+s.season+s.hole*997
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const add=(geo,mat)=>{const o=new T.Mesh(geo,mat);scene.add(o);return o}
- const tint=new T.Color(),green=new T.Color(0x47764a),stone=new T.Color(s===specs.lava?0x3b3635:0x797a5e),beach=new T.Color(s===specs.lava?0x59504a:0xf0dfb1)
+ const tint=new T.Color(),green=new T.Color(0x47764a),stone=new T.Color(s.id==='lava'?0x3b3635:0x797a5e),beach=new T.Color(s.id==='lava'?0x59504a:0xf0dfb1)
  function mountain(x,z){
   let y=-2.6
   for(const [a,b,w,d,h] of s.mountains){
    const u=(x-a)/w,v=(z-b)/d,q=u*u+v*v
    const angle=Math.atan2(v,u)
-   const ridge=(s===specs.lava?.05:.18)*smooth(q/.22)
-   const profile=s===specs.lava?Math.max(0,1-q)**1.55-.12*exp(-q/.026):exp(-q*2)
+   const ridge=(s.id==='lava'?.05:.18)*smooth(q/.22)
+   const profile=s.id==='lava'?Math.max(0,1-q)**1.55-.12*exp(-q/.026):exp(-q*2)
    y+=h*profile*(1+ridge*sin(angle*9+q*6)+ridge*.4*cos(angle*17+q*3))
   }
   return y
@@ -108,12 +189,12 @@ export function paradiseBackdrop(T,scene,s,meshFloor,[left,right,back,front]){
   `)
  }
  add(geo,mountains).name='Island hills and volcanic ridges'
- if(s===specs.lagoon){
+ if(s.id==='lagoon'){
   // A pair of thin, pale falls flows down the front face of the main peak.
-  const waterfall=[],wi=[],x0=26
+  const waterfall=[],wi=[],x0=s.mountains[1][0]
   const sample=(x,z)=>mountain(x,z)+.34
   for(let j=0;j<=38;j++){
-   const z=640-j*2.05,x=x0+2.1*sin(j*.18)+j*.08
+   const z=s.mountains[1][1]-80-j*2.05,x=x0+2.1*sin(j*.18)+j*.08
    const y=sample(x,z)
    waterfall.push(x-.65,y,-z,x+.65,y,-z)
    if(j){const k=j*2;wi.push(k-2,k-1,k,k-1,k+1,k)}
@@ -148,17 +229,74 @@ export function paradiseBackdrop(T,scene,s,meshFloor,[left,right,back,front]){
    }
   }
  }
+ // Layered tropical beds: broad banana leaves, cycads, hibiscus and
+ // island-specific flowers. Batched with the tree mesh to minimize draw calls.
+ const flowerColors=s.id==='lava'?[0xffd96e,0xffeed7,0xe8535f]:s.id==='lagoon'?[0xffeee3,0xffb4cd,0xa356b6]:[0xff4767,0xffda78,0xfca061]
+ const leaves=[0x326c37,0x4b8840,0x76a34a,0x2e633a,0x94ae58]
+ const safe=(u,v)=>u>left+2&&u<right-2&&v>back+2&&v<front-2&&coastDistance(s,u,v)>4&&Math.hypot(u,v-s.pin)>25&&Math.hypot(u,v)>10&&Math.abs(u-axis(s,v))>s.width+5&&!s.bunkers.some(([x,z,w,h])=>((u-x)/(w+4))**2+((v-z)/(h+4))**2<1)
+ function plant(u,v,scale,flowers){
+  const y=meshFloor(u,v)-.04
+  for(let k=0;k<8;k++){
+   const a=k*2.399+rand()*.3,L=scale*(.8+rand()*.55),w=L*.24,h=L*(.65+rand()*.45)
+   const leaf=(t,b)=>[u+L*t*sin(a)+b*cos(a),y+h*(1.9*t-t*t*.92)-abs(b)*.35,v+L*t*cos(a)-b*sin(a)]
+   for(let j=0;j<5;j++){
+    const a=j/5,b=(j+1)/5,wa=w*sin(PI*a),wb=w*sin(PI*b),c=leaves[(k+j)%leaves.length]
+    face(c,leaf(a,0),leaf(a,wa),leaf(b,wb),leaf(b,0));face(leaves[(k+1)%leaves.length],leaf(a,-wa),leaf(a,0),leaf(b,0),leaf(b,-wb))
+   }
+  }
+  if(flowers)for(let k=0;k<5;k++){
+   const a=rand()*PI*2,r=rand()*scale*.72,Fx=u+r*cos(a),Fz=v+r*sin(a),Fy=y+scale*(.55+rand()*.55),size=scale*(.14+rand()*.09)
+   const c=flowerColors[k%flowerColors.length]
+   const center=[Fx,Fy,Fz]
+   for(let j=0;j<5;j++){
+    const a=j*PI*2/5,petal=(r,b,h)=>[Fx+size*(r*cos(a)-b*sin(a)),Fy+h*size,Fz+size*(r*sin(a)+b*cos(a))]
+    face(c,center,petal(.65,-.45,.15),petal(1,0,.35),petal(.65,.45,.2))
+   }
+   face(0xf6c447,[Fx-size*.14,Fy+.025,Fz],[Fx,Fy+.025,Fz-size*.15],[Fx+size*.14,Fy+.025,Fz],[Fx,Fy+.025,Fz+size*.15])
+  }
+ }
+ // Resort flowerbeds frame the tee; larger heliconia and cycads line the rough.
+ // Low decorative beds beside the tee, not across the shot line.
+ for(const side of [-1,1])for(let j=0;j<4;j++){
+  const u=side*(4.8+j*1.65),v=13+j*4.6
+  if(coastDistance(s,u,v)>6)plant(u,v,.95+rand()*.35,true)
+ }
+ for(const side of [-1,1])for(let j=0;j<7;j++){
+  const v=-5+j*3.9,u=side*(s.width+6+rand()*4)
+  if(safe(u,v))plant(u,v,1.1+rand()*.75,true)
+ }
+ for(let v=28;v<s.pin+24;v+=12+rand()*9){
+  for(const side of [-1,1])for(let j=0;j<2;j++){
+   const u=axis(s,v)+side*(s.width+6+rand()*12),z=v+rand()*5
+   if(safe(u,z))plant(u,z,1.3+rand()*1.25,j===0||s.id!=='lava')
+  }
+ }
+ // Distinct broad-canopy shade trees, mixed with the coconut palms.
+ const treePositions=[]
+ for(let v=35;v<s.pin-32;v+=44+rand()*32){
+  const u=axis(s,v)-s.side*(s.width+17+rand()*7)
+  if(!safe(u,v)||roots.some(([a,b])=>Math.hypot(a-u,b-v)<8))continue
+  const y=meshFloor(u,v),h=5+rand()*4,r=2.8+rand()*1.2
+  for(let k=0;k<7;k++){const a=k*PI*2/7,b=(k+1)*PI*2/7;face(0x745642,[u+.29*cos(a),y,v+.29*sin(a)],[u+.29*cos(b),y,v+.29*sin(b)],[u+.16*cos(b),y+h,v+.16*sin(b)],[u+.16*cos(a),y+h,v+.16*sin(a)])}
+  for(let k=0;k<7;k++){const a=k*2.399,px=u+cos(a)*r*.7,pz=v+sin(a)*r*.7,py=y+h+(k%3)*.7
+   treePositions.push([px,pz,py,r*(.55+rand()*.28)])
+  }
+ }
+ const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshLambertMaterial({color:0xffffff}),treePositions.length)
+ const crownDummy=new T.Object3D()
+ treePositions.forEach(([x,z,y,r],i)=>{crownDummy.position.set(x,y,-z);crownDummy.scale.set(r,r*.64,r);crownDummy.rotation.y=rand()*PI;crownDummy.updateMatrix();crowns.setMatrixAt(i,crownDummy.matrix);crowns.setColorAt(i,new T.Color(leaves[i%leaves.length]))})
+ scene.add(crowns)
  const palms=new T.BufferGeometry();palms.setAttribute('position',new T.Float32BufferAttribute(vertices,3));palms.setAttribute('color',new T.Float32BufferAttribute(rgb,3));palms.setIndex(ix);palms.computeVertexNormals()
- add(palms,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})).name='Coconut palms'
+ add(palms,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})).name='Island palms, tropical plants and flowerbeds'
  // Black lava outcrops and pale reef boulders ground the coast.
  const rocks=[]
- for(let v=-12;v<s.pin+38;v+=(s===specs.lava?3.4:7)+rand()*5){
+ for(let v=-12;v<s.pin+38;v+=(s.id==='lava'?3.4:7)+rand()*5){
   const u=s.side*(paradiseShore(s,v)-1.8-rand()*2.5)
   if(u<left||u>right||v>front)continue
   rocks.push([u,v,rand()])
  }
- const rock=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial({color:s===specs.lava?0x353538:0xa89b7f,flatShading:true}),rocks.length)
+ const rock=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial({color:s.id==='lava'?0x353538:0xa89b7f,flatShading:true}),rocks.length)
  const dummy=new T.Object3D()
- rocks.forEach(([u,v,t],i)=>{dummy.position.set(u,meshFloor(u,v)+.16,-v);dummy.scale.set(.45+t*(s===specs.lava?2.2:1.1),.32+t*(s===specs.lava?1.7:.75),.65+t*1.25);dummy.rotation.set(rand(),rand()*PI,rand());dummy.updateMatrix();rock.setMatrixAt(i,dummy.matrix)})
+ rocks.forEach(([u,v,t],i)=>{dummy.position.set(u,meshFloor(u,v)+.16,-v);dummy.scale.set(.45+t*(s.id==='lava'?2.2:1.1),.32+t*(s.id==='lava'?1.7:.75),.65+t*1.25);dummy.rotation.set(rand(),rand()*PI,rand());dummy.updateMatrix();rock.setMatrixAt(i,dummy.matrix)})
  scene.add(rock)
 }

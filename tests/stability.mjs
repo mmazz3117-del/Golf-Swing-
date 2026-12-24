@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.5/)
+ assert.match(html,/V12\.1\.6/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -424,7 +424,7 @@ check('Fern Canyon uses its own mapped practice layout and no altered flight phy
  const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
  assert.match(launch,/specialty=prehistoric&practice=1&intro=1/)
- assert.match(game,/const practice=specialty\?1/)
+ assert.match(game,/const practice=previewOnly\?1/)
  assert.match(game,/world:lunar\?lunarFlight:undefined/)
  assert.match(game,/function storeRound\(extra=\{\}\)\{\s*if\(isPractice\)return/)
 })
@@ -845,14 +845,14 @@ check('All 642 regular holes retain a finite route and mapped pin within their p
  assert.ok(secondary>600,'secondary tee graphics are common, not a single-course problem')
 })
 
-import {paradiseKeys,paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain} from '../fairway/paradise.js'
-check('Three independent tropical previews match their visible coastlines and preserve regular round saves',()=>{
+import {paradiseKeys,paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseAxis,paradiseEntries} from '../fairway/paradise.js'
+check('Three independent tropical courses match their visible coastlines and preserve regular round saves',()=>{
  assert.deepEqual(paradiseKeys,['azure','lava','lagoon'])
  for(const key of paradiseKeys){
   const s=paradiseSpec(key),{entry,course}=paradiseCourse(key)
   const h=course.holes[0]
   assert.equal(entry.id,key)
-  assert.equal(entry.count,1)
+  assert.equal(entry.count,18)
   assert.equal(h.line.at(-1)[1],h.pin)
   assert.ok(paradiseTerrain(s,0,0)>paradiseTerrain(s,0,h.pin))
   for(const [x,z] of [...h.greens.flat(),...h.sand.flat()])
@@ -868,8 +868,8 @@ check('Three independent tropical previews match their visible coastlines and pr
   assert.ok(paradiseShore(s,s.bay[0])<0,key+' inlet crosses shot line')
  }
  const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
- assert.match(js,/const specialty=lunar\|\|prehistoric\|\|!!paradise/)
- assert.match(js,/const practice=specialty\?1/)
+ assert.match(js,/const specialty=previewOnly\|\|!!paradiseData/)
+ assert.match(js,/const practice=previewOnly\?1/)
  assert.match(js,/function storeRound\(extra=\{\}\)\{\s*if\(isPractice\)return/)
  assert.match(js,/world:lunar\?lunarFlight:undefined/)
 })
@@ -887,4 +887,34 @@ check('Stable aerial depth range preserves precision without changing tee, putti
  assert.deepEqual(introClipPlanes(false,false,false,3),{near:.018,far:1100})
  assert.deepEqual(introClipPlanes(false,true,true,2),{near:.032,far:3100})
  assert.deepEqual(introClipPlanes(false,true,false,100),{near:12,far:3100})
+})
+
+import {catalog as playable} from '../fairway/play-courses.js'
+check('All 54 authored island holes have dry greens, bunkers and teeing stones; every par 4/5 has a safe continuous route',()=>{
+ assert.equal(playable.length,40)
+ assert.equal(playable.reduce((n,c)=>n+c.count,0),696)
+ for(const entry of paradiseEntries){
+  const holes=paradiseCourse(entry.id).course.holes
+  assert.equal(holes.length,18)
+  assert.equal(holes.reduce((n,h)=>n+h.par,0),72)
+  assert.equal(holes.reduce((n,h)=>n+h.yards,0),entry.yards)
+  assert.equal(new Set(holes.map(h=>h.title)).size,18)
+  for(const [i,h] of holes.entries()){
+   const spec=paradiseSpec(entry.id,i)
+   assert.equal(h.number,i+1)
+   assert.equal(h.line.at(-1)[1],h.pin)
+   for(const [x,z] of [...h.greens.flat(),...h.sand.flat(),...h.tee])assert.ok(paradiseShore(spec,z)-spec.side*x>0,entry.id+':'+(i+1))
+   if(h.par>3)for(let z=0;z<=h.pin;z+=3)assert.ok(paradiseShore(spec,z)-spec.side*paradiseAxis(spec,z)>12)
+   if(h.par===3)assert.ok(paradiseShore(spec,spec.bay[0])<0,'inlet on '+h.title)
+   const f=courseIntroFrame(.5,h.pin,{axis:z=>paradiseAxis(spec,z),floor:(x,z)=>paradiseTerrain(spec,x,z),aspect:.46})
+   assert.ok([...f.position,...f.target].every(Number.isFinite))
+  }
+ }
+})
+check('Tropical rounds use normal per-player slots; previews never overwrite them',()=>{
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(game,/const key=previewOnly\?'links.specialty.'\+slug:career/)
+ assert.match(game,/const practice=previewOnly\?1/)
+ assert.match(game,/const paradise=paradiseData\?paradiseSpec\(slug,hole\)/)
+ assert.match(game,/const mini=previewOnly\?null:miniOptions/)
 })

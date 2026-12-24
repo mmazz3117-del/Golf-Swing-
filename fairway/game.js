@@ -1,8 +1,8 @@
-import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop} from './paradise.js?v=12.1.4'
+import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop,paradiseMap} from './paradise.js?v=12.1.6'
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.5'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.5'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.6'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.6'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -10,7 +10,7 @@ import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './l
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.12.22'
 import {shotReaction,reactionGesture} from './shot-reactions.js?v=12.1.1'
-import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee,introClipPlanes} from './course-intro.js?v=12.1.5'
+import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee,introClipPlanes} from './course-intro.js?v=12.1.6'
 import {finishCamera} from './player-camera.js?v=12.1.1'
 import {greenDirector} from './live-green.js?v=12.1.1'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.19'
@@ -21,7 +21,7 @@ import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
 import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=11.12.19'
-import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=11.11.8'
+import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=12.1.6'
 import {courseEdges} from './triggs.js?v=11.6'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=10.1'
@@ -30,9 +30,9 @@ import {equipLook,showLookFrame} from './looks.js?v=11.12.19'
 import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.1'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.12.22'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=11.12.26'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=12.1.6'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
-import {recordRound} from './records.js?v=11.11.4'
+import {recordRound} from './records.js?v=12.1.6'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=11.12.22'
 import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels,miniFormat} from './mini-tour.js?v=11.12.1'
@@ -62,13 +62,13 @@ const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
 const lunar=params.get('specialty')==='moon'
 const prehistoric=params.get('specialty')==='prehistoric'
-const paradise=paradiseSpec(params.get('specialty'))
-const paradiseData=paradise?paradiseCourse(params.get('specialty')):null
-const specialty=lunar||prehistoric||!!paradise
-const mini=specialty?null:miniOptions(params)
+const paradiseData=paradiseCourse(params.get('specialty')||params.get('course'))
+const previewOnly=lunar||prehistoric
+const specialty=previewOnly||!!paradiseData
+const mini=previewOnly?null:miniOptions(params)
 if(lunar)document.body.classList.add('lunarRound')
 if(mini)document.body.classList.add('miniRound')
-import {catalog} from './courses.js?v=11.6'
+import {catalog} from './play-courses.js?v=12.1.6'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.11.9'
 const clubRoom=clubhouse()
 let career=null
@@ -86,13 +86,13 @@ if(daily){
  if(params.get('daily')!==daily.day){history.replaceState(null,'',daily.url);roundHost?.update(location.href)}
  document.body.classList.add('daily')
 }
-const selected=paradise?paradiseData.entry:lunar?lunarEntry:prehistoric?prehistoricEntry:catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
+const selected=paradiseData?paradiseData.entry:lunar?lunarEntry:prehistoric?prehistoricEntry:catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
 const fabricReady=prepareFabric()
 const inland=slug!=='ocean'
-const local=paradise?paradiseData.course:lunar?lunarCourse:prehistoric?prehistoricCourse:inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
-const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
+const local=paradiseData?paradiseData.course:lunar?lunarCourse:prehistoric?prehistoricCourse:inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
+
 const fullCourse=inland?local.holes.map(o=>({...o,bunkers:[],title:o.title??'Hole '+String(o.number).padStart(2,'0')})):coast
 const course=fullCourse
 const format=mini?miniFormat(params.get('format'),course.length):null
@@ -109,7 +109,7 @@ const tourHoles=career?.numbers.map((n,j)=>{
  const h=cards.get(career.event.venues?.[j]||slug)[n-1]
  return {par:h.par,yards:h.yards||h.pin,tourHole:n}
 })
-const key=specialty?'links.specialty.'+slug:career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,{...mini,format:format.id}):clubRoom.key(slug))
+const key=previewOnly?'links.specialty.'+slug:career?.key||daily?.key||(mini?miniSlot(slug,clubRoom.config.first,{...mini,format:format.id}):clubRoom.key(slug))
 let saved={}
 function loadRound(id){
  try{const raw=localStorage.getItem(id);if(raw)return JSON.parse(raw)||{}}catch{}
@@ -120,7 +120,7 @@ function loadRound(id){
  return {}
 }
 saved=career?.saved||daily?.saved||loadRound(key)
-const practice=specialty?1:Number(params.get('practice'))||0
+const practice=previewOnly?1:Number(params.get('practice'))||0
 const isPractice=!mini&&!career&&!daily&&practice>0&&practice<=course.length&&Number.isInteger(practice)
 if(!mini&&!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-course.v1',slug)}catch{}
 const roundDifficulty=roundSettings(saved,params.get('difficulty'))
@@ -171,6 +171,8 @@ const miniCards=mini?roster.map((_,i)=>i===0?scores:(Array.isArray(saved.rivalCa
 const run=saved.run||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
 const hole=career?career.numbers[career.step]-1:daily?daily.current.number-1:isPractice?practice-1:(format?.offset??0)+scores.length
 const layout=course[hole],{pin,par,title,bunkers}=layout,depth=pin+74
+const paradise=paradiseData?paradiseSpec(slug,hole):null
+const overview=paradise?paradiseMap(layout):inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const lastHole=mini?scores.length===miniCourse.length-1:hole===course.length-1
 // New regional courses also carry measured elevation grids and per-hole tips.
 const hasTerrain=!!layout.terrain
@@ -206,7 +208,7 @@ const coastAt=v=>inland?right:34+6*sin(v*.045)-(hole===1?90*Math.exp(-(((v-78)/4
 const offset=inland?Math.ceil(69-Math.min(...layout.line.map(a=>a[0]))):76
 const right=inland?Math.ceil(66+Math.max(...layout.line.map(a=>a[0]))):52
 const span=offset+right
-const localPoint=courseFrame(overview,hole,pin)
+const localPoint=paradise?(u,v)=>[u,v]:courseFrame(overview,hole,pin)
 const teeLeg=layout.line?.find(p=>p[1]>30)||[0,pin]
 const teeHeading=atan2(...teeLeg)
 function axis(v){
@@ -305,10 +307,10 @@ document.querySelector('header small').textContent=specialty?venue:daily?'Daily 
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric||paradise?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.5'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.6'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -333,11 +335,11 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.5')
+ u.searchParams.set('v','12.1.6')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
- if(practiceId){if(specialty&&dest===slug)u.searchParams.set('specialty',paradise?slug:lunar?'moon':'prehistoric');u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
+ if(practiceId){if(previewOnly&&dest===slug)u.searchParams.set('specialty',lunar?'moon':'prehistoric');u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
  if(u.pathname===location.pathname&&u.search===location.search){
   if(location.hash)history.replaceState(null,'',u.href)
   location.reload()
@@ -790,7 +792,7 @@ const tone=({
  pinehurst:[9,4,-4],bethpage:[-7,3,3],troon:[16,5,-3],oldhead:[-4,7,1],kapalua:[-6,8,2],emirates:[5,8,1],
  harbour:[-6,6,1],banff:[-6,3,8],torrey:[3,5,2],valderrama:[10,2,-4],cabot:[11,7,1],birkdale:[12,4,-2],carnoustie:[8,6,1],national:[-3,7,4],andrews:[15,4,-5],augusta:[-7,5,5],pebble:[0,5,7],melbourne:[12,2,-4],kawana:[-5,3,6],cape:[18,5,-1],sawgrass:[-5,7,1],portrush:[11,5,1],down:[6,5,-1]})[slug]||[[0,2,3],[0,0,0],[-5,5,8],[9,2,-1],[-6,1,7],[2,6,5],[6,2,3],[-8,5,8]][season]||[0,0,0]
 if(slug==='banff')rockies({T,scene:ridges,layout,hole,pin,sunset})
-const decor=groundPlan({overview,layout,hole,span,depth,offset,local:localPoint,heading:teeHeading})
+const decor=groundPlan({overview,layout,hole:paradise?0:hole,span,depth,offset,local:localPoint,heading:teeHeading})
 function scenerySurface(u,v){
  const cut=decor.at(u,v)
  return cut>=detail.otherGreen?'Reserved':surface(u,v)
@@ -4402,7 +4404,7 @@ function bookPage(id){
  $('scoreBox').hidden=id!=='myround'
  $('practiceBox').hidden=id!=='practiceTab'
  $('courses').scrollTop=0
- if(inland&&id!=='browse'&&!$('routing').firstChild)$('routing').innerHTML=routingGraphic(overview,hole)
+ if(inland&&id!=='browse'&&!$('routing').firstChild)$('routing').innerHTML=routingGraphic(overview,paradise?0:hole)
 }
 for(const id of ['browse','myround','practiceTab'])$(id).onclick=()=>bookPage(id)
 $('menu').onclick=()=>{
@@ -4453,7 +4455,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.5')
+ home.searchParams.set('v','12.1.6')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4566,7 +4568,7 @@ function openClub({showRecords=false,page}={}){
   }
   else{matchLine();draw()}
  }
- clubRoom.open({slug:specialty?'ocean':slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>loadRound(clubRoom.key(dest)).difficulty||hasProgress(loadRound(clubRoom.key(dest)))?nav(dest):chooseDifficulty(catalog.find(c=>c.id===dest)?.name||venue,difficulty=>nav(dest,0,difficulty)),
+ clubRoom.open({slug:previewOnly?'ocean':slug,isPractice:isPractice||!!daily||!!career,inCareer:!!career,onCareer:goSeason,showRecords,page,golfer:won?first:golfer,changed:()=>{releaseRig();dress()},start:dest=>loadRound(clubRoom.key(dest)).difficulty||hasProgress(loadRound(clubRoom.key(dest)))?nav(dest):chooseDifficulty(catalog.find(c=>c.id===dest)?.name||venue,difficulty=>nav(dest,0,difficulty)),
   progress:slot=>{
    const record=loadRound(slot)
    return hasProgress(record)?'Hole '+pad((record.scores?.length||0)+1):''
@@ -4592,8 +4594,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.5'))
- else location.assign(homeScreenURL(location.href,'12.1.5'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.6'))
+ else location.assign(homeScreenURL(location.href,'12.1.6'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4662,7 +4664,7 @@ function startCourseIntro(manual=false,after){
  if(newTee)try{sessionStorage.setItem(viewed,visit)}catch{}
  const panel=$('islandIntro'),skip=$('skipIntro'),titleCard=panel.querySelector('.introTitle'),main=document.querySelector('main')
  $('introVenue').textContent=venue
- $('introHole').textContent=(specialty?title:signature==='island'?'17 · The Island Green':'Hole '+(hole+1))+' · Par '+par+' · '+Math.round(layout.yards||pin)+' yd'
+ $('introHole').textContent=(paradise?'Hole '+(hole+1)+' · '+title:previewOnly?title:signature==='island'?'17 · The Island Green':'Hole '+(hole+1))+' · Par '+par+' · '+Math.round(layout.yards||pin)+' yd'
  const oldBall=ball.visible,oldShadow=shadow.visible,oldFar=cam.far
  const end=()=>{
   if(panel.hidden)return
