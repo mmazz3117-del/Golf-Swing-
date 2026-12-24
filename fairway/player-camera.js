@@ -1,6 +1,6 @@
 import {finishSource} from './looks.js?v=11.12.19'
 import {driveMotion} from './drive-motion.js?v=11.12.19'
-import {greenReaction} from './green-reaction.js?v=11.12.23'
+import {greenReaction} from './green-reaction.js?v=11.12.25'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 
@@ -67,12 +67,12 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gestur
    const narrow=min(1,w/h*2.1)
    // The longer shot shows the club over the shoulder. The closer
    // green-side camera keeps the framing above the end of the shaft.
-   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.66,.73,f)
-   const height=min(target,(1017-top)*w/((finish?527:470)*h*build))
+   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):mix(.60,.67,f)
+   const height=min(target,(1017-top)*w/((finish?527:565)*h*build))
    const scale=height*h/(1017-top),sx=scale*build,sy=scale*stature
-   const inset=finish?mix(.19,.159,f):mix(.12,.10,f)
+   const inset=finish?mix(.19,.159,f):mix(.18,.155,f)
    const ground=(inset+height)*h
-   const side=finish?mix(.293,.31,f):mix(.46,.43,f)
+   const side=finish?mix(.293,.31,f):mix(.425,.40,f)
    const offset=(side-.5)*min(w,.585*h)
    const px=w*.5+hand*offset
    // The camera and photo share a pinhole projection. A small lateral

@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.23/)
+ assert.match(html,/V11\.12\.25/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -650,7 +650,7 @@ check('New ball models have authentic effects and retain paid ownership',()=>{
 })
 
 check('Birdie celebrations rotate three styles and exceptional scores get distinct gestures',()=>{
- assert.deepEqual([0,1,2].map(n=>celebrationStyle('birdie',n)),['nod','pump','salute'])
+ assert.deepEqual([0,1,2].map(n=>celebrationStyle('birdie',n)),['pump','salute','double'])
  assert.equal(celebrationStyle('eagle',0),'double')
  assert.equal(celebrationStyle('ace',1),'roar')
 })
@@ -661,8 +661,19 @@ check('Equipment selections expose their own persistent purchase controls and wa
  assert.doesNotMatch(accessoryStore(p,'tops'),/Golfer appearance/)
  const js=readFileSync(new URL('../fairway/clubhouse.js',import.meta.url),'utf8')
  assert.match(js,/dock.append\(selected\)/)
+ assert.match(js,/details.showModal\(\)/)
+ assert.match(readFileSync(new URL('../index.html',import.meta.url),'utf8'),/<dialog id="clubDetails"/)
  assert.match(js,/tab==='outfits'&&lockerPage==='wardrobe'/)
  const studio=readFileSync(new URL('../fairway/studio.js',import.meta.url),'utf8')
  assert.match(studio,/PERFORMANCE EQUIPMENT/)
  assert.doesNotMatch(studio,/accessories:'Wardrobe'/)
+})
+
+check('Mini course selection reuses the regional catalog and preserves separate format slots',()=>{
+ const js=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8'),html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ assert.match(js,/mode==='mini'\?pickMini\(course\)/)
+ assert.match(js,/by\('miniSelected'\)/)
+ assert.match(js,/miniSlot\(miniCourse.id,club.config.first/)
+ assert.doesNotMatch(html,/<select id="miniCourse"/)
+ assert.match(html,/id="miniBrowseHint"/)
 })

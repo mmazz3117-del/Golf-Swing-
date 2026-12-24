@@ -12,8 +12,8 @@ export function shotReaction({enabled,classic,putt,holed,penalty,moment,shots,pa
 // a different motion. Does not modify scoring, saved outfits or shot physics.
 export function celebrationStyle(reaction,hole,actor=0){
  const n=((hole+Math.max(0,actor))%3+3)%3
- if(reaction==='birdie')return ['nod','pump','salute'][n]
- if(reaction==='eagle')return ['double','salute','double'][n]
+ if(reaction==='birdie')return ['pump','salute','double'][n]
+ if(reaction==='eagle')return ['double','roar','double'][n]
  if(reaction==='ace')return 'roar'
  return 'nod'
 }

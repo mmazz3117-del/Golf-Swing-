@@ -112,29 +112,33 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture},glo
  }
  function draw(p,t){
   const ease=(a,b)=>smooth((t-a)/(b-a))
-  const beat=(a,b,c)=>ease(a,b)-ease(b,c)
   const stand=ease(.025,.35),look=ease(.03,.22),settle=ease(.74,.98)
-  const nod=gesture==='nod',salute=gesture==='salute',double=gesture==='double'||gesture==='roar'
-  const miss=result<0,ace=score===1&&!penalty
-  const up=nod?0:salute?beat(.12,.42,.86):beat(.09,.35,.66)
-  const accent=nod?0:salute?.12*beat(.42,.57,.75):beat(.32,.43,.63)
-  const again=double?beat(.53,.70,.96):0
-  const headDip=nod?beat(.28,.43,.62):.38*accent
-  const spine=(-7*stand+3*settle+2.5*accent)*rad
-  const breath=sin(t*PI*2)
-  const pitch=-7*look+15*headDip+4*settle+1*breath
-  const leanX=3*stand+3*accent+2*again
-  const lift=-3*stand+3*accent+2*again
+  // Distinct full celebration beats: emphatic fist pump, sustained
+  // salute, a double pump, and an overhead ace pose. Each uses the same
+  // photographic golfer, joint lengths and clothing as the swing.
+  const salute=gesture==='salute',double=gesture==='double',roar=gesture==='roar'
+  const held=(a,b,c,d)=>ease(a,b)-ease(c,d)
+  const lift1=held(.05,.29,.38,.56)
+  const lift2=held(.46,.65,.76,.97)
+  const wave=held(.08,.36,.71,.97)
+  const overhead=held(.06,.34,.72,.98)
+  const up=salute?wave:roar?overhead:double?Math.max(lift1,lift2):lift1
+  const punch=salute||roar?0:held(.30,.44,.54,.70)+(double?.7*held(.68,.81,.84,.97):0)
+  const flick=salute?sin((t-.36)*PI*10)*wave:0
+  const spine=(-9*stand+3*settle+8*punch-5*overhead)*rad
+  const pitch=-10*look+11*punch-8*overhead+4*settle
+  const leanX=8*stand+13*punch-8*overhead
+  const lift=-12*stand+9*punch-8*overhead
   const dx=shoulder[0]-hip[0],dy=shoulder[1]-hip[1]
   const joint=[hip[0]+leanX+dx*cos(spine)-dy*sin(spine),hip[1]+lift+dx*sin(spine)+dy*cos(spine),0]
-  // Keep the elbow below the shoulder and the hand within an ordinary
-  // celebratory range, rather than the old high repetitive fist.
-  const a=9+(nod?2*stand:salute?22*up:28*up-12*accent+22*again)
-  const b=12+(nod?7*stand:salute?70*up:85*up-26*accent+(ace?80:67)*again)
+  // A big upper-arm lift visibly moves the elbow above the former
+  // shoulder-level pose. The forearm follows with a bent, not locked, elbow.
+  const a=9+(salute?92*up:roar?108*up:50*up-25*punch)
+  const b=12+(salute?112*up+16*flick:roar?124*up:151*up+48*punch)
   p.clearRect(0,0,740,1110)
   const lag=ease(.11,.55)
-  const trailAngle=.43-.07*lag+(salute?-.18*up:.015*sin(t*PI*3))
-  carry(p,[joint[0]-76,joint[1]+2,-150],.31+.055*stand,trailAngle,-.29+.21*lag-.06*sin(PI*3*t))
+  const trailAngle=.43-.07*lag+(roar?-.22*up:salute?-.16*up:.06*sin(t*PI*3))
+  carry(p,[joint[0]-76,joint[1]+2,-150],.31+.055*stand,trailAngle,-.29+.21*lag-.06*sin(PI*3*t)-(roar?.12*up:0))
   p.save()
   p.clip(legs);p.drawImage(source,0,0);p.restore()
   p.save()
@@ -147,7 +151,7 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture},glo
   headTurn(head);core(p);if(hair)headTurn(hair)
   p.restore()
   const jointB=bone(p,sleeve,shoulder,elbow,joint,a*rad,.24*up)
-  bone(p,hand,elbow,fist,jointB,b*rad,.18*up+.12*again)
+  bone(p,hand,elbow,fist,jointB,b*rad,.18*up+.12*punch)
  }
  return {draw,dispose(){for(const part of list)part.width=part.height=0;list.length=0}}
 }

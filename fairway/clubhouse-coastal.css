@@ -210,3 +210,22 @@
 #clubhouse #clubPanel[data-wardrobe=true] .wardrobeTabs button:last-child{grid-column:auto}
 #clubhouse .selectedCopy small{font-weight:500;text-transform:none;letter-spacing:0}
 #clubhouse .selectedCopy strong{font-family:system-ui;font-style:normal;letter-spacing:0}
+
+/* A separate native modal opens immediately on selecting a club. No hunting
+   for controls in the scrollable catalog, including on iOS standalone. */
+#clubDetails{width:min(91vw,360px);max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 30px);padding:16px;background:#eef4f7;color:#173b49;border:1px solid #b4c9d3;border-radius:20px;box-shadow:0 18px 64px #06263188}
+#clubDetails::backdrop{background:#092b3b9c;backdrop-filter:blur(2px)}
+#clubDetails .clubDetailsHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#126378;font-size:12px;letter-spacing:.1em;font-weight:800;text-transform:uppercase}
+#clubDetails #closeClubDetails{width:40px;height:40px;padding:0;flex:none;border:1px solid #b4c9d3;background:white;color:#173b49;font:24px system-ui;border-radius:50%}
+#clubDetails .shopSelection{display:grid;gap:15px}
+#clubDetails .selectedCopy{display:grid;gap:6px}
+#clubDetails .selectedCopy strong{font:800 clamp(22px,6vw,28px)/1.05 system-ui;color:#173b49}
+#clubDetails .selectedCopy small{font:500 14px/1.4 system-ui;color:#315565;letter-spacing:0;text-transform:none}
+#clubDetails .kitSale{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+#clubDetails .kitSale:has(>button:only-child){grid-template-columns:1fr}
+#clubDetails .kitSale button,#clubDetails #backClubDetails{min-height:48px;height:auto;font-size:14px;font-weight:750;padding:10px 6px;white-space:normal;line-height:1.18;border-radius:12px;color:#164c60;background:#fff;border:1px solid #a7c3ce;backdrop-filter:none}
+#clubDetails .kitSale button.gold{background:#cde8a9;color:#193624;border-color:#87b365}
+#clubDetails .kitSale button:disabled{background:#dce7ec;color:#496470;border-color:#b4c9d3}
+#clubDetails .kitSale svg{width:16px;height:16px}
+#clubDetails #clubDetailNotice:not(:empty){margin-top:10px;color:#14565a;font-size:13px}
+#clubDetails #backClubDetails{width:100%;margin-top:12px;background:#dce8ed}

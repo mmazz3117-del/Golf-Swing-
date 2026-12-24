@@ -16,9 +16,9 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.12.23">
+<link rel="modulepreload" href="./launch.js?v=11.12.25">
 <link rel="stylesheet" href="./tutorial.css?v=11.12.22">
-<link rel="modulepreload" href="./clubhouse.js?v=11.12.23">
+<link rel="modulepreload" href="./clubhouse.js?v=11.12.25">
 <link rel="modulepreload" href="./studio.js?v=11.12.23">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.12.22">
@@ -411,12 +411,20 @@ body.islandIntro #overlay{visibility:hidden}
 <link rel="stylesheet" href="./play-hud.css?v=11.11.7">
 <link rel="stylesheet" href="./pro-shop.css?v=11.11.1">
 <link rel="stylesheet" href="./roster.css?v=11.9.2">
-<link rel="stylesheet" href="./clubhouse-coastal.css?v=11.12.23">
+<link rel="stylesheet" href="./clubhouse-coastal.css?v=11.12.25">
 <style>
 .lunarRound #windNeedle{visibility:hidden}
 #playMoon,#playPrehistoric,#chooseMini{justify-content:space-between;border-color:#d8c18f80;background:linear-gradient(110deg,#234852,#183640);text-align:left;font-size:15px}
 #playMoon small,#playPrehistoric small,#chooseMini small{letter-spacing:0;text-transform:none;color:#f2d79d}
 #miniSetup .miniFields{display:grid;gap:10px;text-align:left;margin:12px auto}
+#miniBrowseHint{font-size:13px;color:#c6ddd6;text-align:left;margin:2px 0 10px}
+#homeChoices button.miniChosen{border-color:#e8d09a;box-shadow:0 0 0 1px #e8d09a55 inset}
+#miniSetup .miniSelection{display:flex;align-items:center;gap:9px;border:1px solid #b5d1cc55;background:#0b353c;border-radius:12px;padding:10px;text-align:left}
+#miniSelected{flex:1;min-width:0}
+#miniSelected strong{display:block;color:#fff7df;font:700 18px Georgia,serif;line-height:1.15}
+#miniSelected small,#miniSelected span{display:block;color:#c6ddd6;font-size:12px;line-height:1.35;margin-top:4px;letter-spacing:0;text-transform:none}
+#miniSetup #miniChange{margin:0;min-height:44px;max-width:100px;padding:6px 8px;font-size:12px;line-height:1.2;flex:none}
+
 #miniSetup label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:13px;color:#daf0eb}
 #miniSetup select{max-width:62%;min-height:42px;color:#fff7df;background:#0b353c;border:1px solid #b5d1cc77;border-radius:9px;padding:7px;font:600 14px system-ui}
 #miniSetup button{margin:6px auto 0}#miniSetup #miniStart{background:#f8deb1;color:#12333a;font-weight:750}
@@ -630,7 +638,8 @@ body.islandIntro #overlay{visibility:hidden}
 </dialog>
 <dialog id="miniSetup" class="roundPrompt" aria-labelledby="miniHeading">
 <h2 id="miniHeading">Mini Tournament</h2><p>Choose how many holes to play. Watch your rivals or skip their shots.</p>
-<div class="miniFields"><label>Course<select id="miniCourse"></select></label><label>Round length<select id="miniLength"></select></label><label>Computer rivals<select id="miniCount"><option value="1">One rival</option><option value="2" selected>Two rivals</option></select></label><label>Rival skill<select id="miniSkill"><option value="0">Rookie</option><option value="1" selected>Club</option><option value="2">Pro</option><option value="3">Tour Elite</option></select></label></div>
+<div class="miniSelection"><div id="miniSelected" aria-live="polite"></div><button id="miniChange" type="button">Change course</button></div>
+<div class="miniFields"><label>Round length<select id="miniLength"></select></label><label>Computer rivals<select id="miniCount"><option value="1">One rival</option><option value="2" selected>Two rivals</option></select></label><label>Rival skill<select id="miniSkill"><option value="0">Rookie</option><option value="1" selected>Club</option><option value="2">Pro</option><option value="3">Tour Elite</option></select></label></div>
 <p class="miniNote">Progress saves separately. No Career or Clubhouse points.</p>
 <button id="miniStart" type="button">Tee off</button><button id="miniCancel" type="button">Back</button>
 </dialog>
@@ -648,8 +657,13 @@ body.islandIntro #overlay{visibility:hidden}
  <form method="dialog"><strong>Clubhouse</strong><span id="balance"></span><button aria-label="Close clubhouse">×</button></form>
  <nav aria-label="Player options"><button id="playTab">Play</button><button id="golferTab">My Golfer</button><button id="outfitsTab">Locker</button><button id="gearTab">Pro Shop</button><button id="recordsTab">Records</button></nav>
  <div id="clubPanel"></div>
- <div id="clubSelection" hidden></div>
  <div role="status" id="clubNotice"></div>
+</dialog>
+<dialog id="clubDetails" aria-labelledby="clubDetailsTitle">
+ <div class="clubDetailsHead"><span id="clubDetailsTitle">Equipment details</span><button type="button" id="closeClubDetails" aria-label="Close equipment details">×</button></div>
+ <div id="clubSelection"></div>
+ <div id="clubDetailNotice" role="status"></div>
+ <button type="button" id="backClubDetails">Back to catalog</button>
 </dialog>
 <dialog id="myGolfer" aria-label="My golfer"></dialog>
 <dialog id="naming" class="subClub">
@@ -671,7 +685,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.12.23</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V11.12.25</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -787,6 +801,7 @@ body.islandIntro #overlay{visibility:hidden}
      <button id="azaleaPutt">Augusta 9<b>30 ft</b><span>Two slopes</span></button>
     </div>
    </div>
+   <p id="miniBrowseHint" hidden>Choose a course to see its tournament setup. Your saved mini rounds remain separate.</p>
    <div id="homeRegions" class="regions" role="radiogroup" aria-label="Course region">
     <label><input type="radio" name="homeRegion" id="homeWorld" checked><span>World</span></label>
     <label><input type="radio" name="homeRegion" id="homeLocal"><span>New England</span></label>
@@ -797,8 +812,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.12.23</div>
+  <div class="welcome-version">V11.12.25</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.12.23" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=11.12.25" onerror="errorLoading()"></script></body></html>

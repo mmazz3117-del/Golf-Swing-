@@ -186,7 +186,7 @@ export function clubhouse(){
   if(golfer){id=profile;if(inCareer)choose()}
   let collection=collectionFor(players[id].look),section='cast',view='',showSaved=false,selectedKit='',guest=null,collectionTab=''
   const shopOrder={clubs:'slot',balls:'slot'}
-  let rackScroll=0
+  let rackScroll=0,detailsScroll=0
   const title=modal.querySelector('form strong')
   if(!title.querySelector('img')){
    const crest=$('crest').cloneNode(true)
@@ -306,7 +306,8 @@ export function clubhouse(){
    dock.replaceChildren()
    const selected=panel.querySelector('.shopSelection')
    if(selected)dock.append(selected)
-   dock.hidden=!selected
+   $('clubDetailNotice').textContent=notice
+   if(!selected&&$('clubDetails').open)$('clubDetails').close()
    const wardrobeScroll=panel.querySelector('.wardrobeScroll')
    const shopHelp=panel.querySelector('.shopHelp')
    if(wardrobeScroll&&shopHelp)wardrobeScroll.append(shopHelp)
@@ -609,7 +610,19 @@ export function clubhouse(){
     else notice='Look updated'
     refresh();return
    }
-   else if(a.item)preview=a.item
+   else if(a.item){
+    preview=a.item
+    const scroll=panel.scrollTop
+    render()
+    const details=$('clubDetails')
+    if($('clubSelection').firstChild&&!details.open){
+     detailsScroll=scroll
+     details.showModal()
+     $('closeClubDetails').focus({preventScroll:true})
+     panel.scrollTop=scroll
+    }
+    return
+   }
    else if((a.piece&&['hat','shades','glove','shoes'].includes(a.part))||('style'in a&&['hat','shades','glove','shoes'].includes(a.field))){
     const p=current(),field=a.part||a.field,flag=field+'Chosen',before=p[field],used=p[flag]
     const next=a.piece||a.style
@@ -658,6 +671,11 @@ export function clubhouse(){
   }
   panel.onclick=panelClick
   $('clubSelection').onclick=panelClick
+  const details=$('clubDetails')
+  const closeDetails=()=>{details.close();panel.scrollTop=detailsScroll;requestAnimationFrame(()=>{if(modal.open&&!details.open)panel.scrollTop=detailsScroll})}
+  $('closeClubDetails').onclick=$('backClubDetails').onclick=closeDetails
+  details.oncancel=e=>{e.preventDefault();closeDetails()}
+  modal.addEventListener('close',()=>{if(details.open)details.close()},{once:true})
   render(true);modal.showModal()
  }
  return {config,other,players,player,saveGolfer,edit:editProfile,modeName,badge,award,open,credit,catchup:catchup[first],key:slug=>keyFor(slug,config)}
