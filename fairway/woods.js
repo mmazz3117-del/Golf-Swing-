@@ -181,7 +181,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   const buf=new T.InstancedInterleavedBuffer(new Float32Array(items),12)
   for(const [name,start,num] of [['centre',0,3],['dimensions',3,2],['tile',5,1],['phase',6,1],['baseXZ',7,2],['tint',9,3]])
    g.setAttribute(name,new T.InterleavedBufferAttribute(buf,num,start))
-  const mat=new T.MeshBasicMaterial({map:id===0?atlas:localMap,side:T.DoubleSide,alphaTest:id===2?.16:.24,alphaToCoverage:true})
+  const mat=new T.MeshBasicMaterial({map:id===0?atlas:localMap,side:T.DoubleSide,alphaTest:id===2?.16:.20,alphaToCoverage:true})
   mat.customProgramCacheKey=()=>'wood-crowns-'+id
   mat.onBeforeCompile=shader=>{
    shader.uniforms.woodClock=clock;shader.uniforms.aerial=topView
@@ -222,7 +222,9 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
        }
      `:''}
      float gust=sin(woodClock+baseXZ.x*.18+baseXZ.y*.13)+.4*sin(woodClock*2.6+phase);
-     float drift=gust*(.4+.6*uv.y)*dimensions.y*${['.006*uv.y','.013','.135*uv.y'][id]};
+     // At a distance, subpixel leaf movement becomes temporal shimmer.
+     float stable=1.-smoothstep(30.,115.,distance(cameraPosition.xz,baseXZ));
+     float drift=gust*stable*(.4+.6*uv.y)*dimensions.y*${['.006*uv.y','.013','.135*uv.y'][id]};
      vec3 world=centre+across*(position.x*spread.x+drift)+up*position.y*spread.y;
      vec4 mvPosition=modelViewMatrix*vec4(world,1.);
      gl_Position=projectionMatrix*mvPosition;
@@ -510,7 +512,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  wood();drawLayer(0);drawLayer(1)
  const meadowLayer=drawLayer(2)
  return (seconds,cam,chart)=>{
-  clock.value=seconds*(1.28+windMph*.098)
+  clock.value=seconds*(.92+windMph*.055)
   topView.value=chart||cam.position.y>28?1:0
   if(meadowLayer)meadowLayer.visible=!chart&&cam.position.y<78
  }

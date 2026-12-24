@@ -6,7 +6,7 @@ const ellipse=(x,z,a,b,n=60)=>Array.from({length:n},(_,i)=>[x+a*Math.cos(i*2*Mat
 const specs={
  azure:{name:'Azure Cay',town:'Caribbean-inspired',title:'The Sapphire Crossing',pin:174,par:3,season:41,side:1,coast:32,bay:[87,42,72],route:[[0,0],[0,174]],tips:'Carry the turquoise inlet to the green. Favor the left side into the sea breeze.',bunkers:[[-16,167,7,11],[12,187,6,9]],mountains:[]},
  lava:{name:'Mauna Kai',town:'Hawaii-inspired',title:'Lava & Ocean',pin:398,par:4,season:42,side:1,coast:40,bay:[215,53,18],route:[[0,0],[-16,110],[-20,230],[-10,310],[0,398]],tips:'Favor the left half of the fairway. The lava cliffs and Pacific rise beside the green.',bunkers:[[-37,233,10,20],[6,365,7,14],[-18,402,8,10]],mountains:[[-108,690,190,165,104],[-270,890,250,220,69]]},
- lagoon:{name:'Bora Moana',town:'Tahiti-inspired',title:'The Emerald Lagoon',pin:211,par:3,season:43,side:-1,coast:37,bay:[109,46,78],route:[[0,0],[0,211]],tips:'A clear carry over the lagoon finds the island green. The right edge is the safe miss.',bunkers:[[17,208,8,10],[-11,226,6,8]],mountains:[[105,660,84,116,82],[28,720,96,112,106],[-125,790,145,150,64],[295,750,170,200,70]]}
+ lagoon:{name:'Bora Moana',town:'Tahiti-inspired',title:'The Emerald Lagoon',pin:211,par:3,season:43,side:-1,coast:37,bay:[109,46,78],route:[[0,0],[0,211]],tips:'A clear carry over the lagoon finds the island green. The right edge is the safe miss.',bunkers:[[17,208,8,10],[-11,226,6,8]],mountains:[[135,775,100,138,60],[45,850,113,133,83],[-145,904,160,174,52],[315,860,180,215,58]]}
 }
 // Each row is an authored hole: name, par, pin distance, coast side,
 // dogleg offset, inlet center/width/reach, coastal width, tee elevation.
@@ -50,7 +50,7 @@ const cards={
  ['The Lava Shelf',4,412,-1,24,265,52,17,56,12],
  ['Ocean of Fire',4,468,1,-26,300,72,18,58,22]],
  lagoon:[
- ['The Emerald Lagoon',3,211,-1,0,109,46,78,37,14],
+ ['The Emerald Lagoon',3,211,-1,0,109,46,78,37,6],
  ['Frangipani Run',4,366,1,-17,190,49,11,48,7],
  ['Mountain Mist',5,542,-1,26,322,63,15,61,11],
  ['Teal Cove',4,387,1,-23,216,52,18,46,8],
@@ -77,7 +77,7 @@ export const paradiseEntries=paradiseKeys.map(id=>{
 })
 export function paradiseSpec(id,hole=0){
  const base=specs[id],r=cards[id]?.[hole];if(!base||!r)return null
- if(hole===0)return {...base,id,hole,teeLift:r[8],width:19}
+ if(hole===0)return {...base,id,hole,teeLift:r[9],width:19}
  const [title,par,pin,side,bend,center,half,reach,coast,teeLift]=r
  const route=par===3?[[0,0],[0,pin]]:[[0,0],[bend*.65,Math.round(pin*.29)],[bend,Math.round(pin*.57)],[bend*.45,Math.round(pin*.8)],[0,pin]]
  const bunkers=[[-side*(15+hole%4),pin-8,6+hole%3,9+hole%4],[side*12,pin+14,5+hole%3,7+hole%4]]
@@ -184,6 +184,7 @@ export function paradiseBackdrop(T,scene,s,meshFloor,[left,right,back,front]){
   shader.fragmentShader='varying vec3 ridgePos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float detail=sin(ridgePos.x*.17+ridgePos.z*.079+sin(ridgePos.y*.23)*2.)*cos(ridgePos.z*.14-ridgePos.x*.07);
    float canopy=sin(ridgePos.x*.63+ridgePos.z*.34)*cos(ridgePos.z*.48+ridgePos.y*.16);
+   canopy*=1.-smoothstep(.8,3.0,fwidth(ridgePos.x*.63+ridgePos.z*.34));
    float gullies=sin(ridgePos.x*.12+ridgePos.z*.06+ridgePos.y*.06);
    diffuseColor.rgb*=1.+detail*.21+canopy*.09+gullies*.13;
   `)
@@ -192,16 +193,24 @@ export function paradiseBackdrop(T,scene,s,meshFloor,[left,right,back,front]){
  if(s.id==='lagoon'){
   // A pair of thin, pale falls flows down the front face of the main peak.
   const waterfall=[],wi=[],x0=s.mountains[1][0]
-  const sample=(x,z)=>mountain(x,z)+.34
+  const sample=(x,z)=>{
+   let ix=xs.findIndex(v=>v>x)-1,iz=zs.findIndex(v=>v>z)-1
+   ix=clamp(ix,0,xs.length-2);iz=clamp(iz,0,zs.length-2)
+   const a=(x-xs[ix])/(xs[ix+1]-xs[ix]),b=(z-zs[iz])/(zs[iz+1]-zs[iz])
+   const j=(iz*xs.length+ix)*3+1,stride=xs.length*3
+   const y=a+b<=1?pos[j]*(1-a-b)+pos[j+3]*a+pos[j+stride]*b:
+    pos[j+3]*(1-b)+pos[j+stride]*(1-a)+pos[j+stride+3]*(a+b-1)
+   return y+.65
+  }
   for(let j=0;j<=38;j++){
-   const z=s.mountains[1][1]-80-j*2.05,x=x0+2.1*sin(j*.18)+j*.08
+   const z=s.mountains[1][1]-92-j*2.4,x=x0+2.1*sin(j*.18)+j*.08
    const y=sample(x,z)
-   waterfall.push(x-.65,y,-z,x+.65,y,-z)
+   waterfall.push(x-.46,sample(x-.46,z),-z,x+.46,sample(x+.46,z),-z)
    if(j){const k=j*2;wi.push(k-2,k-1,k,k-1,k+1,k)}
   }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(waterfall,3));geometry.setIndex(wi)
-  add(geometry,new T.MeshBasicMaterial({color:0xd7f7ef,side:T.DoubleSide,transparent:true,opacity:.75})).name='Mountain waterfall'
+  add(geometry,new T.MeshBasicMaterial({color:0xd7f7ef,side:T.DoubleSide,transparent:true,opacity:.60,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})).name='Mountain waterfall'
  }
 
  // Layered segmented palm crowns, built in one geometry for mobile.

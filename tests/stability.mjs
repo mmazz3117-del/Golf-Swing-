@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.6/)
+ assert.match(html,/V12\.1\.7/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -476,7 +476,7 @@ check('Wardrobe choices round-trip without altering equipment, points or golfer 
  assert.match(accessoryStore(reloaded,'footwear'),/knee-high boots/)
 })
 
-import {driveFollow,driveBallRadius} from '../fairway/drive-camera.js'
+import {driveFollow,driveBallRadius,driveAirBallRadius} from '../fairway/drive-camera.js'
 import * as Three from '../fairway/three.js'
 check('The continuous drive view stays behind the ball and holds screen size through rollout',()=>{
  const ground=(x,z)=>3*Math.sin(z/94)+Math.max(0,6-Math.hypot(x+5,z-150)/6)
@@ -502,7 +502,7 @@ check('The continuous drive view stays behind the ball and holds screen size thr
  }
  const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  assert.match(source,/showCut=cutawaysOn\(\)&&!keepLanding/)
- assert.match(source,/place\(X,Z,Y,!!driveFilm\)/)
+ assert.match(source,/place\(X,Z,Y,!!driveFilm\|\|!!paradise&&!putt\)/)
 })
 
 check('Drive framing reveals the apex and ignores bounce height after contact',()=>{
@@ -917,4 +917,22 @@ check('Tropical rounds use normal per-player slots; previews never overwrite the
  assert.match(game,/const practice=previewOnly\?1/)
  assert.match(game,/const paradise=paradiseData\?paradiseSpec\(slug,hole\)/)
  assert.match(game,/const mini=previewOnly\?null:miniOptions/)
+})
+
+check('Bora Moana has a lower opening tee and distant mountain, without moving the tee, pin or inlet',()=>{
+ const s=paradiseSpec('lagoon')
+ assert.equal(s.pin,211);assert.equal(s.teeLift,6)
+ assert.deepEqual(s.bay,[109,46,78])
+ assert.ok(s.mountains.every(m=>m[1]>750))
+ assert.ok(paradiseTerrain(s,0,0)>paradiseTerrain(s,0,s.pin))
+ const woods=readFileSync(new URL('../fairway/woods.js',import.meta.url),'utf8')
+ assert.match(woods,/gust\*stable/)
+})
+
+check('Island flight marker is small, continuous and independent of physical ball path',()=>{
+ for(const d of [5,22,100,280]){
+  const sizes=[0,.2,.5,.75,1].map(t=>driveAirBallRadius(d,47,852,t)*852/(d*Math.tan(47*Math.PI/360)))
+  assert.ok(sizes.every(sz=>sz>=2.79&&sz<=4.01))
+  assert.ok(sizes[2]<sizes[0]&&sizes[4]>sizes[2])
+ }
 })

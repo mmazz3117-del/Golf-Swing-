@@ -81,3 +81,11 @@ export function driveAirClock(ms){
  }
  return {atTime,atFrame,duration:ms+extra}
 }
+
+// Keep a small readable dot in the broadcast, shrinking naturally as it
+// climbs and never inflating into a large object on rollout. The physical
+// ball centre and its shadow remain on the original simulated path.
+export function driveAirBallRadius(depth,fov,viewportHeight,t){
+ const diameter=mix(4.0,2.8,smooth(t/.18))+1.0*smooth((t-.73)/.27)
+ return max(.0001,depth)*tan(fov*PI/360)*diameter/max(1,viewportHeight)
+}
