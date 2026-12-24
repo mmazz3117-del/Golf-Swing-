@@ -16,14 +16,14 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.0.2">
-<link rel="stylesheet" href="./tutorial.css?v=11.12.22">
-<link rel="stylesheet" href="./first-tee.css?v=12.0.2">
+<link rel="modulepreload" href="./launch.js?v=12.1.0">
+<link rel="stylesheet" href="./tutorial.css?v=12.1.0">
+<link rel="stylesheet" href="./first-tee.css?v=12.1.0">
 <link rel="modulepreload" href="./clubhouse.js?v=11.12.26">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.12.22">
-<link rel="manifest" href="../ocean-state.webmanifest?v=12.0.2">
+<link rel="manifest" href="../ocean-state.webmanifest?v=12.1.0">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -538,7 +538,7 @@ body.islandIntro #overlay{visibility:hidden}
   <span id="scorer"></span>
  </div>
 </div>
-<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span><div id="recapHoles"></div>
+<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span><div id="strikeRecap" hidden><b id="strikeCue"></b><span id="strikeNumbers"></span></div><div id="recapHoles"></div>
  <button id="miniSkip" hidden>Skip opponent shot</button>
  <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
 </div>
@@ -600,7 +600,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div class="learnActions"><button id="learnBegin" class="learnPrimary">Let’s try it</button><button id="learnIntroExit">Back to lessons</button></div>
 </dialog>
 <dialog id="learnFinish" class="learnDialog" aria-labelledby="learnFinishTitle">
- <span class="learnKicker">GOLF ACADEMY</span><h2 id="learnFinishTitle"></h2><p id="learnFinishText"></p>
+ <span class="learnKicker">GOLF ACADEMY</span><h2 id="learnFinishTitle"></h2><p id="learnFinishText"></p><div id="learnAssessment" hidden><b id="learnCue"></b><span id="learnNumbers"></span></div>
  <div class="learnActions"><button id="learnNext" class="learnPrimary"></button><button id="learnRetry">Try again</button><button id="learnFinishExit">Back to lessons</button></div>
 </dialog>
 <dialog id="playMenu" aria-labelledby="playTitle">
@@ -622,6 +622,7 @@ body.islandIntro #overlay{visibility:hidden}
   <button id="sound" aria-label="Mute sound" aria-pressed="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke-width="1.2"/><path id="waves" d="M15.5 8.5q3 3.5 0 7M18.7 5.5q5.8 6.5 0 13"/><path id="muted" d="m16 9 6 6m0-6-6 6"/></svg>
 <span>Sound</span><b id="soundValue"></b></button>
+  <button type="button" id="shotFeedbackSwitch" role="switch" aria-label="Shot feedback" aria-checked="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Shot feedback</span><b id="shotFeedbackValue">On</b></button>
   <button type="button" id="courseOverview"><span>Aerial overview</span></button>
  </div>
  <div class="playMenuActions">
@@ -687,7 +688,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.0.2</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.0</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -822,8 +823,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.0.2</div>
+  <div class="welcome-version">V12.1.0</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.0.2" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.0" onerror="errorLoading()"></script></body></html>

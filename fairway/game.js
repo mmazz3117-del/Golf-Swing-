@@ -1,6 +1,7 @@
+import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.0.2'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.0.2'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.0'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.0'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -124,6 +125,14 @@ const lesson=isPractice?lessonFor(params.get('lesson')):null
 const training=lesson&&lesson.course===slug&&lesson.hole===practice?lesson:null
 const quickTee=isFirstTee(params,isPractice,slug,practice)
 let coach
+let showShotFeedback=shotFeedbackEnabled(localStorage,!!training)
+function refreshShotFeedback(){
+ const button=$('shotFeedbackSwitch');button.hidden=!!training;button.setAttribute('aria-checked',String(showShotFeedback));$('shotFeedbackValue').textContent=showShotFeedback?'On':'Off'
+}
+$('shotFeedbackSwitch').onclick=()=>{
+ showShotFeedback=!showShotFeedback;setShotFeedback(localStorage,showShotFeedback);refreshShotFeedback();if(ready())update()
+}
+refreshShotFeedback()
 const conditions=roundDifficulties[training||quickTee?'amateur':career||daily||isPractice?'club':roundDifficulty]
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
@@ -296,7 +305,7 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.0.2'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.0'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -321,7 +330,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.0.2')
+ u.searchParams.set('v','12.1.0')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -2132,7 +2141,7 @@ const screen=$('overlay'),ink=screen.getContext('2d')
 let timing=false,planning=false,zoom=0,anchor,spin=0,bag,club,goal,manual=false,shot=null,pendingDraw=0,review=false,alignment=0
 const planTouches=new Map()
 let pinch=null,aimFrame=0
-let lastSwing=null,replaying=null
+let lastSwing=null,replaying=null,lastStrike=null
 const highlights=Array(roster.length).fill(null)
 const groundView=lieLab&&!drill?approach({practice:isPractice,ready,reset:compareLie,current:()=>sight()}):null
 const driver=()=>daily?'stock':golfer.driver
@@ -2910,6 +2919,7 @@ function update(overlayOnly=false){
  const push=['forward','forward right','right','back right','back','back left','left','forward left'][(Math.round(bearing*4/PI)%8+8)%8]
  $('wind').setAttribute('aria-label',lunar?'No wind · Low gravity':'Wind '+windMph+' mph pushing '+push)
  $('windSpeed').textContent=lunar?'No wind':windMph.toFixed(1)+' mph'
+ if(planning&&!putt)$('aimHint').textContent=lunar?'Check crater carry':showShotFeedback?windAdvice(wind,angle+aim):'Pinch to zoom'
  $('bag').setAttribute('aria-label','Club · '+bag[club][1])
  const risk=riskText(live)
  if(planning)showPlan(f,live)
@@ -3177,6 +3187,10 @@ function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},
  const reaction=shotReaction({enabled:showCut,classic:isClassic((paired?roster[active]:golfer).character)&&playingCharacter(),putt,holed,penalty,moment,shots,par,
   lie:surface(u,v),distance:hypot(u-x,v-z),remaining:hypot(u,v-pin)})
  const scoreReaction=['ace','eagle','birdie'].includes(reaction)
+ // Only display human feedback, never the previous human result on a CPU turn.
+ const strike=showShotFeedback&&(!cpu||active===0)&&!holed?lastStrike:null
+ $('strikeRecap').hidden=!strike
+ if(strike){$('strikeCue').textContent=strike.cue;$('strikeNumbers').textContent=strike.numbers}
  const gesture=celebrationStyle(reaction,hole,active)
  const hold=moment?220:tap?510:holed?740:690
  const ms=!showCut?2350:scoreReaction?(moment==='ace'?4900:scoreReaction&&moment==='eagle'?4550:4050):tap?2460:putt?3020:3300
@@ -3196,6 +3210,7 @@ function landingPause(title,detail,{u,v,holed,penalty,moment,keepLanding=false},
   if(nextLie.onclick!==advance)return
   nextLie.onclick=null
   nextLie.hidden=true
+  $('strikeRecap').hidden=true
   cancelAnimationFrame(frame)
   endRollView()
   cut?.dispose?.()
@@ -3258,7 +3273,7 @@ function finishTurn(X,Z,holed,penalty,moment,keepLanding=false){
   ball.visible=shadow.visible=true
   setup()
   if(penalty)$('guide').textContent=landed+' · +1 stroke · Hit again'
-  coach?.shot({detail:(lastSwing?.swing.bonus?'Perfect strike! +'+lastSwing.swing.bonus+' yd power bonus. ':'')+(penalty?'Your shot incurred a penalty. Try a safer line.':title+' · '+detail+'.')})
+  coach?.shot({landed,penalty,strike:lastStrike,detail:penalty?landed+' · +1 stroke.':title+' · '+detail+'.'})
  })
 }
 // Keep both players on the same contact clock. The forecast owns the wind,
@@ -3555,6 +3570,7 @@ function hit(){
  previewUsed=false;preview=null
  hushGallery()
  const bonus=perfectStrikeBonus({power,goal,alignment,range,rawPower,rawAlignment,putt,longClub:woodSwing(bag[club][1]),lie:shots?lie:'Tee',remaining:d,rankedDaily:!!daily})
+ lastStrike=shotFeedback({power,goal,alignment,bonus})
  // Increase the actual launch distance, not just the displayed number. The same
  // forecast handles terrain, wind, hazards and replay for the longer flight.
  shot=bonus?forecast({...opts(),dir:angle+aim+alignment,error:alignment,length:range*power+bonus}):model(power,alignment)
@@ -3632,7 +3648,7 @@ function hit(){
    const stop=cupTime??shot.sandAt??shot.penaltyAt??1
    audio.roll({lie,putt,path:shot,surface,...(director?clock(0,stop):{ms:shot.ms*stop}),power})
   }
-  else feedback(bonus?'Perfect strike!':flush?'Perfect strike':clean?'On line':alignment>0?'Pushed right':'Pulled left',bonus?'+'+bonus+' yd power bonus':swingData.club+' · '+Math.round(power*100)+'%',min(bonus?2000:1270,shot.ms*.56))
+  else if(showShotFeedback)feedback(bonus?'Perfect strike!':flush?'Perfect strike':clean?lastStrike.powerCue:alignment>0?'Pushed right':'Pulled left',bonus?'+'+bonus+' yd power bonus':swingData.club+' · '+Math.round(power*100)+'%',min(bonus?2000:1270,shot.ms*.56))
   let caught=false,last=0,tick=910,X=x,Z=z,splashed=false,impactAt,moment
   const drop=t=>{
    caught=true
@@ -3654,7 +3670,7 @@ function hit(){
   animate(playMs,progress=>{
    const elapsed=progress*playMs,t=director||airClock?atFrame(elapsed):track?min(1,elapsed/shot.ms):progress
    distanceTravelled=t
-   if(drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
+   if(showShotFeedback&&drift&&t>=.45&&!windNote.textContent)windNote.textContent=drift
    const finish=min(1,elapsed/435)
    swing((.7+power*1.59)*(1-(1-finish)**2),1)
    if(caught||splashed){
@@ -3712,6 +3728,7 @@ function hit(){
    keepClip(active,{x,z,path:shot,spin,power,putt,stroke:shots,holed,water:penalty==='Water',stop,color:ballFor(golfer)})
    if(!holed&&!penalty)reaction({stroke:shots,putt,yards:len,remaining:hypot(X,Z-pin),landing:surface(X,Z)})
    if(penalty==='Water'&&!splashed)audio.water()
+   lastStrike=shotFeedback({power,goal,alignment,bonus,penalty})
    finishTurn(X,Z,holed,penalty,moment,!!driveFilm&&!holed&&!penalty)
   })
  })
@@ -4211,7 +4228,7 @@ function reset(){
  previewUsed=false;preview=null
  highlights.fill(null)
  hushGallery()
- lastSwing=null;$('replay').hidden=true
+ lastSwing=null;lastStrike=null;$('strikeRecap').hidden=true;$('replay').hidden=true
  cancelAnimationFrame(frame);won=busy=review=false;drag=null;x=z=shots=0;ball.visible=shadow.visible=true
  $('view').textContent='Flyover';$('result').hidden=true
  if(paired){
@@ -4365,7 +4382,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.0.2')
+ home.searchParams.set('v','12.1.0')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4504,14 +4521,14 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.0.2'))
- else location.assign(homeScreenURL(location.href,'12.0.2'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.0'))
+ else location.assign(homeScreenURL(location.href,'12.1.0'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
 playMenu.addEventListener('click',e=>{
  const button=e.target.closest('button')
- if(button){if(button.id!=='sound')playMenu.close();return}
+ if(button){if(!['sound','shotFeedbackSwitch'].includes(button.id))playMenu.close();return}
  if(e.target!==playMenu)return
  const r=playMenu.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playMenu.close()

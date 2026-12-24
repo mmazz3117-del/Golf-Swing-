@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.0\.2/)
+ assert.match(html,/V12\.1\.0/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -733,4 +733,41 @@ check('Career has one home entry, preserving its existing resume hub',()=>{
  assert.match(html,/id="chooseCareer"/)
  assert.match(career,/\$\('chooseCareer'\)\.onclick=\(\)=>open\(\)/)
  assert.match(career,/s\.active\?'Resume'/)
+})
+
+import {shotFeedback,windAdvice,lessonAssessment} from '../fairway/shot-feedback.js'
+check('Shot feedback distinguishes power, alignment, wind and safe Academy mastery',()=>{
+ const weak=shotFeedback({power:.08,goal:.98})
+ assert.equal(weak.cue,'Below the power mark');assert.equal(weak.direction,'On line');assert.equal(weak.accurate,false)
+ assert.equal(lessonAssessment('swing',{strike:weak,landed:'Fairway'}).passed,false)
+ const good=shotFeedback({power:.98,goal:.98})
+ assert.equal(good.accurate,true);assert.equal(lessonAssessment('swing',{strike:good,landed:'Fairway'}).passed,true)
+ assert.equal(shotFeedback({power:.95,goal:.98,alignment:.05}).direction,'Pushed right')
+ assert.equal(shotFeedback({power:.98,goal:.50}).cue,'Above the power mark')
+ assert.equal(shotFeedback({power:.98,goal:.98,bonus:10}).cue,'Perfect strike · +10 yd')
+ assert.equal(lessonAssessment('aim',{strike:good,landed:'Sand'}).passed,false)
+ assert.equal(lessonAssessment('approach',{strike:good,landed:'Fairway'}).passed,false)
+ assert.equal(lessonAssessment('approach',{strike:good,landed:'Green'}).passed,true)
+ assert.equal(lessonAssessment('swing',{strike:good,penalty:'Water'}).passed,false)
+ assert.equal(lessonAssessment('putt',{holed:true}).passed,true)
+ assert.equal(windAdvice([4,0],0),'Aim left');assert.equal(windAdvice([-4,-4],0),'Aim right · Headwind')
+ assert.equal(windAdvice([0,4],0),'Tailwind');assert.equal(windAdvice([0,0],0),'No wind')
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ const tutorial=readFileSync(new URL('../fairway/tutorial.js',import.meta.url),'utf8')
+ assert.match(game,/lastStrike=shotFeedback\(\{power,goal,alignment,bonus,penalty\}\)/)
+ assert.match(tutorial,/if\(assessment.passed\)markLearned/)
+})
+
+import {shotFeedbackEnabled,setShotFeedback,shotFeedbackKey} from '../fairway/shot-feedback.js'
+check('Shot feedback setting persists independently, and Academy retains coaching',()=>{
+ const values=new Map([['links.sound.v1','off']])
+ const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
+ assert.equal(shotFeedbackEnabled(storage),true)
+ assert.equal(setShotFeedback(storage,false),true)
+ assert.equal(shotFeedbackEnabled(storage),false)
+ assert.equal(shotFeedbackEnabled(storage,true),true)
+ assert.equal(values.get(shotFeedbackKey),'off')
+ assert.equal(values.get('links.sound.v1'),'off')
+ assert.equal(setShotFeedback(storage,true),true)
+ assert.equal(shotFeedbackEnabled(storage),true)
 })
