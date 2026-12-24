@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.3/)
+ assert.match(html,/V12\.1\.4/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -843,4 +843,33 @@ check('All 642 regular holes retain a finite route and mapped pin within their p
  }
  assert.equal(count,642)
  assert.ok(secondary>600,'secondary tee graphics are common, not a single-course problem')
+})
+
+import {paradiseKeys,paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain} from '../fairway/paradise.js'
+check('Three independent tropical previews match their visible coastlines and preserve regular round saves',()=>{
+ assert.deepEqual(paradiseKeys,['azure','lava','lagoon'])
+ for(const key of paradiseKeys){
+  const s=paradiseSpec(key),{entry,course}=paradiseCourse(key)
+  const h=course.holes[0]
+  assert.equal(entry.id,key)
+  assert.equal(entry.count,1)
+  assert.equal(h.line.at(-1)[1],h.pin)
+  assert.ok(paradiseTerrain(s,0,0)>paradiseTerrain(s,0,h.pin))
+  for(const [x,z] of [...h.greens.flat(),...h.sand.flat()])
+   assert.ok(paradiseShore(s,z)-s.side*x>0,key+' dry hazard/green')
+  for(let z=-20;z<h.pin+40;z+=5){
+   const shore=paradiseShore(s,z)
+   assert.ok(paradiseTerrain(s,s.side*(shore+8),z)<-1.6)
+   assert.ok(paradiseTerrain(s,s.side*(shore-12),z)>-1.6)
+  }
+ }
+ for(const key of ['azure','lagoon']){
+  const s=paradiseSpec(key)
+  assert.ok(paradiseShore(s,s.bay[0])<0,key+' inlet crosses shot line')
+ }
+ const js=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(js,/const specialty=lunar\|\|prehistoric\|\|!!paradise/)
+ assert.match(js,/const practice=specialty\?1/)
+ assert.match(js,/function storeRound\(extra=\{\}\)\{\s*if\(isPractice\)return/)
+ assert.match(js,/world:lunar\?lunarFlight:undefined/)
 })

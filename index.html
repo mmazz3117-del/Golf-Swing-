@@ -16,14 +16,14 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.3">
+<link rel="modulepreload" href="./launch.js?v=12.1.4">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
 <link rel="stylesheet" href="./first-tee.css?v=12.1.1">
 <link rel="modulepreload" href="./clubhouse.js?v=11.12.26">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.12.22">
-<link rel="manifest" href="../ocean-state.webmanifest?v=12.1.3">
+<link rel="manifest" href="../ocean-state.webmanifest?v=12.1.4">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -688,7 +688,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.3</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.4</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -800,6 +800,12 @@ body.islandIntro #overlay{visibility:hidden}
     <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
    </button>
    <button id="chooseMini" hidden aria-haspopup="dialog">Mini Tournament <small>3, 9, or full course</small></button>
+   <div id="paradiseCollection" hidden>
+    <p style="font-size:12px;letter-spacing:.15em;color:#f4d891;margin:18px 0 8px">SIGNATURE PARADISE · PLAYABLE PREVIEWS</p>
+    <button id="play-azure" style="width:100%;margin-bottom:8px;background:linear-gradient(120deg,#16667a,#0c394c)">Azure Cay <small>Caribbean · Par 3 · 174 yd</small></button>
+    <button id="play-lava" style="width:100%;margin-bottom:8px;background:linear-gradient(120deg,#375f50,#123e45)">Mauna Kai <small>Hawaii · Par 4 · 398 yd</small></button>
+    <button id="play-lagoon" style="width:100%;margin-bottom:8px;background:linear-gradient(120deg,#317d79,#104358)">Bora Moana <small>Tahiti · Par 3 · 211 yd</small></button>
+   </div>
    <button id="playPrehistoric" hidden>Prehistoric Valley <small>Specialty · 3D preview</small></button>
    <button id="playMoon" hidden>Tranquility Links <small>Specialty · 3D lunar preview</small></button>
    <div id="longHoles" hidden></div>
@@ -823,8 +829,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.3</div>
+  <div class="welcome-version">V12.1.4</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.3" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.4" onerror="errorLoading()"></script></body></html>

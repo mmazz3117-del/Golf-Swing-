@@ -1,7 +1,8 @@
+import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop} from './paradise.js?v=12.1.4'
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.3'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.3'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.4'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.4'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -61,7 +62,9 @@ const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
 const lunar=params.get('specialty')==='moon'
 const prehistoric=params.get('specialty')==='prehistoric'
-const specialty=lunar||prehistoric
+const paradise=paradiseSpec(params.get('specialty'))
+const paradiseData=paradise?paradiseCourse(params.get('specialty')):null
+const specialty=lunar||prehistoric||!!paradise
 const mini=specialty?null:miniOptions(params)
 if(lunar)document.body.classList.add('lunarRound')
 if(mini)document.body.classList.add('miniRound')
@@ -83,12 +86,12 @@ if(daily){
  if(params.get('daily')!==daily.day){history.replaceState(null,'',daily.url);roundHost?.update(location.href)}
  document.body.classList.add('daily')
 }
-const selected=lunar?lunarEntry:prehistoric?prehistoricEntry:catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
+const selected=paradise?paradiseData.entry:lunar?lunarEntry:prehistoric?prehistoricEntry:catalog.find(entry=>entry.id===(career?.venue||daily?.current.id||params.get('course')))||catalog.at(-1)
 const {id:slug,name:venue,season}=selected
 const world=!!selected.world
 const fabricReady=prepareFabric()
 const inland=slug!=='ocean'
-const local=lunar?lunarCourse:prehistoric?prehistoricCourse:inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
+const local=paradise?paradiseData.course:lunar?lunarCourse:prehistoric?prehistoricCourse:inland?await fetch('./'+slug+'.json').then(r=>r.json()):null
 const overview=inland?(local.map||await fetch('./map.json').then(r=>r.json())):null
 const fullCourse=inland?local.holes.map(o=>({...o,bunkers:[],title:o.title??'Hole '+String(o.number).padStart(2,'0')})):coast
 const course=fullCourse
@@ -302,10 +305,10 @@ document.querySelector('header small').textContent=specialty?venue:daily?'Daily 
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric||paradise?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.3'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.4'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -330,11 +333,11 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.3')
+ u.searchParams.set('v','12.1.4')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
- if(practiceId){if(specialty&&dest===slug)u.searchParams.set('specialty',lunar?'moon':'prehistoric');u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
+ if(practiceId){if(specialty&&dest===slug)u.searchParams.set('specialty',paradise?slug:lunar?'moon':'prehistoric');u.searchParams.set('practice',practiceId);u.searchParams.set('intro','1')}
  if(u.pathname===location.pathname&&u.search===location.search){
   if(location.hash)history.replaceState(null,'',u.href)
   location.reload()
@@ -590,7 +593,7 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const mix=(a,b,t)=>a+(b-a)*t,sat=t=>clamp(t,0,1),ease=t=>t*t*(3-2*t)
 // World coordinates are yards, positive course distance runs along negative Z.
 const relief=hasTerrain?worldTerrain({layout,overview,hole,grade,atMap,banks,style:selected.style}):null
-const isSea=relief?.isSea||(()=>false)
+const isSea=paradise?(u,v)=>paradise.side*u>paradiseShore(paradise,v):relief?.isSea||(()=>false)
 // Shape the mesh to the exact same surface the putter reads. Use the
 // mapped outline, including shared greens, and fade into the surrounding
 // terrain over the collar. Preserve bunker floors and water levels.
@@ -603,11 +606,12 @@ function height(u,v){
  if(dist>10)return baseHeight(u,v)
  const zone=surface(u,v)
  if(zone==='Sand'||zone==='Water'||zone==='Out')return baseHeight(u,v)
- const bed=(lunar?lunarTerrain(0,pin):prehistoric?valleyTerrain(0,pin):hasTerrain?7.2:1.4)+green.level(u,v)
+ const bed=(paradise?paradiseTerrain(paradise,0,pin):lunar?lunarTerrain(0,pin):prehistoric?valleyTerrain(0,pin):hasTerrain?7.2:1.4)+green.level(u,v)
  if(zone==='Green'||dist<=1)return bed
  return mix(bed,baseHeight(u,v),ease((dist-1)/9))
 }
 function baseHeight(u,v){
+ if(paradise)return paradiseTerrain(paradise,u,v)
  if(lunar)return lunarTerrain(u,v)
  if(prehistoric)return valleyTerrain(u,v)
  if(relief)return relief.height(u,v)
@@ -830,6 +834,11 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     const bounce=.63*rim(-.38)+.37*rim(-.92)
     r=245-78*shade+10*bounce;gc=225-70*shade+15*bounce;b=185-39*shade+21*bounce
     noise=noise*.63+2.4*sin(v*.83+u*.34)
+   }else if(paradise&&!green&&paradiseShore(paradise,v)-paradise.side*u<6){
+    const distance=paradiseShore(paradise,v)-paradise.side*u
+    const shore=ease(sat(distance/6))
+    const black=slug==='lava'
+    r=mix(black?48:205,76,shore);gc=mix(black?47:189,128,shore);b=mix(black?43:150,54,shore)
    }else if(green){
     // Broad, smooth light and shade reveal the same fall line as the dots.
     // Course coordinates are (X,-Z). A bank facing the sun falls to +X.
@@ -1193,10 +1202,10 @@ if(!lunar)turf.onBeforeCompile=s=>{
   waterLight*=mix(.76,1.09,cloud)*(1.-rim*.63)*(.82+.37*reflection);
  }` : ''}
  `).replace('#include <opaque_fragment>',`
- ${inland&&banks?'outgoingLight=mix(outgoingLight,waterLight,pond);':''}
+ ${inland&&banks&&!paradise?'outgoingLight=mix(outgoingLight,waterLight,pond);':''}
  #include <opaque_fragment>
  `).replace('#include <fog_fragment>',`#include <fog_fragment>
- ${prehistoric?`
+ ${paradise?'gl_FragColor.a=1.;':prehistoric?`
  // Both meshes share this exact shaded palette at the perimeter.
  float border=min(edgeDist.x,edgeDist.y);
  vec3 perimeter=vec3(.202,.276,.144);
@@ -1280,7 +1289,17 @@ const waterMat=new T.ShaderMaterial({
  float fresnel=pow(clamp(1.-v.y,0.,1.),5.);
  float crest=sin(p.y*2.21+sin(p.x*.68)+chop*6.+t*1.35);
  float wave=crest*.056+chop*1.16+flow*.46;
- vec3 deep=mix(vec3(.007,.106,.186),vec3(.035,.257,.268),1.-smoothstep(4.,47.,shore+swell*13.));
+ ${paradise?`
+ float bay=${paradise.bay[0]}.;
+ float q=(p.y-bay)/${paradise.bay[1]}.;
+ float tropicalCoast=${paradise.coast}.+4.*sin(p.y*.032)+2.*sin(p.y*.081)-${paradise.bay[2]}.*exp(-q*q*q*q);
+ shore=max(0.,${paradise.side}.*p.x-tropicalCoast${slug==='lava'?'+15.*smoothstep(0.,130.,p.y)':''});
+ float reef=texture2D(swellMap,p*.021).b;
+ float lagoon=1.-smoothstep(9.,95.,shore+reef*21.);
+ vec3 deep=mix(vec3(.005,.19,.42),vec3(.014,.70,.63),lagoon);
+ deep=mix(deep,vec3(.08,.82,.76),.58*(1.-smoothstep(2.,21.,shore)));
+ ` : 'vec3 deep=mix(vec3(.007,.106,.186),vec3(.035,.257,.268),1.-smoothstep(4.,47.,shore+swell*13.));'}
+
  vec3 blue=mix(deep,vec3(.08,.258,.381),fresnel);
  blue+=vec3(.021,.107,.15)*(wave+swell);
  float lightPath=exp(-12.*abs(v.x+.29+flow*.38));
@@ -1292,13 +1311,13 @@ const waterMat=new T.ShaderMaterial({
   foam+=.49*(1.-smoothstep(2.7,6.2,shore+swell*4.));
   blue=mix(blue,vec3(.74,.88,.85),min(.88,foam));
  }
- blue=mix(blue,vec3(.25,.455,.581),smoothstep(165.,640.,l)*(1.-smoothstep(.37,.82,v.y)));
+ blue=mix(blue,${paradise?'vec3(.055,.40,.63)':'vec3(.25,.455,.581)'},smoothstep(165.,640.,l)*(1.-smoothstep(.37,.82,v.y)));
  blue+=golden*vec3(.74,.28,.065)*lightPath*(wave+.31);
  gl_FragColor=vec4(blue,1.);
  #include <colorspace_fragment>
  }`
 })
-const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.rotation.x=-PI/2;ocean.position.set(0,relief?.seaLevel??(inland?-2.75:-4),-pin/2)
+const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.rotation.x=-PI/2;ocean.position.set(0,paradise?-1.6:relief?.seaLevel??(inland?-2.75:-4),-pin/2)
 // Paint the other holes in quieter colors, in the same orientation as this tee.
 // The active fairway still uses the high resolution terrain and collision mask.
 {
@@ -1469,7 +1488,7 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
     vMapUv+=(vec2(cameraPosition.x,-cameraPosition.z-${(pin*.5).toFixed(1)})-position.xy)*(lift/${edge}.);`)
   }
  }
- ocean.visible=!specialty&&(!inland||!!seaMap)
+ ocean.visible=!!paradise||!specialty&&(!inland||!!seaMap)
  if(specialty)surround.visible=false
  surround.renderOrder=ocean.renderOrder=-2
 }
@@ -1496,7 +1515,7 @@ if(!inland)scatter(outcrop,530,i=>{
  let v=rand()*(depth-11)-17,u=coastAt(v)+2+rand()*5
  return [u,v,-3.24,.6+rand()*2.1,.5+rand()*1.9,1.2+rand()*1.9,rand()<.5?0x999689:0xcecdc0]
 })
-const woods=lunar?()=>{}:createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
+const woods=lunar||paradise?()=>{}:createWoods({T,scene,style:selected.style,trees:layout.trees,isSea,atlas,grass,span,depth,offset,axis,surface:scenerySurface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph})
 const horizon=specialty?()=>{}:createHorizon({T,scene,inland,hole,sunset,slug,isSea,pin,seaLevel:relief?.seaLevel})
 // Beacon and keeper's cottage
 function beacon(u,v,scale){
@@ -1853,7 +1872,8 @@ function parkLandmarks(){
 }
 
 let moonSky,wildlife
-if(lunar)moonSky=lunarBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26])
+if(paradise)paradiseBackdrop(T,scene,paradise,meshFloor,[-offset,right,-26,depth-26])
+else if(lunar)moonSky=lunarBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26])
 else if(prehistoric)wildlife=valleyBackdrop(T,scene,meshFloor,[-offset,right,-26,depth-26],stoneSkin)
 else if(hasTerrain){
  landmarks({T,scene,slug,hole,pin,layout,meshFloor,surface,axis,sunset})
@@ -2828,7 +2848,7 @@ function draw(idle=false){
  // Use a deeper near plane for the overview to preserve the depth buffer.
  const chart=planning&&!review,near=chart?(putt?.032:max(.08,cam.position.y*.12)):.018
  if(cam.near!==near){cam.near=near;cam.far=chart?3100:1100;cam.updateProjectionMatrix()}
- scene.fog.density=lunar?.00010:introActive?.00032:chart?.00017:.00155
+ scene.fog.density=lunar?.00010:introActive?.00032:chart?.00017:paradise?.00057:.00155
  if(moonSky)moonSky.visible=!chart
  ridges.visible=!specialty&&!chart&&cam.position.y<64
  const clock=performance.now()*.001
@@ -4411,8 +4431,8 @@ $('menu').onclick=()=>{
  $('region').textContent=selected.town+(inland&&!world?season&&selected.state!=='RI'?' · Massachusetts':' · Rhode Island':'')
  $('courseName').textContent=local?.course||venue
  $('courseStats').textContent=(inland?(local.tee||'Blue')+' tees · ':'')+course.reduce((n,o)=>n+(o.yards||o.pin),0).toLocaleString('en-US')+' yd · Par '+parSum
- $('mapBox').hidden=!inland
- if(inland){
+ $('mapBox').hidden=!inland||specialty
+ if(inland&&!specialty){
   $('viaGeofabrik').hidden=hasTerrain
   if(hasTerrain){
    $('mappingNote').textContent=local.note+' Mapped routes use adjusted tee positions to match each hole’s published yardage. The distance to the pin is a straight line. Elevation changes are estimates. The game compresses the slopes for visibility. Pin locations, breaks, buildings and vegetation are approximate. This is an independent recreation. Elevation data '+local.terrain.source
@@ -4427,7 +4447,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.3')
+ home.searchParams.set('v','12.1.4')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4566,8 +4586,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.3'))
- else location.assign(homeScreenURL(location.href,'12.1.3'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.4'))
+ else location.assign(homeScreenURL(location.href,'12.1.4'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
