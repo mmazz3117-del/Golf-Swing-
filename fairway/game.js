@@ -1,7 +1,7 @@
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.2'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.2'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.3'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.3'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -305,7 +305,7 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.2'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.3'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -330,7 +330,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.2')
+ u.searchParams.set('v','12.1.3')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -795,6 +795,8 @@ function scenerySurface(u,v){
 // ball, wind and collision code has no dependency on these colors.
 const readSlope=green.slope
 const linksTurf=['links','cape','orchard','sakonnet'].includes(selected.style)
+const naturalTurf=inland&&!specialty
+const naturalCape=selected.style==='cape'
 const roughDryness=({pinehurst:1.3,emirates:.5,newport:.77,montaup:.36,oldhead:.39,melbourne:.67})[slug]??(selected.style==='links'||slug==='cape'?1:0)
 const shadowLength=sun.position.x/sun.position.y
 const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),(g,W,H)=>{
@@ -833,28 +835,35 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     // Course coordinates are (X,-Z). A bank facing the sun falls to +X.
     const [gx,gz]=readSlope(u,v)
     const light=clamp((-.923*gx+.385*gz)*48,-1,1)
-    const grain=strip((u+v*.26+.055*sin(v*.71))/1.96)*4.7+strip((v-u*.26)/2.12)*2.6
+    const grain=(strip((u+v*.26+.055*sin(v*.71))/1.96)*4.7+strip((v-u*.26)/2.12)*2.6)*(naturalCape?.66:1)
     r=(sunset?101:110)+light*30;gc=169+light*22;b=92+light*3
     noise=noise*.32+grain
    }else if(tee){
     const active=cut===detail.tee
     const pass=strip((u*cos(teeHeading)-v*sin(teeHeading)-.32*v)/1.45)
     const cross=strip((v*cos(teeHeading)+u*sin(teeHeading)+.32*u)/1.96)
-    r=(active?116:106)+pass*10;gc=(active?171:162)+pass*9;b=(active?76:70)+pass*3
-    noise=noise*.52+cross*3.3
+    if(naturalTurf&&!active){
+     // Secondary teeing grounds are maintained grass, not neon islands.
+     // Match their floor color to the local rough and keep the subtle cut.
+     r=(fair?103:87)+pass*3.2;gc=(fair?153:137)+pass*3.3;b=(fair?68:59)+pass*1.8
+     noise=noise*.76+cross*1.05
+    }else{
+     r=(active?116:106)+pass*10;gc=(active?171:162)+pass*9;b=(active?76:70)+pass*3
+     noise=noise*.52+cross*3.3
+    }
    }else if(abs(u)<padGreen&&abs(v-pin)<padGreen&&cut<detail.otherGreen&&collar(u,v)<2.22){
     // The apron is a change of cut outside the playable green. Follow
     // irregular and shared greens instead of drawing a circle at the pin.
     const distance=collar(u,v)
     const border=ease(sat((distance-1.32)/.9))
-    r=mix(68,fair?105:79,border);gc=mix(132,fair?161:121,border);b=mix(61,fair?68:50,border)
+    r=mix(naturalCape?86:68,fair?105:79,border);gc=mix(naturalCape?149:132,fair?161:121,border);b=mix(61,fair?68:50,border)
     noise=noise*.52+3*strip(distance*1.62)
    }else if(cut===detail.bank||cut===detail.apron){
     const apron=cut===detail.apron
-    r=apron?98:85;gc=apron?148:131;b=apron?58:51
+    r=naturalTurf?(fair?98:apron?83:79):(apron?98:85);gc=naturalTurf?(fair?149:apron?133:126):(apron?148:131);b=fair&&naturalTurf?65:apron?58:51
    }else if(cut===detail.path||cut===detail.verge){
     const path=cut===detail.path
-    r=path?152:86;gc=path?148:106;b=path?132:58;noise*=.68
+    r=path?(naturalTurf?132:152):86;gc=path?(naturalTurf?131:148):106;b=path?(naturalTurf?111:132):58;noise*=naturalTurf?1.15:.68
    }else if(cut===detail.otherGreen){
     r=104;gc=148;b=77;noise=noise*.62+strip((u-v*.33)/2)*2
    }else if(fair&&cut===detail.neighbor){
@@ -870,7 +879,7 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     // Long mowing passes on open links, diamond cuts on parkland.
     const back=strip((v*.72-across*.85)/5.5)
     const grain=linksTurf?cut:cut*.78+back*.4
-    r=103+grain*14;gc=161+grain*12;b=69+grain*5
+    r=103+grain*(naturalCape?8:14);gc=161+grain*(naturalCape?7:12);b=69+grain*(naturalCape?3:5)
     if(!inland&&distGreen<1.13){r=85;gc=159;b=50;noise*=.5}
    }else{
     // The outer rough is a deeper green. Keep the central sightline sunlit.
@@ -921,6 +930,31 @@ const grass=texture(Math.round(span*(inland?4:5)),Math.ceil(depth*(inland?4:5)),
     if(ground[k+W]===other)diff+=pixels[c+4*W]-val
     pixels[c]=val+diff*.16
    }
+  }
+ }
+ // Mapped courses have closely spaced tee polygons. Blend their painted
+ // apron/rough edges without changing any playable surface or elevation.
+ if(naturalTurf){
+  const source=new Uint8ClampedArray(im.data),pixels=im.data
+  for(let j=4;j<H-4;j++)for(let k=4;k<W-4;k++){
+   const i=j*W+k,zone=ground[i],cut=decor.mask[i]
+   if((zone!==0&&zone!==4)||cut===detail.tee||cut===detail.path||cut===detail.verge)continue
+   let mismatch=false
+   for(const d of [-4,4,-4*W,4*W])if(decor.mask[i+d]!==cut&&ground[i+d]===zone)mismatch=true
+   if(!mismatch)continue
+   const nearby=(n)=>ground[n]===zone&&decor.mask[n]!==detail.tee&&decor.mask[n]!==detail.path&&decor.mask[n]!==detail.verge
+   let weight=0,r=0,gc=0,b=0
+   for(let y=-4;y<=4;y+=2)for(let x=-4;x<=4;x+=2){
+    const n=i+x+y*W
+    if(!nearby(n))continue
+    const w=(5-Math.abs(x))*(5-Math.abs(y))
+    const p=n*4;weight+=w;r+=source[p]*w;gc+=source[p+1]*w;b+=source[p+2]*w
+   }
+   if(!weight)continue
+   const p=i*4
+   pixels[p]=mix(source[p],r/weight,.76)
+   pixels[p+1]=mix(source[p+1],gc/weight,.76)
+   pixels[p+2]=mix(source[p+2],b/weight,.76)
   }
  }
  // Feather the collar of each green at high magnification. Smooth the
@@ -1353,7 +1387,7 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
    g.clearRect(-edge/2,-edge/2,edge,edge*1.5)
    return
   }
-  g.strokeStyle='#e0d2a596';g.lineWidth=1.8
+  g.strokeStyle=naturalTurf?'#b5aa8496':'#e0d2a596';g.lineWidth=naturalTurf?1.55:1.8
   paths('cartpath',()=>g.stroke(),false)
   const cut=(k,fill,stroke,w)=>{
    g.strokeStyle=stroke;g.fillStyle=fill;g.lineWidth=w
@@ -1375,7 +1409,7 @@ const ocean=mesh(new T.PlaneGeometry(backdropSpan,backdropSpan),waterMat);ocean.
    g.fill()
    g.restore()
   }
-  cut('tee','#92bf5fe6','#458142',2)
+  cut('tee',naturalTurf?'#658b49c2':'#92bf5fe6',naturalTurf?'#66864766':'#458142',naturalTurf?1.2:2)
   cut('green','#a4cc67cc','#538c42',5)
   cut('bunker','#e6d5ae','#736837',2)
   // A lake can be split into adjacent survey polygons at an islet.
@@ -4393,7 +4427,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.2')
+ home.searchParams.set('v','12.1.3')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4532,8 +4566,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.2'))
- else location.assign(homeScreenURL(location.href,'12.1.2'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.3'))
+ else location.assign(homeScreenURL(location.href,'12.1.3'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

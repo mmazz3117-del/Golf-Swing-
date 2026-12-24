@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.2/)
+ assert.match(html,/V12\.1\.3/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -795,4 +795,52 @@ check('Only the real course flag appears in ground view; a zoomed aim still draw
  assert.match(game,/const tail=atRest\(f\.cx-8\*cos\(angle\),f\.cz-8\*sin\(angle\)\)/)
  assert.match(game,/from===tail\?tail\[2\]&&carryVisible:uok/)
  assert.match(game,/line\(\[start,end\],fade,2\.3,\[6,5\]\)/)
+})
+
+check('Mapped course natural turf treatment is visual-only and leaves hazards and live tee colors intact',()=>{
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(game,/const naturalTurf=inland&&!specialty/)
+ assert.match(game,/if\(naturalTurf&&!active\)/)
+ assert.match(game,/if\(\(zone!==0&&zone!==4\)\|\|cut===detail.tee/)
+ assert.match(game,/ground\[n\]===zone/)
+})
+
+import {courseFrame} from '../fairway/tees.js'
+check('All 642 regular holes retain a finite route and mapped pin within their playable green',()=>{
+ const fallback=JSON.parse(readFileSync(new URL('../fairway/map.json',import.meta.url),'utf8'))
+ const inside=([x,y],ring)=>{
+  let odd=false
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const [u,v]=ring[i],[a,b]=ring[j]
+   if((y<v)!==(y<b)&&x<u+(a-u)*(y-v)/(b-v))odd=!odd
+  }
+  return odd
+ }
+ let count=0,secondary=0
+ for(const c of catalog){
+  if(c.id==='ocean'){count+=3;continue}
+  const data=JSON.parse(readFileSync(new URL('../fairway/'+c.id+'.json',import.meta.url),'utf8'))
+  assert.equal(data.holes.length,c.count,c.id)
+  const map=data.map||fallback
+  data.holes.forEach((h,i)=>{
+   const label=c.id+':'+(i+1)
+   const frame=courseFrame(map,i,h.pin),a=frame(...map.hole[i][0]),b=frame(...map.hole[i].at(-1))
+   assert.ok(Math.hypot(...a)<.001&&Math.hypot(b[0],b[1]-h.pin)<.001,label)
+   assert.ok(h.greens.some(r=>inside([0,h.pin],r)),label)
+   if(h.terrain){assert.equal(h.terrain.samples.length%h.terrain.w,0,label);assert.ok(h.terrain.samples.every(Number.isFinite),label)}
+   for(const aspect of [.46,1.45]){
+    const f=courseIntroFrame(.5,h.pin,{aspect})
+    assert.ok(f.position.every(Number.isFinite)&&f.target.every(Number.isFinite),label)
+   }
+   const left=-Math.ceil(69-Math.min(...h.line.map(p=>p[0]))),right=Math.ceil(66+Math.max(...h.line.map(p=>p[0])))
+   const visible=(map.tee||[]).map(r=>r.map(p=>frame(...p))).filter(r=>{
+    const xs=r.map(p=>p[0]),ys=r.map(p=>p[1])
+    return Math.min(...xs)<right&&Math.max(...xs)>left&&Math.min(...ys)<h.pin+48&&Math.max(...ys)>-26
+   })
+   if(visible.some(r=>!inside([0,0],r)))secondary++
+   count++
+  })
+ }
+ assert.equal(count,642)
+ assert.ok(secondary>600,'secondary tee graphics are common, not a single-course problem')
 })
