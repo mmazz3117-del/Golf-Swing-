@@ -1,5 +1,6 @@
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=11.12.26'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.0.0'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.0.0'
 import {driveFollow,driveBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=11.12.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
@@ -121,8 +122,9 @@ if(!mini&&!career&&!daily&&!isPractice)try{localStorage.setItem('links.last-cour
 const roundDifficulty=roundSettings(saved,params.get('difficulty'))
 const lesson=isPractice?lessonFor(params.get('lesson')):null
 const training=lesson&&lesson.course===slug&&lesson.hole===practice?lesson:null
+const quickTee=isFirstTee(params,isPractice,slug,practice)
 let coach
-const conditions=roundDifficulties[training?'amateur':career||daily||isPractice?'club':roundDifficulty]
+const conditions=roundDifficulties[training||quickTee?'amateur':career||daily||isPractice?'club':roundDifficulty]
 const pad=n=>String(n).padStart(2,'0')
 const parSum=course.reduce((a,b)=>a+b.par,0)
 const scores=!isPractice&&Array.isArray(saved.scores)&&saved.scores.length<(tourHoles||miniCourse||course).length?saved.scores:[]
@@ -287,14 +289,14 @@ if(specialty||hasTerrain||signature){
  $('holeAdvice').textContent=advice
  $('caddie').hidden=false
 }
-document.querySelector('header small').textContent=specialty?venue:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':venue
+document.querySelector('header small').textContent=specialty?venue:daily?'Daily '+(daily.index+1)+'/3':quickTee?'Quick Tee Off':isPractice?'Practice':venue
 document.querySelector('header strong').textContent='Hole '+number
 $('hudPar').textContent='Par '+par
 $('playTitle').textContent=venue
-const roundLabel=training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
+const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V11.12.26'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.0.0'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -319,7 +321,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','11.12.26')
+ u.searchParams.set('v','12.0.0')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -448,7 +450,7 @@ function finishHole(moment,u,v){
  showResult()
 }
 function showResult(){
- won=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;frameGallery();draw()
+ won=true;if(quickTee)$('quickCoach').hidden=true;$('replay').hidden=true;player.visible=false;ball.visible=shadow.visible=false;frameGallery();draw()
  $('matchStrip').hidden=true
  const score=paired?balls[0].shots:shots
  const card=isPractice?[score]:scores.concat(score)
@@ -527,7 +529,19 @@ function showResult(){
   $('earned').textContent=first.name+' +'+pts+' pts · '+other.name+' +'+pts2+' pts'
  }else $('earned').textContent=pts?'+'+pts+' pts · '+first.points+' in the Clubhouse'+(first.receipt[key]?.trophy?.unlocked.length?' · Trophy unlocked: '+first.receipt[key].trophy.unlocked.join(', '):''):''
  $('again').textContent=isPractice?'Practice again':lastHole?(paired?'Rematch':'New round'):'Next · '+course[hole+1].title
- $('again').onclick=()=>{
+ if(quickTee){
+  document.querySelector('#result small').textContent='FIRST TEE · BEACON POINT'
+  $('total').textContent=score+' '+(score===1?'stroke':'strokes')+' · Par '+par
+  $('firstTeeNext').hidden=false
+  $('firstTeeSummary').textContent=score<=par?'Great start! Ready to play a full course?':'Well played. Your first hole is complete. Try a full course or keep practicing.'
+  const leave=destination=>{const href=firstTeeHomeURL(location.href,destination);if(roundHost)roundHost.exit(href);else location.assign(href)}
+  $('firstTeeCustomize').textContent=first.created?'Edit my golfer':'Customize my golfer'
+  $('firstTeeCustomize').onclick=()=>leave('golfer')
+  $('again').textContent='Play a Course'
+  $('afterGame').textContent='Play this hole again'
+  $('afterGame').onclick=()=>{reset();$('firstTeeNext').hidden=true}
+  $('again').onclick=()=>leave('choose')
+ }else $('again').onclick=()=>{
   if(isPractice)return reset()
   const tee=lastHole?0:teeHonor(card,rivalCard)
   const fresh=paired?{balls:[atTee(),atTee()],last:null,handoff:localPair&&last!==tee}:{}
@@ -2908,6 +2922,7 @@ function update(overlayOnly=false){
   if(!power&&risk)$('guide').textContent=risk+' · Adjust your aim'
   else if(training?.id==='swing'&&!power&&perfectStrikeBonus({power:goal,goal,alignment:0,range,putt,longClub:woodSwing(bag[club][1]),lie:shots?lie:'Tee',remaining:d,rankedDaily:!!daily}))$('guide').textContent='Perfect strike can add up to 12 yd · Leave room'
  }
+ if(quickTee){$('quickHint').textContent=firstTeeHint({shots,putt,distance:d});$('quickCoach').hidden=won||planning}
  if(planning&&overlayOnly)overlay()
  else if(drag){if(!pendingDraw)pendingDraw=requestAnimationFrame(()=>{pendingDraw=0;if(!busy&&!won&&!timing)address()})}
  else address()
@@ -4207,6 +4222,7 @@ function reset(){
  }else{
   practiceStart()
   setup()
+  if(quickTee)$('firstTeeNext').hidden=true
   if(openAim){setPlanning(true);update()}
   storeRound()
  }
@@ -4349,7 +4365,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','11.12.26')
+ home.searchParams.set('v','12.0.0')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4488,8 +4504,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'11.12.26'))
- else location.assign(homeScreenURL(location.href,'11.12.26'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.0.0'))
+ else location.assign(homeScreenURL(location.href,'12.0.0'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
@@ -4552,6 +4568,7 @@ function startCourseIntro(manual=false,after){
  const visit=(isPractice?'practice':saved.run||daily?.day||'unplayed')
  let seen=false
  if(newTee)try{seen=sessionStorage.getItem(viewed)===visit}catch{}
+ if(quickTee&&!manual)return false
  if(!ready()||planning||review||!wantsCourseIntro({requested:manual||explicitPractice||newTee&&!seen,
   reducedMotion,cutaways:cutawaysOn(),alternateStart:!manual&&!!(drill||openAim||!newTee)}))return false
  if(newTee)try{sessionStorage.setItem(viewed,visit)}catch{}
@@ -4606,6 +4623,9 @@ if(training){
  coach=tutorialCoach(training,{ready,retry:reset,exit:href=>{
  const u=new URL(href);if(roundHost&&!u.searchParams.has('lesson'))roundHost.exit(href);else location.assign(href)
 }})
+}else if(quickTee){
+ $('quickCoach').hidden=false
+ $('quickHelp').onclick=()=>{const hint=$('quickHint');hint.hidden=!hint.hidden;$('quickHelp').setAttribute('aria-expanded',String(!hint.hidden));$('quickHelp').textContent=hint.hidden?'Show me how':'Hide hint'}
 }else if(!paired)startCourseIntro()
 if(roundHost?.context())audio.unlock()
 startAmbient()

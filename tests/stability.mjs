@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V11\.12\.26/)
+ assert.match(html,/V12\.0\.0/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -676,4 +676,32 @@ check('Mini course selection reuses the regional catalog and preserves separate 
  assert.match(js,/miniSlot\(miniCourse.id,club.config.first/)
  assert.doesNotMatch(html,/<select id="miniCourse"/)
  assert.match(html,/id="miniBrowseHint"/)
+})
+
+import {firstTeeURL,isFirstTee,firstTeeHomeURL,firstTeeHint,miniResumeOptions} from '../fairway/first-tee.js'
+check('Quick Tee Off is strictly a one-hole practice mode, requires no setup and returns safely',()=>{
+ const u=new URL(firstTeeURL('https://example.org/golf/?career=0&event=old#old'))
+ assert.equal(u.searchParams.get('course'),'ocean');assert.equal(u.searchParams.get('practice'),'1')
+ assert.equal(u.searchParams.has('career'),false);assert.equal(isFirstTee(u.searchParams,true,'ocean',1),true)
+ assert.equal(isFirstTee(u.searchParams,false,'ocean',1),false)
+ assert.equal(isFirstTee(u.searchParams,true,'triggs',1),false)
+ assert.equal(isFirstTee(u.searchParams,true,'ocean',2),false)
+ assert.match(firstTeeHint({shots:0,putt:false}),/Hit!/)
+ assert.match(firstTeeHint({shots:3,putt:true,distance:.1}),/Tap in/)
+ const home=new URL(firstTeeHomeURL(u.href,'golfer'));assert.equal(home.searchParams.get('profile'),'1');assert.equal(home.searchParams.has('practice'),false)
+ const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ assert.match(launch,/quickTee'\)\.onclick=\(\)=>startRound\(firstTeeURL/)
+ assert.match(launch,/chooseCourse'\)\.onclick=\(\)=>show\('play'\)/)
+})
+check('Only actual unfinished mini rounds for the active golfer appear in Continue',()=>{
+ const m=new Map([
+  ['links.mini.v1.triggs.0.2.1.back',JSON.stringify({scores:[4],balls:[{shots:1}],finished:false})],
+  ['links.mini.v1.triggs.0.1.1',JSON.stringify({scores:[],balls:[{shots:0}]})],
+  ['links.mini.v1.triggs.1.2.1',JSON.stringify({scores:[4]})],
+  ['links.mini.v1.triggs.0.2.1.front',JSON.stringify({scores:[4],finished:true})],
+  ['links.mini.v1.triggs.0.1.0.full','malformed']
+ ])
+ const storage={length:m.size,key:i=>[...m.keys()][i],getItem:k=>m.get(k)}
+ const entries=miniResumeOptions(storage,0,[{id:'triggs',name:'Triggs Memorial',count:18}],miniFormat)
+ assert.equal(entries.length,1);assert.equal(entries[0].hole,11);assert.equal(entries[0].format,'back');assert.equal(m.size,5)
 })

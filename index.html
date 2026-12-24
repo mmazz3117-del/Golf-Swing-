@@ -16,13 +16,14 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=11.12.26">
+<link rel="modulepreload" href="./launch.js?v=12.0.0">
 <link rel="stylesheet" href="./tutorial.css?v=11.12.22">
+<link rel="stylesheet" href="./first-tee.css?v=12.0.0">
 <link rel="modulepreload" href="./clubhouse.js?v=11.12.26">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.12.22">
-<link rel="manifest" href="../ocean-state.webmanifest?v=11.9.2">
+<link rel="manifest" href="../ocean-state.webmanifest?v=12.0.0">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/at-cup-32.png">
@@ -502,7 +503,7 @@ body.islandIntro #overlay{visibility:hidden}
 <button hidden id="lieAim" aria-haspopup="dialog" aria-controls="lieBook"></button>
 <button hidden id="traceAim"></button>
  </div>
-<div id="learnCoach" hidden><div class="coachHead"><span id="learnCoachStep"></span><button id="learnHide" type="button">Hide hint</button></div><p id="learnCoachText"></p><div class="coachRow"><button id="learnHelp" type="button">Instructions</button><button id="learnTaskExit" type="button">Lessons</button></div></div></header>
+<div id="quickCoach" hidden><button id="quickHelp" type="button" aria-expanded="false">Show me how</button><div id="quickHint" hidden role="status"></div></div><div id="learnCoach" hidden><div class="coachHead"><span id="learnCoachStep"></span><button id="learnHide" type="button">Hide hint</button></div><p id="learnCoachText"></p><div class="coachRow"><button id="learnHelp" type="button">Instructions</button><button id="learnTaskExit" type="button">Lessons</button></div></div></header>
 <div id="feedback" role="status" hidden><b id="call"></b><span id="detail"></span></div>
 <div id="honors" role="status" aria-live="polite" aria-atomic="true">
  <div id="celebration" hidden>
@@ -558,6 +559,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="highlights"><button id="highlight" hidden></button><button id="highlightOther" hidden></button></div>
  <div id="total"></div><div id="card"></div>
  <div id="earned"></div>
+ <div id="firstTeeNext" hidden><p id="firstTeeSummary"></p><button id="firstTeeCustomize">Customize my golfer</button></div>
  <div class="resultActions"><button id="dailyShare" hidden>Share scorecard</button><button id="clubAfter" hidden>View records</button><button id="tourHome" hidden>Schedule</button><button id="again">Next</button></div>
  <button id="afterGame" aria-haspopup="dialog">New game</button>
  <div id="dailyStatus" role="status"></div>
@@ -685,7 +687,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V11.12.26</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.0.0</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -775,15 +777,22 @@ body.islandIntro #overlay{visibility:hidden}
   <div class="welcome-actions" id="welcomeActions">
    <button id="myProfile" aria-haspopup="dialog"><canvas aria-hidden="true"></canvas><b>Create my golfer</b><span>Get started</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-4 1zM14 6l4 4"/></svg></button>
    <button id="continueRound" class="primary" hidden><strong id="continueTitle">Resume saved round</strong><span id="continueDetail"></span></button>
-   <button id="chooseCourse" class="primary">Play a Course</button>
+   <div id="continueModes" hidden aria-label="Other saved games"></div>
+   <button id="quickTee" class="primary"><strong>Quick Tee Off</strong><span>One scenic practice hole · No setup</span></button>
+   <button id="chooseCourse">Play a Course</button>
+   <button id="chooseCompetition">Competition</button>
    <button id="chooseCareer" aria-haspopup="dialog"><span id="homeCup" aria-hidden="true"></span><span>Career Mode</span><span id="careerDetail">35 tournaments</span></button>
-   <button id="choosePractice">Practice</button>
    <button id="openWelcomeClub">Clubhouse</button>
-   <button id="learnToPlay" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2zM12 7v14"/></svg>Learn to Play</button>
+   <button id="chooseLearn">Learn &amp; Practice</button>
+
    <div id="earnedBack" role="status" hidden></div>
   </div>
   <div class="welcome-actions" id="welcomeSelect" hidden>
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
+   <p id="homeModeDescription" hidden></p>
+   <button id="learnToPlay" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2zM12 7v14"/></svg>Learn to Play</button>
+   <button id="choosePractice" hidden>Practice any hole <small>Pick a course &amp; hole</small></button>
+   <button id="chooseSpecialty" hidden>Specialty Courses <small>Beyond the usual fairway</small></button>
    <button id="chooseDaily" hidden aria-haspopup="dialog">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
     <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
@@ -812,8 +821,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V11.12.26</div>
+  <div class="welcome-version">V12.0.0</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=11.12.26" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.0.0" onerror="errorLoading()"></script></body></html>
