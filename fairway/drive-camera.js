@@ -89,3 +89,12 @@ export function driveAirBallRadius(depth,fov,viewportHeight,t){
  const diameter=mix(4.0,2.8,smooth(t/.18))+1.0*smooth((t-.73)/.27)
  return max(.0001,depth)*tan(fov*PI/360)*diameter/max(1,viewportHeight)
 }
+
+// All moving ball views (including simpler/reduced-motion cameras) share
+// one projected sizing rule. Close shots retain the physical ball size;
+// distant shots get a small readable dot instead of the address-view
+// minimum, which was almost twice as large at phone sizes.
+export function flightBallRadius(depth,fov,viewportHeight,t,physicalRadius=1.68/72){
+ const far=smooth((depth-7)/13)
+ return mix(physicalRadius,driveAirBallRadius(depth,fov,viewportHeight,t),far)
+}

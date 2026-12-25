@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.11">
+<link rel="modulepreload" href="./launch.js?v=12.1.12">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
 <link rel="stylesheet" href="./first-tee.css?v=12.1.9">
 <link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
@@ -444,7 +444,7 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
 </style>
-<link rel="stylesheet" href="./ceremony.css?v=12.1.11"></head>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.12"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -698,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.11</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.12</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -840,8 +840,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.11</div>
+  <div class="welcome-version">V12.1.12</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.11" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.12" onerror="errorLoading()"></script></body></html>

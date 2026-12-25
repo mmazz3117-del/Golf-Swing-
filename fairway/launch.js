@@ -1,4 +1,4 @@
-import {tutorialMenu} from './tutorial.js?v=12.1.11'
+import {tutorialMenu} from './tutorial.js?v=12.1.12'
 import {miniSlot,miniFormats,miniFormat,miniLevels} from './mini-tour.js?v=12.1.9'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.12.2'
@@ -8,7 +8,7 @@ import {careerHome} from './career-home.js?v=11.12.19'
 import {confirmNewRound} from './round-menu.js?v=12.1.7'
 import {clubhouse} from './clubhouse.js?v=12.1.9'
 import {welcomeDaily,dailyRound} from './daily.js?v=11.11.9'
-import {firstTeeURL,miniResumeOptions} from './first-tee.js?v=12.1.11'
+import {firstTeeURL,miniResumeOptions} from './first-tee.js?v=12.1.12'
 import {catalog} from './play-courses.js?v=12.1.7'
 import {paradiseCourse} from './paradise.js?v=12.1.7'
 
@@ -20,7 +20,7 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=12.1.11').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=12.1.12').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
@@ -76,8 +76,8 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('chooseMini').onclick=browseMini
  by('miniChange').onclick=()=>{by('miniSetup').close();show('mini')}
- by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.11&specialty=moon&practice=1&intro=1';startRound(u.href)}
- by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.11&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
+ by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.12&specialty=moon&practice=1&intro=1';startRound(u.href)}
+ by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.12&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
  for(const id of ['azure','lava','lagoon'])by('play-'+id).onclick=()=>selectCourse(catalog.find(c=>c.id===id))
  by('miniCancel').onclick=()=>{by('miniSetup').close();list()}
  miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
@@ -85,7 +85,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   const slug=miniCourse.id,count=+miniCount.value,level=+miniSkill.value,format=miniLength.value,u=new URL(location.href)
   const key=miniSlot(slug,club.config.first,{count,level,format})
   try{if(saved(key).finished)localStorage.removeItem(key);localStorage.setItem('links.mini.choice',JSON.stringify({slug,count,level,format}))}catch{}
-  u.hash='';u.search=new URLSearchParams({v:'12.1.11',mini:'1',course:slug,rivals:count,skill:level,format})
+  u.hash='';u.search=new URLSearchParams({v:'12.1.12',mini:'1',course:slug,rivals:count,skill:level,format})
   startRound(u.href)
  }
  const holeFor=(s,entry)=>Math.min(entry.count,(Array.isArray(s.scores)?s.scores.length:0)+1)
@@ -97,7 +97,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','12.1.11')
+  dest.searchParams.set('v','12.1.12')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
@@ -234,7 +234,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  }catch{}
  const currentMinis=()=>miniResumeOptions(localStorage,club.config.first,catalog,miniFormat)
  function resumeMini(m){
-  const u=new URL(location.href);u.hash='';u.search=new URLSearchParams({v:'12.1.11',mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format});startRound(u.href)
+  const u=new URL(location.href);u.hash='';u.search=new URLSearchParams({v:'12.1.12',mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format});startRound(u.href)
  }
  function syncMiniCard(count){
   let card=by('resumeMinis')

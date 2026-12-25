@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.11/)
+ assert.match(html,/V12\.1\.12/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -476,7 +476,7 @@ check('Wardrobe choices round-trip without altering equipment, points or golfer 
  assert.match(accessoryStore(reloaded,'footwear'),/knee-high boots/)
 })
 
-import {driveFollow,driveBallRadius,driveAirBallRadius} from '../fairway/drive-camera.js'
+import {driveFollow,driveBallRadius,driveAirBallRadius,flightBallRadius} from '../fairway/drive-camera.js'
 import * as Three from '../fairway/three.js'
 check('The continuous drive view stays behind the ball and holds screen size through rollout',()=>{
  const ground=(x,z)=>3*Math.sin(z/94)+Math.max(0,6-Math.hypot(x+5,z-150)/6)
@@ -502,7 +502,7 @@ check('The continuous drive view stays behind the ball and holds screen size thr
  }
  const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  assert.match(source,/showCut=landingCutaway\(cutawaysOn\(\),keepLanding,reaction\)/)
- assert.match(source,/place\(X,Z,Y,!!driveFilm\|\|!!paradise&&!putt\)/)
+ assert.match(source,/place\(X,Z,Y,!putt,stamp\)/)
 })
 
 check('Drive framing reveals the apex and ignores bounce height after contact',()=>{
@@ -1140,4 +1140,21 @@ check('A qualifying drive can show the golfer after the continuous flight withou
  assert.equal(landingCutaway(true,true,null),false)
  assert.equal(landingCutaway(false,true,'drive'),false)
  assert.equal(landingCutaway(true,false,null),true)
+})
+
+check('All flight cameras use a small distance-aware ball, even on reduced-motion, penalties and CPU shots',()=>{
+ for(const fov of [35,47,60])for(const h of [390,768,844,1024]){
+  for(const t of [0,.2,.5,.75,1]){
+   for(const d of [20,35,50,100,221,350]){
+    const diameter=flightBallRadius(d,fov,h,t)*h/(d*Math.tan(fov*Math.PI/360))
+    assert.ok(diameter>=2.79&&diameter<=4.01)
+   }
+   assert.equal(flightBallRadius(2,fov,h,t),1.68/72)
+  }
+ }
+ const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(source,/place\(X,Z,Y,!putt,stamp\)/)
+ assert.match(source,/place\(a,b,lift,!putt, distanceTravelled\)/)
+ assert.match(source,/place\(u,v,lift,!putt,t\)/)
+ assert.match(source,/place\(u,v,lift,true,t\)/)
 })

@@ -1,18 +1,18 @@
-import {fullDriverTarget} from './tee-strategy.js?v=12.1.11'
+import {fullDriverTarget} from './tee-strategy.js?v=12.1.12'
 import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop,paradiseMap} from './paradise.js?v=12.1.7'
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.11'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.11'
-import {driveFollow,driveBallRadius,driveAirBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=12.1.7'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.12'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.12'
+import {driveFollow,flightBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=12.1.12'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.12.22'
-import {shotReaction,reactionGesture,celebrationDuration,finishGesture,cutawayEnabled,landingCutaway} from './shot-reactions.js?v=12.1.11'
+import {shotReaction,reactionGesture,celebrationDuration,finishGesture,cutawayEnabled,landingCutaway} from './shot-reactions.js?v=12.1.12'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee,introClipPlanes} from './course-intro.js?v=12.1.6'
-import {finishCamera} from './player-camera.js?v=12.1.11'
+import {finishCamera} from './player-camera.js?v=12.1.12'
 import {greenDirector} from './live-green.js?v=12.1.1'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.19'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
@@ -28,7 +28,7 @@ import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=12.1.9'
 import {landingCamera} from './cutaway.js?v=12.1.1'
 import {equipLook,showLookFrame} from './looks.js?v=11.12.19'
-import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.11'
+import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.12'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.12.22'
 import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=12.1.9'
@@ -318,7 +318,7 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.11'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.12'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -345,7 +345,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.11')
+ u.searchParams.set('v','12.1.12')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -2443,14 +2443,17 @@ function displayRadius(p){
  const floor=distance*(.00435+.0004*ease(sat((distance-12)/10)))
  return mix(ballRadius,max(ballRadius,floor),away)
 }
-function place(u,v,Y=0,stableDriveBall=false){
+function place(u,v,Y=0,inFlight=false,flightProgress=distanceTravelled){
  const floor=meshFloor(u,v)
  ball.position.set(u,floor+ballRadius+Y,-v)
- if(stableDriveBall)cam.updateMatrixWorld()
- const depth=stableDriveBall?-ball.position.clone().applyMatrix4(cam.matrixWorldInverse).z:0
- const radius=stableDriveBall?(paradise?driveAirBallRadius(depth,cam.fov,h,distanceTravelled):driveBallRadius(depth,cam.fov,h)):displayRadius(ball.position)
+ if(inFlight)cam.updateMatrixWorld()
+ const depth=inFlight?-ball.position.clone().applyMatrix4(cam.matrixWorldInverse).z:0
+ const radius=inFlight?flightBallRadius(depth,cam.fov,h,flightProgress,ballRadius):displayRadius(ball.position)
  ball.scale.setScalar(radius)
- if(!planning)ball.position.y=floor+(stableDriveBall&&paradise?ballRadius:radius)+Y
+ // Keep the ball centred on its physics path in the air, blending to
+ // the visual contact radius near the grass so it never appears buried.
+ const contactRadius=inFlight?mix(radius,ballRadius,ease(sat(Y/1.5))):radius
+ if(!planning)ball.position.y=floor+contactRadius+Y
  // The rolling axis is perpendicular to the line of travel.
  const dx=u-(replaying?.x??x),dz=v-(replaying?.z??z)
  const distance=hypot(dx,dz)
@@ -2467,7 +2470,6 @@ function place(u,v,Y=0,stableDriveBall=false){
  const landing=!planning&&busy&&(replaying?replaying.follow&&!replaying.putt:!putt)
   ?ease(sat((distanceTravelled-.5)/.2))*(1-ease(sat((Y-1)/3.5))):0
  const light=sun.position
- const contactRadius=stableDriveBall&&paradise?ballRadius:radius
  let altitude=(contactRadius*.83+Y)/light.y
  if(landing){
   const bank=meshFloor(u-light.x*altitude,v+light.z*altitude)
@@ -2556,7 +2558,7 @@ function flightInk(sx,sy,gap){
    const stamp=t-i*min(.0042,.42/max(4,shot.total))
    if(stamp<0)break
    const [u,v,Y]=shot.at(stamp)
-   const [a,b,ok]=project(u,v,Y+ball.scale.x)
+   const [a,b,ok]=project(u,v,Y+ballRadius)
    if(!ok)break
    const len=hypot(a-sx,b-sy)
    if(len+1<size||len>reach*1.45||dx*(a-sx)+dy*(b-sy)<0)break
@@ -3681,7 +3683,7 @@ function watchRival(){
    cam.position.copy(start).lerp(eye,ease(sat((progress-.105)*3.6)))
    cam.lookAt(look.add(new V(0,back*.09,0)));cam.quaternion.slerp(orientation,1-ease(sat(progress*10)))
   }
-  place(a,b,lift,!!paradise&&!putt)
+  place(a,b,lift,!putt, distanceTravelled)
   if(progress>=1){
    finished=true
    ball.visible=shadow.visible=!action.holed&&!action.penalty
@@ -3879,7 +3881,7 @@ function hit(){
     player.visible=t<.115
     if(splashed)return
    }
-   if(!splashed){greenside(stamp,X,Z,Y);place(X,Z,Y,!!driveFilm||!!paradise&&!putt)}
+   if(!splashed){greenside(stamp,X,Z,Y);place(X,Z,Y,!putt,stamp)}
   },()=>{
    windNote.textContent=''
    feedback()
@@ -4117,7 +4119,7 @@ function awardSequence(story,take,opponent,complete,skipped=complete){
    const [u,v,y]=path.at(t)
    const lift=putt||t>=stop?0:contact(t,u,v,y)
    film.frame(t,u,v,lift)
-   if(t<stop){place(u,v,lift);return}
+   if(t<stop){place(u,v,lift,!putt,t);return}
    if(!sounded){audio.stopRoll();audio.cup({under:par-take.stroke,putt});sounded=true}
    finishEffect(u,v,false,after)
   },salute)
@@ -4235,7 +4237,7 @@ function playClip(take,button){
     sounded=true
    }
    finishEffect(u,v,water,after,waterY)
-  }else place(u,v,lift)
+  }else place(u,v,lift,!putt,t)
   $('flightReadout').style.setProperty('--progress',(100*k)+'%')
  },close)
 }
@@ -4284,8 +4286,8 @@ $('replay').onclick=()=>{
    if(!impacted){audio.impact(data);impacted=true}
    const finish=sat((t-.58)/.31)
    swing((.7+data.power*1.59)*(1-(1-finish)**2),1)
-   const [u,v,y]=take.path.at((t-.58)*.37)
-   place(u,v,y)
+   const progress=(t-.58)*.37,[u,v,y]=take.path.at(progress)
+   place(u,v,y,!data.putt,progress)
   }
  },()=>{
   if(!signature&&!take.path.stuck)return closeReplay()
@@ -4305,7 +4307,7 @@ $('replay').onclick=()=>{
    followFeature(path,t,take.dirHit,null,null,false,u,v,lift)
    if(!landed&&water){audio.water();landed=true}
    if(water)finishEffect(u,v,true,elapsed-ms)
-   else place(u,v,lift)
+   else place(u,v,lift,true,t)
    $('travel').textContent=elapsed<ms?Math.round(hypot(u-take.x,v-take.z))+' yd':penalty||surface(u,v)
   },closeReplay)
  })
@@ -4664,7 +4666,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.11')
+ home.searchParams.set('v','12.1.12')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4803,8 +4805,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.11'))
- else location.assign(homeScreenURL(location.href,'12.1.11'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.12'))
+ else location.assign(homeScreenURL(location.href,'12.1.12'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
