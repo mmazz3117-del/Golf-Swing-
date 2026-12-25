@@ -49,3 +49,34 @@
  .planning #tools:has(#wind[hidden]) #aimHint{margin-left:auto}
 }
 @media(max-width:344px){.planning:not(.touring) #aimHint{white-space:normal;max-width:110px;padding:4px}}
+
+/* In Aim the reset action sits under the score strip, off the shot line. */
+.planning #playHud #tools #center{
+ display:flex;align-self:center;flex:none;gap:6px;height:44px;padding:0 13px;
+ font:750 13px/1.14 system-ui;color:#082e38;background:linear-gradient(#fff0be,#ffd279);
+ border:1px solid #fff4d4;box-shadow:0 2px 10px #001b2466;touch-action:manipulation
+}
+#tools #center:before{
+ content:"";flex:none;width:17px;height:17px;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23082e38' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4v6h6M3 10a9 9 0 1 1 2 8'/%3E%3C/svg%3E")
+}
+.planning #playHud #tools #center:active{background:#f6bd50}
+#tools #center:focus-visible{outline:3px solid white;outline-offset:3px}
+.planning #playHud #tools :is(#aimHint,.slopeKey){white-space:normal;text-wrap:balance}
+/* Long fitted club names can also wrap instead of running under Swing. */
+#controls #bag{min-width:44px}
+#controls #club{display:block;white-space:normal;line-height:1.15;text-wrap:balance;overflow-wrap:anywhere}
+#controls > :is(div,#aim,#center){flex:none}
+@media(max-width:420px),(max-height:530px){
+ .planning #playHud #tools #center{font-size:12px;padding-inline:9px}
+}
+@media(max-width:359px){
+ .planning #playHud #tools #center{width:137px}
+}
+@media(max-height:530px){
+ .planning #playHud #tools #center{height:38px}
+}
+/* Use the gap between the two score panels on landscape phones. */
+@media(max-height:530px) and (min-width:750px){
+ .planning #playHud #tools #center{position:absolute;left:56%;top:calc(var(--safe-top) + 11px);transform:translateX(-50%)}
+}

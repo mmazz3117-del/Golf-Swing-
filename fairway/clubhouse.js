@@ -1,5 +1,5 @@
 import {rackChoice} from './wardrobe-rack.js?v=11.12.19'
-import {restoreChallenges,settleChallenges} from './challenges.js?v=11.11.4'
+import {restoreChallenges,settleChallenges} from './challenges.js?v=12.1.9'
 import {clubModel,restoreClubChoices} from './club-models.js?v=11.12.22'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
@@ -11,7 +11,8 @@ import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,cha
 import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=11.12.19'
 import {venueArt} from './catalog-art.js?v=11.7'
 import {catalog} from './play-courses.js?v=12.1.7'
-import {recordsPanel,savedChallengeRounds} from './records.js?v=12.1.7'
+import {recordsPanel,savedChallengeRounds} from './records.js?v=12.1.9'
+import {recoverMiniWins} from './cabinet.js?v=12.1.9'
 import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=11.12.22'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields,isClassic} from './cast.js?v=11.9.2'
@@ -109,6 +110,7 @@ export function clubhouse(){
  const opponent=c=>c.mode==='cpu'?rivals[c.skill]:c.mode==='local'?players[c.second]:null
  const other=opponent(config)
  const player=players[first]
+ if(globalThis.document?.documentElement&&!document.documentElement.hasAttribute('data-playing'))recoverMiniWins(first)
  function save(c=config,main=first){
   try{
    if(!readable||localStorage.getItem(SAVE)!==raw)return false

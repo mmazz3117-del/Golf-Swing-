@@ -16,10 +16,10 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.8">
+<link rel="modulepreload" href="./launch.js?v=12.1.9">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
-<link rel="stylesheet" href="./first-tee.css?v=12.1.8">
-<link rel="modulepreload" href="./clubhouse.js?v=12.1.7">
+<link rel="stylesheet" href="./first-tee.css?v=12.1.9">
+<link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
 <link rel="modulepreload" href="./flight.js?v=11.12.22">
@@ -351,10 +351,10 @@ html:not([data-playing]) #welcome{background:
 </style>
 <link rel="stylesheet" href="./clubhouse.css?v=11.12.16">
 <link rel="stylesheet" href="./range.css?v=11.12.22">
-<link rel="stylesheet" href="./records.css?v=11.11.4">
+<link rel="stylesheet" href="./records.css?v=12.1.9">
 <link rel="stylesheet" href="./scoreboard.css?v=9.7">
 <link rel="stylesheet" href="./daily.css?v=11.11.8">
-<link rel="stylesheet" href="./aim.css?v=9.9">
+<link rel="stylesheet" href="./aim.css?v=12.1.9">
 <link rel="stylesheet" href="./approach.css?v=10.1">
 <link rel="stylesheet" href="./honors.css?v=10.2">
 <link rel="stylesheet" href="./round-menu.css?v=11.11.7">
@@ -443,7 +443,8 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #travel{grid-column:1;grid-row:2;align-self:start;font:italic bold clamp(14px,4vw,19px)/1.14 Georgia,serif}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
-</style></head>
+</style>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.9"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -538,7 +539,7 @@ body.islandIntro #overlay{visibility:hidden}
   <span id="scorer"></span>
  </div>
 </div>
-<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span><div id="strikeRecap" hidden><b id="strikeCue"></b><span id="strikeNumbers"></span></div><div id="recapHoles"></div>
+<div id="flightReadout"><span id="phase"></span><b id="travel"></b><span id="windNote"></span><div id="strikeRecap" hidden><b id="strikeCue"></b><span id="strikeNumbers"></span></div><div id="shotHonour" hidden></div><div id="recapHoles"></div>
  <button id="miniSkip" hidden>Skip opponent shot</button>
  <button id="watchShot" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14L15 8Z"/></svg>Watch with sound</button>
 </div>
@@ -581,7 +582,7 @@ body.islandIntro #overlay{visibility:hidden}
 <div id="guide"></div>
 <section id="controls">
 <button id="bag"><span id="lie"></span><span id="club"></span></button>
-<button id="center">Reset</button>
+<button id="center">Swing</button>
 <div style="text-align:right"><div id="readout"></div><span id="power"></span></div>
 <button id="aim">Aim</button>
 </section>
@@ -697,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.8</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.9</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -838,8 +839,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.8</div>
+  <div class="welcome-version">V12.1.9</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.8" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.9" onerror="errorLoading()"></script></body></html>

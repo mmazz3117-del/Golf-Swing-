@@ -1,4 +1,5 @@
-import {trophyCase} from './challenges.js?v=11.11.4'
+import {trophyCase} from './challenges.js?v=12.1.9'
+import {trophyCabinet} from './cabinet.js?v=12.1.9'
 import {catalog} from './play-courses.js?v=12.1.7'
 
 // Completed cards belong to a golfer, independent of the active match save.
@@ -47,11 +48,15 @@ export function recordRound({player,slot,run,slug,mode,scores,pars,opponent='',o
 
 // Older saves kept only the first player's best per course and matchup.
 // Read those totals without manufacturing dates, opponents or hole scores.
-function courseBests(id,best){
+export function courseBest(id,slug){
+ const course=courses.get(slug)
+ if(course)return courseBests(id,read(id).best,[course])[0]?.total
+}
+function courseBests(id,best,choices=catalog){
  const suffix=id?'.p'+id:''
  const modes=['','.cpu0','.cpu1','.cpu2',...[0,1,2,3].filter(n=>n!==id).map(n=>'.duo'+n)]
  const rows=[]
- for(const c of catalog){
+ for(const c of choices){
   let low=valid(best[c.id],c.count)?best[c.id]:Infinity
   try{
    for(const mode of modes){
@@ -106,7 +111,7 @@ export function recordsPanel(player){
  const lows=courseBests(player.id,best)
  const holes=Number(player.holes)||0
  let markup='<div class="records"><div class="recPlayer"><b>'+escape(player.name)+'</b><span>'+holes+(holes===1?' hole':' holes')+' played</span></div>'
- markup+=trophyCase(player)
+ markup+=trophyCabinet(player)+trophyCase(player)
  if(recent.length){
   markup+=list(recent.map(scorecard),'Recent rounds')
  }else{

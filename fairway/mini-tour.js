@@ -43,5 +43,5 @@ export function miniNext(balls,order,last,pin){
 export function miniResult(cards,roster){
  const scored=cards.map((card,i)=>({i,total:card.reduce((a,b)=>a+b,0)}))
  const low=Math.min(...scored.map(a=>a.total)),leaders=scored.filter(a=>a.total===low).map(a=>a.i)
- return leaders.length>1?'Tied at the top':leaders[0]===0?'You win!':roster[leaders[0]].name+' wins'
+ return leaders.length>1?'Tied at the top':roster[leaders[0]].name+' wins'
 }

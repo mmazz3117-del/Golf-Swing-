@@ -43,3 +43,26 @@
 .trophyTile>b{font-size:12px;white-space:nowrap;color:#224d60}
 .trophyTile.isEarned{background:#daeacd;border-color:#a5be93}
 .trophyTile.isEarned svg,.trophyTile.isEarned small{color:#28523b}
+
+/* Tournament silverware and the golfer's full list of wins. */
+.records .cupCabinet{display:block;margin:12px 0 19px;padding:14px 12px 0;background:linear-gradient(155deg,#154a4a,#082933 85%);border-radius:17px;box-shadow:inset 0 0 0 1px #eed69363,0 3px 8px #08243124;color:#fffaf0;font-size:13px;overflow-wrap:anywhere}
+#clubhouse #clubPanel .records .cupCabinet h3{margin:0 0 12px;color:#ffdf9b;font:italic bold 23px/1.2 Georgia,serif;letter-spacing:0;text-transform:none;text-align:center}
+.cupShelfTop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cupDisplay{padding:10px 5px 11px;background:radial-gradient(ellipse at 50% 27%,#fee5ad24,transparent 58%),#04232b85;border-radius:11px;border:1px solid #bfebdb27;text-align:center}
+.cupDisplay>b,.cupLog h4{font:700 11px/1.3 system-ui;letter-spacing:.8px;text-transform:uppercase;color:#ffdf9b}
+.cupDisplay .tourCup{display:block;width:min(64px,100%);height:auto;margin:7px auto 9px}
+.cupPending{filter:grayscale(1);opacity:.35}
+.cupDisplay strong{font:bold 16px/1.2 Georgia,serif;color:#fffaf0}
+.cupDisplay span,.cupEntry span{display:block;color:#c6e6df;font-size:12px;margin-top:4px}
+.winMarks{display:flex;align-items:center;gap:5px;font-weight:600;padding:12px 0}
+.winMarks span{margin-right:auto}
+.winMarks b{padding:3px 7px;border-radius:13px;color:#d6e7e1;border:1px solid #c6e6df54;white-space:nowrap;font-size:12px}
+.winMarks .reached{background:#ffdf9b;border-color:#ffdf9b;color:#173039}
+.cupCabinet>p{margin:0;padding:0 0 12px;color:#ffdf9b}
+.cupLog{border-top:1px solid #bfebdb50}
+.cupLog summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;color:#ffdf9b;font-weight:700}
+.cupLog summary:focus-visible{outline:2px solid #ffdf9b;outline-offset:-2px}
+#clubhouse #clubPanel .records .cupLog summary:after{border-color:#ffdf9b}
+.cupLog h4{margin:8px 0 1px}
+.cupEntry{padding:8px 0 10px}
+.cupEntry+.cupEntry{border-top:1px solid #bfebdb2b}

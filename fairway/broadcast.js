@@ -35,13 +35,13 @@ function timing(path,putt,stop,holed,water){
 // Look back toward the incoming shot. On near misses favor the side from
 // which the cup and landing area will be in line, including in portrait.
 export function cupCamera({cam,path,pin,meshFloor,putt=false,holed=false,water=false,
- stop=1,waterY,reducedMotion=false}){
+ stop=1,waterY,reducedMotion=false,reverse=false}){
  const [x,z]=path.at(0),[endX,endZ]=path.at(stop)
  const fx=holed?0:endX,fz=holed?pin:endZ
  const gap=hypot(fx,fz-pin),length=hypot(fx-x,fz-z)
  const dx=length?(fx-x)/length:0,dz=length?(fz-z)/length:1
  const across=-fx*dz+(fz-pin)*dx,short=-fx*dx+(pin-fz)*dz
- let side=(across<0?-1:1)*(water?-1:1)
+ let side=(across<0?-1:1)*(water?-1:1)*(reverse?-1:1)
  const near=1-ease((gap-.12)/2)
  const floor=meshFloor(fx,fz)
  const level=water?max(floor,waterY??floor):floor
@@ -62,7 +62,7 @@ export function cupCamera({cam,path,pin,meshFloor,putt=false,holed=false,water=f
  // it from the open-water side, looking across the edge of the island.
  const wet=clamp((short+3)/6,0,1)
  let back=water?mix(7,-1.2,wet):reach
- let wide=water?13:lateral
+ let wide=water?13:reverse?lateral+.47:lateral
  const arc=reducedMotion||water?0:min(2,radius-.5)*(1-near)
  function eye(t){
   const pull=water?0:push*ease((stop-t)/(putt?.66:.41))

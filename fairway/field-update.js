@@ -1,7 +1,7 @@
 import {previewLook} from './looks.js?v=11.12.19'
 import {relative} from './scoreboard.js?v=11.10.3'
 
-const portraits={finn:'dev',ellis:'graham',reed:'malik',cora:'luz',kenji:'ren',priya:'imani',hugo:'marco',noor:'zara',diego:'cruz',marin:'mina',eli:'west',inez:'vesper',jules:'blitz',maeve:'maeve',sol:'sundown'}
+export const portraits={finn:'dev',ellis:'graham',reed:'malik',cora:'luz',kenji:'ren',priya:'imani',hugo:'marco',noor:'zara',diego:'cruz',marin:'mina',eli:'west',inez:'vesper',jules:'blitz',maeve:'maeve',sol:'sundown'}
 export function fieldStory(rows,pars){
  const rivals=rows.filter(r=>r.id!=='you'&&r.scores.length)
  if(!rivals.length)return null

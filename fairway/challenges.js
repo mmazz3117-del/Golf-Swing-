@@ -63,7 +63,7 @@ export function trophyCase(p){
   '<div><strong>'+name+'</strong><p>'+detail+'</p><small>'+ (earned?'✓ Earned':goal>1?n+' / '+goal:'Locked')+
   '</small></div><b>+'+points+' pts</b></article>'
  }
- return '<section class="trophyCase" aria-label="Trophy Case"><header><h3>Trophy Case</h3><b>'+saved.claimed.length+' of '+challenges.length+' earned</b></header>'+
-  '<p>One-time Pro Shop points, paid automatically when you unlock a trophy. Practice and Daily Three don’t count.</p>'+
+ return '<section class="trophyCase" aria-label="Challenges"><header><h3>Challenges</h3><b>'+saved.claimed.length+' of '+challenges.length+' earned</b></header>'+
+  '<p>Earn Pro Shop points once per challenge. Practice and Daily Three don’t count.</p>'+
   '<div class="trophyTiles">'+[...challenges].sort((a,b)=>Number(saved.claimed.includes(b[0]))-Number(saved.claimed.includes(a[0]))).map(visual).join('')+'</div></section>'
 }

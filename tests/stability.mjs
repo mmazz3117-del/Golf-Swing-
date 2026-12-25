@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.8/)
+ assert.match(html,/V12\.1\.9/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -960,4 +960,125 @@ check('Island flight marker is small, continuous and independent of physical bal
   assert.ok(sizes.every(sz=>sz>=2.79&&sz<=4.01))
   assert.ok(sizes[2]<sizes[0]&&sizes[4]>sizes[2])
  }
+})
+
+import {recordMiniWin,recoverMiniWins,careerVictories,trophyCabinet} from '../fairway/cabinet.js'
+import {newSeason} from '../fairway/career.js'
+function withCabinetStorage(test){
+ const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ const data=new Map()
+ const storage={get length(){return data.size},key:i=>Array.from(data.keys())[i],getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:storage})
+ try{test(data,storage)}finally{
+  if(original)Object.defineProperty(globalThis,'localStorage',original)
+  else delete globalThis.localStorage
+ }
+}
+check('Mini trophies keep one outright win per run, isolated by golfer and included in backups',()=>withCabinetStorage((data,storage)=>{
+ const player={id:0},key='links.records.v1.0.minis'
+ const result={player,slug:'oldhead',run:'round1',format:'quick',level:2,pars:[4,4,3],cards:[[3,4,2],[3,4,3],[4,3,3]]}
+ assert.equal(recordMiniWin(result),true)
+ assert.equal(recordMiniWin(result),false)
+ assert.equal(recordMiniWin({...result,run:'tie',cards:[[3,4,2],[4,3,2]]}),false)
+ assert.equal(recordMiniWin({...result,run:'loss',cards:[[3,4,2],[3,3,2]]}),false)
+ assert.equal(recordMiniWin({...result,run:'unfinished',cards:[[3,4],[4,4]]}),false)
+ assert.match(trophyCabinet(player),/Mini wins · 1/)
+ assert.match(trophyCabinet(player),/9 strokes \(−2\) · Won by 1/)
+ assert.match(trophyCabinet({id:1}),/Mini wins · 0/)
+ assert.equal(JSON.parse(collectSave(storage).entries[key]).length,1)
+ data.set(key,'unreadable')
+ assert.equal(recordMiniWin({...result,run:'round2'}),false)
+ assert.equal(data.get(key),'unreadable')
+}))
+check('Existing finished minis are recovered only once and survive removal of their original slot',()=>withCabinetStorage(data=>{
+ const slot='links.mini.v1.oldhead.0.2.2'
+ const save={run:'legacy',finished:true,scores:[3,4],rivalCards:[[3,4],[4,3]],balls:[2,3,3].map(shots=>({shots,done:true}))}
+ data.set(slot,JSON.stringify(save))
+ recoverMiniWins(0)
+ recoverMiniWins(0)
+ assert.equal(data.get(slot),JSON.stringify(save))
+ data.delete(slot)
+ assert.match(trophyCabinet({id:0}),/Mini wins · 1/)
+}))
+check('Career milestones count posted wins across seasons and do not repeat after a loss',()=>{
+ const result=n=>({scores:Array(18).fill(n),pars:Array(18).fill(4),level:'club'})
+ const first=newSeason(1)
+ for(let i=1;i<=35;i++){
+  first.results.push(result(2))
+  if([9,10,25].includes(i))assert.deepEqual(careerVictories(first),{wins:i,milestone:i===9?null:i})
+ }
+ const next=newSeason(2,[first])
+ next.results=Array.from({length:15},()=>result(2))
+ assert.deepEqual(careerVictories(next),{wins:50,milestone:50})
+ next.results.push(result(9))
+ assert.deepEqual(careerVictories(next),{wins:50,milestone:null})
+})
+
+import {victoryStory,shotMoment,bestStory,seasonStory} from '../fairway/finish-story.js'
+import {solve as solvePutt} from '../fairway/flight.js'
+import {cupCamera} from '../fairway/broadcast.js'
+check('Old Head final decides a three-way tie with a closing birdie and a shared second',()=>{
+ const pars=[4,4,3]
+ const rows=[{name:'Test',scores:[3,4,2]},{name:'Mina Park',scores:[3,4,3]},{name:'Marco Silva',scores:[4,3,3]}]
+ const snapshot=JSON.stringify(rows)
+ const story=victoryStory({rows,pars})
+ assert.equal(story.title,'Clutch Finish!')
+ assert.equal(story.detail,'Birdie on the last to win by one stroke.')
+ assert.equal(story.stats,'−2 · 9 strokes · 2 birdies')
+ assert.deepEqual(story.leaders.map(r=>[r.place,r.tied,r.value]),[[1,false,'−2'],[2,true,'−1'],[2,true,'−1']])
+ assert.equal(victoryStory({rows,pars,player:1}),null)
+ assert.equal(victoryStory({rows,pars:[4,4,3,4]}),null)
+ assert.equal(JSON.stringify(rows),snapshot)
+})
+check('Comeback, runaway, narrow lead, Elite, match tie, shared Career win and personal best remain distinct',()=>{
+ const pars=[4,4,3],rows=(a,b)=>[{name:'One',scores:a},{name:'Two',scores:b}]
+ const play=(a,b,options)=>victoryStory({rows:rows(a,b),pars,...options})
+ const comeback=play([4,4,2],[3,4,4])
+ assert.equal(comeback.title,'The Comeback!')
+ assert.equal(comeback.leaders[0].from,1)
+ assert.equal(play([4,4,2],[5,6,4]).title,'Total Domination!')
+ assert.equal(play([3,4,3],[4,4,3]).title,'Down to the Wire!')
+ assert.equal(play([3,4,3],[4,4,4],{elite:true}).title,'Elite Conquered!')
+ assert.equal(play([4,4,3],[4,4,3]),null)
+ assert.equal(play([4,4,3],[4,4,3],{shared:true}).title,'Shared Victory')
+ assert.equal(play([5,4,3],[4,4,3],{player:1}).name,'Two')
+ assert.equal(bestStory('Test',[3,4,3],pars,undefined),null)
+ assert.equal(bestStory('Test',[3,4,3],pars,10),null)
+ assert.equal(bestStory('Test',[3,4,3],pars,11).kind,'personal-best')
+ assert.equal(seasonStory([{id:'you',rank:2}]),null)
+ assert.equal(seasonStory([{id:'you',rank:1,wins:2,points:175,top5:4}]).title,'Season Champion!')
+})
+check('Single-shot honors follow stroke origin, distance, score and real consecutive birdies',()=>{
+ const shot=(card,options={})=>shotMoment({card,pars:[4,4,3,4],putt:true,yards:3,...options})
+ assert.equal(shot([3,3]).headline,'Heating Up!')
+ assert.equal(shot([3,3,2]).headline,'On Fire!')
+ assert.equal(shot([3,4,2]).kind,'birdie')
+ assert.equal(shot([3,4,1]).kind,'ace')
+ assert.equal(shot([2]).kind,'eagle')
+ assert.equal(shot([4],{putt:false,lie:'Rough'}).kind,'chip-in')
+ assert.equal(shot([4],{fromSand:true}).kind,'sand-save')
+ assert.equal(shot([5],{fromSand:true}),null)
+ assert.equal(shot([4],{yards:8}).headline,'24 ft putt')
+ assert.equal(shot([4],{yards:7.9}),null)
+})
+check('Old Head preview putt drops on its own trajectory from two distinct camera angles',()=>{
+ const {grade,pin}=JSON.parse(readFileSync(new URL('../fairway/oldhead.json',import.meta.url))).holes[2]
+ const opts={grade,pin,x:0,z:pin-3.5,wind:[0,0],putt:true,green:difficultyGreen({slug:'oldhead',hole:2,pin,grade}),surface:()=>'Green',clubName:'Putter'}
+ const path=forecast({...opts,...solvePutt(opts,0,pin)}),stop=puttCupTime(path,pin)
+ assert.ok(stop>.1&&stop<=1)
+ const end=path.at(stop)
+ const views=[false,true].map(reverse=>{
+  const cam=new Three.PerspectiveCamera(47,390/844,.018,1100)
+  const film=cupCamera({cam,path,pin,meshFloor:()=>0,putt:true,stop,holed:true,reverse})
+  for(let i=0;i<51;i++){
+   const {t}=film.sample(i/50),[u,v]=path.at(t)
+   film.frame(t,u,v,0)
+   cam.updateMatrixWorld()
+   const p=new Three.Vector3(u,1.68/72,-v).project(cam)
+   assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1&&p.z<1)
+  }
+  return cam.position.clone()
+ })
+ assert.ok(views[0].distanceTo(views[1])>.4)
+ assert.deepEqual(path.at(stop),end)
 })

@@ -13,22 +13,50 @@ export function shotReaction({enabled,classic,putt,holed,penalty,moment,shots,pa
  return null
 }
 
-// Deterministic variety: consecutive birdies alternate and big scores use
-// a different motion. Does not modify scoring, saved outfits or shot physics.
+// Reproducible choices when given a seed. Variation stays independent of
+// club physics, wind and the opponent's scoring sequence.
+const gestures={
+ birdie:['pump','salute','double','brim','nod'],
+ eagle:['double','victory','roar'],
+ ace:['victory','roar'],
+ 'long-putt':['club'],
+ 'chip-in':['double','salute'],
+ 'sand-save':['brim','nod'],
+ streak:['double','victory','club'],
+ 'personal-best':['salute','brim'],
+ win:['victory'],
+ champion:['trophy']
+}
 export function celebrationStyle(reaction,hole,actor=0){
- const n=((hole+Math.max(0,actor))%3+3)%3
- if(reaction==='birdie')return ['pump','salute','double'][n]
- if(reaction==='eagle')return ['double','roar','double'][n]
- if(reaction==='ace')return 'roar'
- return 'nod'
+ const choices=gestures[reaction]
+ if(!choices)return 'nod'
+ const n=hole+Math.max(0,actor)
+ return choices[(n%choices.length+choices.length)%choices.length]
 }
 
+const variation=Math.floor(Math.random()*30)
 export function reactionGesture(reaction,hole,actor=0,shot=0){
  if(reaction==='near-miss')return (hole+actor+shot)%2?'regret':'read'
  if(reaction==='miss')return 'regret'
  if(reaction==='wayward')return 'wayward'
  if(reaction==='pin-seek')return 'read'
- return celebrationStyle(reaction,hole,actor)
+ return celebrationStyle(reaction,hole+variation,actor)
+}
+
+// Timed weight transfer and follow-through shared by both player rigs.
+// Hands lead the rise and the head follows. The cup settles at chest level.
+export function ceremonyPose(t,gesture){
+ const ease=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+ const beat=(a,b,c,d)=>ease(a,b)-ease(c,d)
+ const trophy=gesture==='trophy',victory=gesture==='victory',club=gesture==='club'
+ const brim=gesture==='brim',congrats=gesture==='congrats'
+ if(!(trophy||victory||club||brim||congrats))return null
+ const lift=trophy?beat(.12,.48,.72,.99):brim?beat(.02,.37,.55,.91):
+  congrats?beat(.15,.41,.72,.98):beat(.05,.36,.68,.96)
+ const raise=club||victory?beat(.08,.42,.65,.99):0
+ const nod=brim?beat(.25,.44,.47,.66):congrats?beat(.27,.5,.53,.8):beat(.02,.13,.14,.29)
+ const settle=beat(.01,.12,.13,.32)
+ return {lift,raise,nod,settle,trophy,victory,club,brim,congrats}
 }
 export function pinLocator(distance,putt,planning){
  if(planning)return putt?'cup':'flag'

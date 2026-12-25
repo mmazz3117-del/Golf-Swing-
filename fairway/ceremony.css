@@ -1,0 +1,106 @@
+/* A live green stays behind the broadcast, including on a narrow phone. */
+.awarding main,.awarding #stance{visibility:hidden}
+.awards{
+ --gold:#ffdf96;--mint:#95f2d2;--cream:#fff8e8;--gutter:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
+ position:absolute;inset:0;z-index:28;isolation:isolate;overflow:hidden;display:flex;
+ padding:max(12px,calc(var(--safe-top) + 8px)) var(--gutter) calc(var(--safe-bottom) + 68px);
+ background:linear-gradient(transparent 69%,#031d23b3);color:var(--cream);text-align:center
+}
+.awards .skipAwards,.skipMoment{
+ position:absolute;bottom:calc(var(--safe-bottom) + 14px);left:50%;transform:translateX(-50%);z-index:5;
+ min-height:44px;width:max-content;padding:0 22px;border-radius:24px;
+ background:#05272beb;border:1px solid #ffedc499;font:700 14px/1.25 system-ui;color:#fff8e8;
+ box-shadow:0 4px 16px #041c2340;touch-action:manipulation
+}
+.awards .skipAwards:focus-visible,.skipMoment:focus-visible{outline:3px solid white;outline-offset:2px}
+.awards .filmLabel{
+ position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-bottom) + 72px);
+ width:max-content;max-width:92%;padding:8px 17px;border-radius:9px;color:var(--gold);
+ font:800 12px/1.3 system-ui;letter-spacing:1.4px;text-transform:uppercase;background:#06252ce8;
+ border-bottom:2px solid #ffd47c;overflow-wrap:anywhere
+}
+.lensGlimmer{position:absolute;width:42px;height:42px;opacity:0;background:radial-gradient(circle,white 4%,#ffeecc6b 16%,transparent 70%)}
+.lensGlimmer:before,.lensGlimmer:after{content:"";position:absolute;inset:49% 0;background:linear-gradient(90deg,transparent,#fff,transparent)}
+.lensGlimmer:after{transform:rotate(90deg)}
+.awards.finalScene{background:radial-gradient(ellipse at 50% 30%,#1c615072,#031823e6);transition:background-color .25s}
+.finalScene .skipAwards{background:linear-gradient(112deg,#fff0bd,#ffd17d);border-color:#fff2bd;color:#0b3334;min-width:min(69%,310px)}
+.awards .podium{
+ display:block;position:relative;width:min(100%,400px);max-height:100%;margin:auto;overflow:auto;touch-action:pan-y;
+ padding:clamp(14px,3vh,26px) clamp(14px,5vw,25px) 20px;border-radius:24px;
+ border:1px solid #ffe3a59e;box-shadow:0 18px 52px #04192080,inset 0 2px #ffeeab2b;
+ background:radial-gradient(ellipse at 50% 23%,#2766579c,transparent 50%),linear-gradient(154deg,#10403f,#041f2b 86%);
+ scrollbar-width:thin
+}
+.medal,.finishSummary{position:relative;min-width:0;overflow-wrap:anywhere}
+.awards .eventLine,.awards .ribbon,.resultPrize span{
+ font:800 clamp(10px,2.65vw,12px)/1.4 system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#ffdf96)
+}
+.awards .eventLine{color:#c5e4de}
+.awards .prizeArt{isolation:isolate;position:relative;height:clamp(80px,18vh,156px);margin:8px auto 12px}
+.awards .prizeArt:before{
+ content:"";position:absolute;inset:-26% 0;z-index:-1;
+ background:repeating-conic-gradient(#ffdd8a38 0deg .65deg,transparent 1.6deg 10deg),radial-gradient(closest-side,#ffe7a856,transparent);
+ -webkit-mask-image:radial-gradient(closest-side,black,transparent);mask-image:radial-gradient(closest-side,black,transparent)
+}
+.awards .prizeArt:after{content:"";position:absolute;inset:auto 22% -2px;height:1px;background:linear-gradient(90deg,transparent,#ffe4aa,transparent)}
+.prizeArt svg.tourCup{display:block;height:100%;width:auto;max-width:100%;margin:auto;filter:drop-shadow(0 7px 7px #0017136b)}
+.awards .ribbon{display:flex;align-items:center;justify-content:center;gap:12px;letter-spacing:.23em}
+.awards .ribbon:before,.awards .ribbon:after{content:"";flex:0 1 44px;height:1px;background:#f4d78a91}
+.awards .champName{font:italic 700 clamp(32px,10.8vw,52px)/1.1 Georgia,serif;letter-spacing:-1.2px;margin:3px auto 13px;text-shadow:0 3px 13px #0024208f}
+.awards h2{font:italic 700 clamp(21px,6.2vw,29px)/1.16 Georgia,serif;color:var(--gold);margin:0}
+.awards p{font:550 14px/1.42 system-ui;margin:5px auto 9px;color:#eef9f5;text-wrap:balance}
+.awards .finalStats{color:var(--mint);font-size:14px;font-weight:750}
+.milestone{display:inline-block;padding:5px 12px;border:1px solid #ffe09a78;color:#ffe09a;border-radius:16px;font:700 13px system-ui;margin-top:9px}
+.podiumBoard{margin-top:15px;overflow:hidden;border-radius:13px;background:#00161d73;text-align:left}
+.finishRow{display:flex;align-items:center;gap:10px;height:37px;padding:0 15px;border-top:1px solid #a7ede01c}
+.finishRow:first-child{color:var(--gold);background:linear-gradient(105deg,#ffda8142,#ebba5030);border-top:none}
+.finishRank{min-width:23px;font-size:12px;font-weight:800}
+.finishName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finishRow b{font-size:15px}
+.goldShower{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.goldShower i{position:absolute;top:-16px;width:6px;height:13px;background:#ffdb83}
+.goldShower i:nth-child(3n){background:#80edcd;width:4px;height:17px}
+.goldShower i:nth-child(4n){background:#fff4d4;width:8px;height:8px}
+#result .resultPrize{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:4px}
+.resultPrize .prizeArt{height:33px;flex:none}
+#result .resultPrize span{overflow-wrap:anywhere}
+#result .hasWinner small{color:#bfdfdb;font-size:10px;letter-spacing:1.4px}
+#result .hasWinner #score{color:#ffe2a0}
+#result .watchFinish{color:#ffe4a4}
+.miniRound #result .duel .standing{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px}
+.miniRound #result .duel :is(.parWords,.strokeCount){align-self:stretch;text-align:center;margin:0}
+.miniRound #result .duel .golferName{font-size:clamp(11px,3.25vw,14px);margin:0}
+.miniRound #result .duel .netScore{font-size:clamp(24px,7.6vw,34px)}
+#shotHonour{grid-column:1/-1;text-align:center;color:#ffdf92;font-weight:750;font-size:14px;line-height:1.25;text-wrap:balance;margin-top:6px}
+.settled.drained #flightReadout:has(#shotHonour:not([hidden])) #nextLie{padding:0 10px;font-size:12px;max-width:90px;white-space:normal;line-height:1.2}
+@media(max-height:655px){
+ .awards .prizeArt{height:74px;margin-block:4px 7px}
+ .awards .champName{font-size:32px;margin-bottom:8px}
+ .awards p{margin-block:4px}
+ .finishRow{height:30px}
+ .podiumBoard{margin-top:9px}
+}
+@media(max-height:510px) and (min-width:545px){
+ .awards .podium{width:min(100%,760px);display:grid;grid-template-columns:42% 1fr;align-items:center;gap:15px;padding:10px 15px}
+ .awards .champName{font-size:27px}
+ .awards .prizeArt{height:clamp(54px,21vh,90px)}
+ .awards h2{font-size:22px}
+ .awards p,.awards .finalStats{font-size:12px}
+ .awards .filmLabel{bottom:auto;top:max(8px,var(--safe-top));left:var(--gutter);transform:none;max-width:44%;font-size:10px}
+ .awards:not(.finalScene) .skipAwards{left:auto;right:var(--gutter);transform:none}
+ .skipMoment{left:auto;right:max(10px,env(safe-area-inset-right));transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .awards .podium{animation:podiumIn .5s both}
+ .awards .prizeArt{animation:liftPrize .75s .1s both}
+ .awards .champName,.awards .finishSummary{animation:podiumIn .5s .16s both}
+ .awards .finishRow{animation:rankIn 1.05s var(--delay) both}
+ .goldShower i{animation-name:fall;animation-timing-function:ease-in;animation-fill-mode:both}
+ .lensGlimmer{animation:shutter .32s ease-out}
+ #shotHonour:not([hidden]){animation:podiumIn .3s ease-out}
+}
+@keyframes podiumIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes liftPrize{from{opacity:0;transform:translateY(10px) scale(.83)}70%{opacity:1;transform:scale(1.055)}to{transform:none}}
+@keyframes rankIn{0%,28%{transform:translateY(var(--rise));opacity:.8}100%{transform:none;opacity:1}}
+@keyframes fall{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(var(--drift),108vh,0) rotate(670deg) rotateX(920deg)}}
+@keyframes shutter{0%,100%{opacity:0}16%{opacity:.75}}

@@ -1,4 +1,4 @@
-import {fieldStory,showFieldUpdate,autoFieldUpdate} from './field-update.js?v=11.12.19'
+import {fieldStory,showFieldUpdate,autoFieldUpdate} from './field-update.js?v=12.1.9'
 import {catalog} from './courses.js?v=11.6'
 import {tourFor,liveLeaderboard,standings,courseAt,levelFor} from './tour.js?v=11.10.3'
 import {deals} from './sponsors.js?v=11.6.1'
@@ -54,7 +54,7 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
  const won=done&&you.rank===1
  const behind=you.relative-field[0].relative
  const leader=behind===0?(you.tied?'Tied for the lead':'In the lead'):behind+' back'
- const ranked=me(standings(c.season,player.name))
+ const season=standings(c.season,player.name),ranked=me(season)
  const last=done&&c.index===tourFor(c.season).length-1
  const points=award()
  if(done)credit?.(player,c.season)
@@ -90,6 +90,7 @@ export function tourResult(c,holes,scores,player,holeResult,award,credit,openSho
   try{c.advance();location.reload()}catch(e){saveProblem(c.id,e)}
  }
  if(!$('fieldUpdate'))$('result').focus({preventScroll:true})
+ return {done,won,field,season,last,ranked}
 }
 export function saveProblem(id,error){
  if($('tourError'))return
