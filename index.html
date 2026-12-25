@@ -16,9 +16,9 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.7">
+<link rel="modulepreload" href="./launch.js?v=12.1.8">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
-<link rel="stylesheet" href="./first-tee.css?v=12.1.1">
+<link rel="stylesheet" href="./first-tee.css?v=12.1.8">
 <link rel="modulepreload" href="./clubhouse.js?v=12.1.7">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -639,6 +639,15 @@ body.islandIntro #overlay{visibility:hidden}
  </div>
  <button id="closeLie">Back to shot</button>
 </dialog>
+<dialog id="deleteMini" class="roundPrompt" aria-labelledby="deleteMiniTitle" aria-describedby="deleteMiniCourse deleteMiniNote">
+ <h2 id="deleteMiniTitle">Delete saved mini?</h2>
+ <div class="roundCourse" id="deleteMiniCourse"></div>
+ <p id="deleteMiniNote">Only this tournament will be deleted. You can’t undo this.</p>
+ <div class="roundOptions">
+  <button type="button" class="roundCancel" id="keepMini" autofocus>Cancel</button>
+  <button type="button" id="confirmDeleteMini">Delete mini</button>
+ </div>
+</dialog>
 <dialog id="miniSetup" class="roundPrompt" aria-labelledby="miniHeading">
 <h2 id="miniHeading">Mini Tournament</h2><p>Choose how many holes to play. Watch your rivals or skip their shots.</p>
 <div class="miniSelection"><div id="miniSelected" aria-live="polite"></div><button id="miniChange" type="button">Change course</button></div>
@@ -688,7 +697,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.7</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.8</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -829,8 +838,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.7</div>
+  <div class="welcome-version">V12.1.8</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.7" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.8" onerror="errorLoading()"></script></body></html>

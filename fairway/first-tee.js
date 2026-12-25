@@ -1,11 +1,11 @@
 // Quick Tee Off is an isolated, welcoming one-hole practice round.
 // It never changes a golfer's score, points, career or competitive saves.
-export const firstTeeURL=(href,version='12.1.7')=>{
+export const firstTeeURL=(href,version='12.1.8')=>{
  const u=new URL(href);u.hash='';u.search=new URLSearchParams({v:version,play:'round',course:'ocean',practice:'1',firsttee:'1'})
  return u.href
 }
 export const isFirstTee=(params,isPractice,slug,hole)=>isPractice&&params.get('firsttee')==='1'&&slug==='ocean'&&hole===1&&!params.has('lesson')
-export const firstTeeHomeURL=(href,destination='',version='12.1.7')=>{
+export const firstTeeHomeURL=(href,destination='',version='12.1.8')=>{
  const u=new URL(href);u.hash='';u.search=new URLSearchParams({v:version})
  if(destination==='choose')u.searchParams.set('choose','1')
  if(destination==='golfer')u.searchParams.set('profile','1')
@@ -27,9 +27,17 @@ export const miniResumeOptions=(storage,profile,catalog,formatFn)=>{
    if(!course)continue
    const format=formatFn(kind,course.count)
    if(format.id!==kind)continue
-   let s;try{s=JSON.parse(storage.getItem(key))}catch{continue}
-   if(!s||s.finished||!Array.isArray(s.scores)||s.scores.length>=format.length||!s.balls?.some(b=>b?.shots>0)&&!s.scores.length)continue
-   rows.push({slug,count:+count,level:+level,format:kind,label:course.name,hole:format.offset+s.scores.length+1,length:format.label,key})
+   const raw=storage.getItem(key)
+   let s;try{s=JSON.parse(raw)}catch{continue}
+   if(!s||s.finished||!Array.isArray(s.scores)||s.scores.length>=format.length||!s.scores.length&&!(Array.isArray(s.balls)&&s.balls.some(b=>b?.shots>0)))continue
+   // Bind deletion to this exact unfinished save. Another tab might advance it
+   // or start a new tournament in the same slot while the list is open.
+   function remove(){
+    if(storage.getItem(key)!==raw)return false
+    storage.removeItem(key)
+    return true
+   }
+   rows.push({slug,count:+count,level:+level,format:kind,label:course.name,hole:format.offset+s.scores.length+1,length:format.label,key,remove})
   }
  }catch{}
  return rows

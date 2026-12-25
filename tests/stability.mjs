@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.7/)
+ assert.match(html,/V12\.1\.8/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -723,6 +723,31 @@ check('Saved minis appear under one menu and resume using their exact original s
  const rows=miniResumeOptions(s,0,[{id:'triggs',name:'Triggs Memorial',count:18}],miniFormat)
  assert.deepEqual(rows.map(({level,count,format,hole})=>[level,count,format,hole]),[[1,2,'back',11],[3,1,'quick',3]])
  assert.equal(m.size,3)
+})
+
+check('Deleting a mini removes just that saved tournament and protects newer progress',()=>{
+ const saved=JSON.stringify({scores:[4]})
+ const quick='links.mini.v1.triggs.0.2.1',back=quick+'.back'
+ const others=[
+  ['links.mini.v1.triggs.1.2.1',saved],
+  [quick+'.front',JSON.stringify({scores:[4],finished:true})],
+  ['links.mini.choice',JSON.stringify({slug:'triggs',count:2,level:1})],
+  ['links.last-course.v1','triggs']
+ ]
+ const m=new Map([[quick,saved],[back,saved],...others])
+ const storage={get length(){return m.size},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,removeItem:k=>m.delete(k)}
+ const current=()=>miniResumeOptions(storage,0,[{id:'triggs',name:'Triggs Memorial',count:18}],miniFormat)
+ const [a,b]=current()
+ assert.equal(a.remove(),true)
+ assert.deepEqual([...m],[[back,saved],...others])
+ assert.equal(a.remove(),false)
+ const advanced=JSON.stringify({scores:[4,3]})
+ m.set(back,advanced)
+ assert.equal(b.remove(),false)
+ assert.equal(m.get(back),advanced)
+ assert.equal(current()[0].remove(),true)
+ assert.deepEqual(current(),[])
+ assert.deepEqual([...m],others)
 })
 
 check('Career has one home entry, preserving its existing resume hub',()=>{

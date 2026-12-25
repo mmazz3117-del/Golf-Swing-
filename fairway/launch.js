@@ -1,5 +1,6 @@
-import {tutorialMenu} from './tutorial.js?v=12.1.7'
+import {tutorialMenu} from './tutorial.js?v=12.1.8'
 import {miniSlot,miniFormats,miniFormat,miniLevels} from './mini-tour.js?v=11.12.1'
+import {venueArt} from './catalog-art.js?v=11.7'
 import {roundAudioHost,roundFrameHost} from './round-audio-session.js?v=11.12.2'
 import {chooseDifficulty,roundSettings,roundDifficulties} from './round-difficulty.js?v=11.11.7'
 import {longHoles} from './long-holes.js?v=11.6'
@@ -7,7 +8,7 @@ import {careerHome} from './career-home.js?v=11.12.19'
 import {confirmNewRound} from './round-menu.js?v=12.1.7'
 import {clubhouse} from './clubhouse.js?v=12.1.7'
 import {welcomeDaily,dailyRound} from './daily.js?v=11.11.9'
-import {firstTeeURL,miniResumeOptions} from './first-tee.js?v=12.1.7'
+import {firstTeeURL,miniResumeOptions} from './first-tee.js?v=12.1.8'
 import {catalog} from './play-courses.js?v=12.1.7'
 import {paradiseCourse} from './paradise.js?v=12.1.7'
 
@@ -19,7 +20,7 @@ if(host){
  document.documentElement.style.setProperty('--host-safe-bottom',insets.bottom)
 }
 if(document.documentElement.hasAttribute('data-playing')){
- import('./game.js?v=12.1.7').catch(error=>{console.error(error);errorLoading()})
+ import('./game.js?v=12.1.8').catch(error=>{console.error(error);errorLoading()})
 }else{
  const by=id=>document.getElementById(id)
  const startRound=roundFrameHost()
@@ -75,8 +76,8 @@ if(document.documentElement.hasAttribute('data-playing')){
  }
  by('chooseMini').onclick=browseMini
  by('miniChange').onclick=()=>{by('miniSetup').close();show('mini')}
- by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.7&specialty=moon&practice=1&intro=1';startRound(u.href)}
- by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.7&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
+ by('playMoon').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.8&specialty=moon&practice=1&intro=1';startRound(u.href)}
+ by('playPrehistoric').onclick=()=>{const u=new URL(location.href);u.hash='';u.search='?v=12.1.8&specialty=prehistoric&practice=1&intro=1';startRound(u.href)}
  for(const id of ['azure','lava','lagoon'])by('play-'+id).onclick=()=>selectCourse(catalog.find(c=>c.id===id))
  by('miniCancel').onclick=()=>{by('miniSetup').close();list()}
  miniCount.onchange=miniSkill.onchange=miniLength.onchange=refreshMini
@@ -84,7 +85,7 @@ if(document.documentElement.hasAttribute('data-playing')){
   const slug=miniCourse.id,count=+miniCount.value,level=+miniSkill.value,format=miniLength.value,u=new URL(location.href)
   const key=miniSlot(slug,club.config.first,{count,level,format})
   try{if(saved(key).finished)localStorage.removeItem(key);localStorage.setItem('links.mini.choice',JSON.stringify({slug,count,level,format}))}catch{}
-  u.hash='';u.search=new URLSearchParams({v:'12.1.7',mini:'1',course:slug,rivals:count,skill:level,format})
+  u.hash='';u.search=new URLSearchParams({v:'12.1.8',mini:'1',course:slug,rivals:count,skill:level,format})
   startRound(u.href)
  }
  const holeFor=(s,entry)=>Math.min(entry.count,(Array.isArray(s.scores)?s.scores.length:0)+1)
@@ -96,7 +97,7 @@ if(document.documentElement.hasAttribute('data-playing')){
  const open=(entry,practice=0,aim=false,lie,putt=false,intro=false,difficulty)=>{
   const dest=new URL(location.href)
   dest.search='';dest.hash=''
-  dest.searchParams.set('v','12.1.7')
+  dest.searchParams.set('v','12.1.8')
   dest.searchParams.set('play','round')
   if(entry.id!=='ocean')dest.searchParams.set('course',entry.id)
   if(difficulty&&!practice)dest.searchParams.set('difficulty',difficulty)
@@ -177,11 +178,16 @@ if(document.documentElement.hasAttribute('data-playing')){
   by('welcomeActions').hidden=choosing
   by('welcomeSelect').hidden=!choosing
   by('welcome').scrollTop=0
-  if(!choosing){by(({competition:'chooseCompetition',learn:'chooseLearn',savedMinis:'resumeMinis'})[previous]||'chooseCourse')?.focus();return}
+  if(!choosing){
+   const target={competition:'chooseCompetition',learn:'chooseLearn',savedMinis:'resumeMinis'}[previous]
+   const button=by(target||'chooseCourse')||by('chooseCourse')
+   button.focus()
+   return
+  }
   const submenu=['competition','learn','specialty','savedMinis'].includes(mode)
   by('homeHeading').textContent=entry?'Choose a hole':({practice:'Practice',mini:'Mini Tournament',competition:'Competition',learn:'Learn & Practice',specialty:'Specialty Courses',savedMinis:'Current minis'})[mode]||'Choose a course'
   by('homeModeDescription').hidden=!submenu
-  by('homeModeDescription').textContent=({competition:'Play a quick challenge or face computer rivals.',learn:'Learn the basics or practice a particular hole.',specialty:'Explore imaginative, standalone golf experiences.',savedMinis:'Choose a saved mini tournament to pick up where you left off.'})[mode]||''
+  by('homeModeDescription').textContent=({competition:'Play a quick challenge or face computer rivals.',learn:'Learn the basics or practice a particular hole.',specialty:'Explore imaginative, standalone golf experiences.',savedMinis:'Tap a course to resume your tournament.'})[mode]||''
   by('learnToPlay').hidden=by('choosePractice').hidden=mode!=='learn'
   by('chooseSpecialty').hidden=mode!=='play'
   by('homeRegions').hidden=by('homeChoices').hidden=Boolean(entry)||submenu
@@ -228,30 +234,72 @@ if(document.documentElement.hasAttribute('data-playing')){
  }catch{}
  const currentMinis=()=>miniResumeOptions(localStorage,club.config.first,catalog,miniFormat)
  function resumeMini(m){
-  const u=new URL(location.href);u.hash='';u.search=new URLSearchParams({v:'12.1.7',mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format});startRound(u.href)
+  const u=new URL(location.href);u.hash='';u.search=new URLSearchParams({v:'12.1.8',mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format});startRound(u.href)
+ }
+ function syncMiniCard(count){
+  let card=by('resumeMinis')
+  if(count){
+   if(!card)card=resumeCard('Current minis in progress','',()=>show('savedMinis'),'mini')
+   card.id='resumeMinis'
+   card.querySelector('span').textContent=count+' saved '+(count===1?'tournament':'tournaments')+'  ›'
+  }else card?.remove()
+  resumeModes.hidden=!resumeModes.childElementCount
+  if(!resumable){
+   by('quickTee').classList.toggle('primary',resumeModes.hidden)
+   resumeModes.firstElementChild?.classList.add('primary')
+  }
+ }
+ try{syncMiniCard(currentMinis().length)}catch{}
+ const deleteMini=by('deleteMini')
+ by('keepMini').onclick=()=>deleteMini.close()
+ function askDeleteMini(m,progress,rivals,index){
+  const course=by('deleteMiniCourse')
+  course.innerHTML=venueArt(catalog.find(c=>c.id===m.slug))
+  add(course,'strong',m.label)
+  add(course,'span',progress)
+  add(course,'span',rivals)
+  by('confirmDeleteMini').onclick=()=>{
+   if(!deleteMini.open)return
+   deleteMini.close()
+   let removed
+   try{removed=m.remove()}
+   catch{alert('Could not delete this mini. Check your device storage and try again.');return}
+   renderSavedMinis()
+   const buttons=by('savedMiniList').querySelectorAll('.saved-mini-resume')
+   const next=buttons[index]||buttons[buttons.length-1]||by('welcomeBack')
+   next.focus()
+   if(!removed)alert('This save changed. Check the updated list before deleting it.')
+  }
+  deleteMini.showModal()
  }
  function renderSavedMinis(){
   const list=by('savedMiniList'),rows=currentMinis()
+  syncMiniCard(rows.length)
   list.replaceChildren()
-  if(!rows.length){add(list,'p','No mini tournaments in progress.');return}
-  for(const m of rows){
+  if(!rows.length){
+   by('homeModeDescription').textContent='No mini tournaments in progress.'
+   list.append(make('Start a new mini',browseMini))
+   return
+  }
+  for(const [index,m] of rows.entries()){
+   const progress=m.length+' · Hole '+m.hole
+   const rivals=m.count+' '+(m.count===1?'rival':'rivals')+' · '+miniLevels[m.level]
+   const row=add(list,'div','','saved-mini-row')
    const card=make('',()=>resumeMini(m))
+   card.className='saved-mini-resume'
    const label=add(card,'span','','saved-mini-label')
    add(label,'b',m.label)
-   add(label,'small',m.length+' · Hole '+m.hole)
-   add(label,'small',m.count+' '+(m.count===1?'rival':'rivals')+' · '+miniLevels[m.level])
-   add(card,'span','›','saved-mini-arrow')
-   list.append(card)
+   add(label,'small',progress)
+   add(label,'small',rivals)
+   add(card,'span','›','saved-mini-arrow').setAttribute('aria-hidden','true')
+   const remove=make('Delete',()=>askDeleteMini(m,progress,rivals,index))
+   remove.className='saved-mini-delete'
+   remove.setAttribute('aria-label','Delete '+m.label+' · '+progress+' · '+rivals)
+   remove.setAttribute('aria-haspopup','dialog')
+   remove.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7"/></svg>')
+   row.append(card,remove)
   }
  }
- try{
-  const count=currentMinis().length
-  if(count){
-   const card=resumeCard('Current minis in progress',count+' saved '+(count===1?'tournament':'tournaments')+'  ›',()=>show('savedMinis'),'mini')
-   card.id='resumeMinis'
-  }
- }catch{}
- if(!resumable&&!resumeModes.hidden){by('quickTee').classList.remove('primary');resumeModes.firstElementChild?.classList.add('primary')}
  by('choosePractice').onclick=()=>show('practice')
  by('breakPutt').onclick=()=>open(catalog.find(c=>c.id==='triggs'),5,false,null,true)
  for(const [button,id,n] of [['pondPutt','triggs',6],['islandPutt','sawgrass',17],['azaleaPutt','augusta',9]]){
