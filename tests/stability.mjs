@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.13/)
+ assert.match(html,/V12\.1\.14/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -709,10 +709,11 @@ check('Saved minis appear under one menu and resume using their exact original s
  const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
  assert.match(html,/id="savedMiniList" hidden/)
- assert.match(launch,/resumeCard\('Current minis in progress'/)
+ assert.match(html,/id="resumeMinis" hidden>Current minis in progress/)
  assert.match(launch,/mode==='savedMinis'\)renderSavedMinis\(\)/)
  assert.match(launch,/mini:'1',course:m.slug,rivals:m.count,skill:m.level,format:m.format/)
- assert.match(launch,/savedMinis:'resumeMinis'/)
+ assert.match(launch,/savedMinis:'chooseCompetition'/)
+ assert.match(launch,/\['mini','savedMinis'\].includes\(mode\)\?show\('competition'\)/)
  assert.doesNotMatch(launch,/resumeCard\('Resume Mini · /)
  const m=new Map([
   ['links.mini.v1.triggs.0.2.1.back',JSON.stringify({scores:[4]})],
@@ -1168,4 +1169,13 @@ check('Celebration angle sequence varies through full-body, front and profile fr
  const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
  assert.match(game,/photoCelebration=frontCutaways&&scoreReaction/)
  assert.ok(new Set([0,1,2,3].map(n=>celebrationStyle('long-putt',n))).size>=4)
+})
+
+check('Home is simplified without losing practice or feedback',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ const home=html.split('id="welcomeActions"')[1].split('id="welcomeSelect"')[0]
+ assert.doesNotMatch(home,/id="(?:myProfile|quickTee|resumeMinis|continueModes)"/)
+ assert.match(html,/id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com"/)
+ assert.match(launch,/subject:'On Par Links Feedback · '\+version/)
+ assert.match(launch,/by\('quickTee'\).hidden=by\('learnToPlay'\).hidden=by\('choosePractice'\).hidden=mode!=='learn'/)
 })

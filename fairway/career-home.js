@@ -194,7 +194,6 @@ export function careerHome(club,startRound=href=>location.assign(href)){
  const query=new URLSearchParams(location.search)
  const linked=query.has('tour')?Number(query.get('tour')):-1
  const p=club.player,id=p.id
- const profile=$('myProfile')
  function portrait(el){
   const canvas=el.querySelector('canvas')
   canvas.classList.toggle('mirrored',p.left)
@@ -207,14 +206,10 @@ export function careerHome(club,startRound=href=>location.assign(href)){
   let s
   try{s=careerBook(id).season}catch{}
   const i=s?.results.length||0
-  profile.querySelector('b').textContent=p.created?p.name:'Create my golfer'
-  profile.querySelector('span').textContent=p.created?(cast.find(c=>c.id===p.character)?.name||'My golfer'):'Get started'
   const walletLabel=$('shopBalance')
   if(walletLabel)walletLabel.textContent=p.points.toLocaleString('en-US')+' pts'
   const crew=$('castName')
   if(crew)crew.textContent=cast.find(c=>c.id===p.character)?.name||cast.length+' free looks'
-  profile.classList.toggle('newGolfer',!p.created)
-  portrait(profile)
   $('careerDetail').textContent=!p.created&&!s?'Set up golfer':!s?tour.length+' tournaments':i===tourFor(s).length?'Season '+s.number+' · Final':
    (s.active?'Resume':'Season '+s.number)+' · Event '+(i+1)
  }
@@ -320,7 +315,6 @@ export function careerHome(club,startRound=href=>location.assign(href)){
   }})
  }
  player.onclick=()=>change(1)
- profile.onclick=()=>change(1)
  modal.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||!book)return

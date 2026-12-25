@@ -16,9 +16,9 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.13">
+<link rel="modulepreload" href="./launch.js?v=12.1.14">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
-<link rel="stylesheet" href="./first-tee.css?v=12.1.9">
+<link rel="stylesheet" href="./first-tee.css?v=12.1.14">
 <link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -444,7 +444,7 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
 </style>
-<link rel="stylesheet" href="./ceremony.css?v=12.1.13"></head>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.14"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -698,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.13</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.14</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -792,10 +792,7 @@ body.islandIntro #overlay{visibility:hidden}
    <h1>On Par <em>Links</em></h1><p>40 courses · 696 holes</p>
   </div>
   <div class="welcome-actions" id="welcomeActions">
-   <button id="myProfile" aria-haspopup="dialog"><canvas aria-hidden="true"></canvas><b>Create my golfer</b><span>Get started</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-4 1zM14 6l4 4"/></svg></button>
    <button id="continueRound" class="primary" hidden><strong id="continueTitle">Resume saved round</strong><span id="continueDetail"></span></button>
-   <div id="continueModes" hidden aria-label="Other saved games"></div>
-   <button id="quickTee" class="primary"><strong>Quick Tee Off</strong><span>One scenic practice hole · No setup</span></button>
    <button id="chooseCourse">Play a Course</button>
    <button id="chooseCompetition">Competition</button>
    <button id="chooseCareer" aria-haspopup="dialog"><span id="homeCup" aria-hidden="true"></span><span>Career Mode</span><span id="careerDetail">35 tournaments</span></button>
@@ -808,6 +805,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeTop"><button id="welcomeBack">‹ Back</button><h2 id="homeHeading" tabindex="-1"></h2></div>
    <p id="homeModeDescription" hidden></p>
    <div id="savedMiniList" hidden aria-label="Mini tournaments in progress"></div>
+   <button id="resumeMinis" hidden>Current minis in progress <small></small></button>
+   <button id="quickTee" hidden>Quick Tee Off <small>One scenic hole · No setup</small></button>
    <button id="learnToPlay" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2zM12 7v14"/></svg>Learn to Play</button>
    <button id="choosePractice" hidden>Practice any hole <small>Pick a course &amp; hole</small></button>
    <button id="chooseSpecialty" hidden>Specialty Courses <small>Beyond the usual fairway</small></button>
@@ -845,8 +844,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.13</div>
+  <div class="welcome-footer" id="welcomeFooter"><a id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com">Send feedback</a><span aria-hidden="true">·</span><span class="welcome-version">V12.1.14</span></div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.13" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.14" onerror="errorLoading()"></script></body></html>
