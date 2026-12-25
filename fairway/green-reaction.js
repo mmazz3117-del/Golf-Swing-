@@ -15,7 +15,7 @@ const man={
  chest:'M193 284Q233 260 263 274C264 314 244 394 234 404Q220 437 202 474L154 420Z',
  arm:'M219 320C218 249 292 238 305 302L316 427L299 441C294 475 248 469 245 439L239 399L232 377Z',
  forearm:'M246 439C247 409 286 405 296 429L318 545L330 599Q326 621 311 617L299 613L281 594L286 561L278 531Q254 478 246 439',
- hipLine:'M0 440H67Q154 433 214 483L230 661L380 865V1070H0Z'
+ hipLine:'M0 418H67Q154 415 214 461L230 661L380 865V1070H0Z'
 }
 const woman={
  hip:[168,458],neck:[242,216],shoulder:[272,306],elbow:[286,448],fist:[309,597],
@@ -24,7 +24,7 @@ const woman={
  chest:'M209 293Q237 268 276 283Q263 361 250 400Q235 433 223 470L182 444Z',
  arm:'M239 308C247 251 306 257 315 315L318 427L311 444C311 477 265 480 257 450L251 400L245 359Z',
  forearm:'M258 450C256 418 301 416 308 436L335 550L335 601Q335 627 312 623L299 615L286 606L295 563L289 544Q261 475 258 450',
- hipLine:'M0 434H126Q207 446 229 480L240 665L380 863V1072H0Z'
+ hipLine:'M0 415H126Q207 428 229 461L240 665L380 863V1072H0Z'
 }
 
 function piece(list,x,y,w,h,render){
@@ -89,6 +89,13 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reac
   p.fillStyle=fade;p.fillRect(220,380,144,e-375)
  })
  const legs=new Path2D(r.hipLine)
+ const waist=piece(list,15,397,245,127,p=>{
+  cut(p,r.hipLine)
+  const mask=p.createLinearGradient(0,410,0,460)
+  mask.addColorStop(0,'rgba(0,0,0,0)');mask.addColorStop(1,'#fff')
+  p.globalCompositeOperation='destination-in';p.fillStyle=mask
+  p.fillRect(15,397,245,127)
+ })
  // The far hand stays closed on the grip. Let the club trail the free
  // wrist like a pendulum, with the shaft continuing below the framing.
  const trophy=gesture==='trophy'&&piece(list,-110,-135,220,198,cupArt)
@@ -164,8 +171,8 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reac
   const nod=cue?.nod??(gesture==='nod'?held(.26,.42,.49,.72):0)
   const spine=(-15*stand+4*settle+11*punch-7*stretch+(regret?7:3)*glance+4*nod)*rad
   const pitch=-10*look+11*punch-8*stretch+4*settle+(regret?15:6)*glance+14*nod
-  const leanX=12*stand+16*punch-10*stretch
-  const lift=-20*stand+12*punch-10*stretch+8*nod
+  const leanX=0
+  const lift=0
   const dx=shoulder[0]-hip[0],dy=shoulder[1]-hip[1]
   const joint=[hip[0]+leanX+dx*cos(spine)-dy*sin(spine),hip[1]+lift+dx*sin(spine)+dy*cos(spine),0]
   // A big upper-arm lift visibly moves the elbow above the former
@@ -200,6 +207,7 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reac
   cut(p,female?'M225 200L259 201L263 249L224 240Z':'M221 175L254 185L262 236L220 217Z',-6,14)
   headTurn(head);core(p);if(hair)headTurn(hair)
   p.restore()
+  waist(p)
   const jointB=bone(p,sleeve,shoulder,elbow,joint,a*rad,.24*up)
   if(trophy){
    p.save()

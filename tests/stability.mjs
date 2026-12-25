@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.12/)
+ assert.match(html,/V12\.1\.13/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -127,7 +127,7 @@ check('Flyover preserves reduced motion, saves, and normal golf audio; commentar
 })
 
 import {isFreshTee} from '../fairway/course-intro.js'
-import {shotReaction,celebrationStyle,cutawayEnabled,landingCutaway} from '../fairway/shot-reactions.js'
+import {shotReaction,celebrationStyle,cutawayEnabled,landingCutaway,reactionAngle} from '../fairway/shot-reactions.js'
 check('Any fresh tee qualifies; resumes and a played second ball do not',()=>{
  assert.ok(isFreshTee({}))
  for(const state of [{shots:1},{x:3},{z:18},{complete:true},{balls:[{}, {shots:1}]}])assert.equal(isFreshTee(state),false)
@@ -1157,4 +1157,15 @@ check('All flight cameras use a small distance-aware ball, even on reduced-motio
  assert.match(source,/place\(a,b,lift,!putt, distanceTravelled\)/)
  assert.match(source,/place\(u,v,lift,!putt,t\)/)
  assert.match(source,/place\(u,v,lift,true,t\)/)
+})
+
+check('Celebration angle sequence varies through full-body, front and profile framing',()=>{
+ assert.deepEqual([0,1,2,3,4,5].map(n=>reactionAngle(n)),[0,1,2,0,1,2])
+ const source=readFileSync(new URL('../fairway/green-reaction.js',import.meta.url),'utf8')
+ assert.match(source,/waist\(p\)/)
+ assert.match(source,/const leanX=0/)
+ assert.match(source,/const lift=0/)
+ const game=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.match(game,/photoCelebration=frontCutaways&&scoreReaction/)
+ assert.ok(new Set([0,1,2,3].map(n=>celebrationStyle('long-putt',n))).size>=4)
 })

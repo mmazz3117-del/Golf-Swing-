@@ -24,10 +24,10 @@ const gestures={
  birdie:['pump','salute','double','club','brim'],
  eagle:['double','victory','roar'],
  ace:['victory','roar'],
- 'long-putt':['club'],
+ 'long-putt':['club','double','salute','pump'],
  'chip-in':['double','victory'],
  'sand-save':['salute','brim'],
- streak:['double','victory','club'],
+ streak:['double','victory','salute','roar','club'],
  'personal-best':['salute','brim'],
  win:['victory','club','roar'],
  champion:['trophy']
@@ -39,6 +39,9 @@ export function celebrationStyle(reaction,hole,actor=0){
  return choices[(n%choices.length+choices.length)%choices.length]
 }
 
+// A stable sequence of wide, front three-quarter, and wider profile cutaways.
+// Independent of shot motion and the player's appearance selection.
+export const reactionAngle=(hole,actor=0,stroke=0)=>((hole+actor+stroke)%3+3)%3
 const variation=Math.floor(Math.random()*30)
 export function reactionGesture(reaction,hole,actor=0,shot=0){
  if(reaction==='near-miss')return (hole+actor+shot)%2?'regret':'read'

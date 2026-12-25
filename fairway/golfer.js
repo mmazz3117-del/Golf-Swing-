@@ -1,4 +1,4 @@
-import {tailoredKit,printFabric} from './wardrobe.js?v=11.12.19'
+import {tailoredKit,printFabric,photoWardrobe} from './wardrobe.js?v=11.12.19'
 import {woodSwing} from './club-models.js?v=11.12.22'
 import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.12.7'
 import {createHead} from './head.js?v=11.12.19'
@@ -1179,9 +1179,10 @@ export function createGolfer(T,scene,kitColors={}){
 // metres for the camera and convert to course yards alongside the golfer.
 export function golferReaction(options){return postShot(options,false)}
 export function watchShot(options){return postShot(options,true)}
-function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,power=1,gesture,reaction,rival},watch){
+function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,power=1,gesture,reaction,rival,angleVariant=0,photoCelebration=false},watch){
  if(gesture==='brim'&&asCharacter(golfer).hat==='none')gesture='nod'
- const rig=createGolfer(T,scene,gesture&&!['regret','read'].includes(gesture)?{...golfer,celebrating:true}:golfer)
+ const dressed=photoCelebration?{...photoWardrobe(asCharacter(golfer)),customWardrobe:true}:golfer
+ const rig=createGolfer(T,scene,gesture&&!['regret','read'].includes(gesture)?{...dressed,celebrating:true}:dressed)
  const hand=golfer.left?-1:1,scale=1/.9144,base=meshFloor(x,z)
  const stature=1+.16*(Math.max(0,Math.min(1,(golfer.height??50)/100))-.5)
  rig.rotation.y=-dir;rig.position.set(x,base,-z);rig.scale.set(scale*hand,scale,scale)
@@ -1229,6 +1230,21 @@ function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,
    }
    rig.pose(0,putt?'Putter':club,t*2.45,ground,sun.position,.021,1,0,1,{t,relative,putt,gesture})
    if(guest)guest.pose(0,'Putter',t*2.45,guestFloor,guestLight,.021,1,0,1,{t,relative:0,putt:true,gesture:'congrats'})
+   if(photoCelebration){
+    // A genuine front three-quarter camera: start wider, move in only
+    // once the pose has risen, never rotate a flat photograph.
+    const f=t*t*(3-2*t),wide=angleVariant===2
+    const yaw=(wide?.28:.56)+(wide?.54:-.19)*f
+    const distance=4.7-.70*f
+    const span=Math.max(2.50,(wide?2.03:1.95)/cam.aspect)*(1.13-.19*f)
+    const center=-.97,along=-.12
+    const eye=world(center+distance*Math.cos(yaw),feet+1.32*stature,along-distance*Math.sin(yaw))
+    eye.y=Math.max(eye.y,meshFloor(eye.x,-eye.z)+.68)
+    cam.fov=2*Math.atan(span*stature/(2*distance))*180/Math.PI
+    cam.updateProjectionMatrix();cam.position.copy(eye)
+    cam.lookAt(world(center,feet+stature*(1.00+.16*f),along))
+    return
+   }
    if(['victory','club','trophy','roar'].includes(gesture)){
     // A wider arc keeps the lifted clubhead or trophy in frame.
     const trophy=gesture==='trophy',f=t*(2-t)

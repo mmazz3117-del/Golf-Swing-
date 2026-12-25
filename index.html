@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.12">
+<link rel="modulepreload" href="./launch.js?v=12.1.13">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
 <link rel="stylesheet" href="./first-tee.css?v=12.1.9">
 <link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
@@ -334,13 +334,13 @@ html:not([data-playing]) #welcome{background:
  #homeChoices button{min-height:55px;padding-block:5px}
  #homeHoles button{min-height:48px}}
 @media(max-height:420px){#welcome{padding-block:12px}.welcome-inner{gap:9px}.welcome-brand h1{margin:0 0 6px}.welcome-actions{gap:7px}.welcome-version{display:none}}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch){margin:10px 0 0;padding:9px 14px;width:100%;height:auto;min-height:44px;justify-content:flex-start;background:#153f43;border-color:#ffffff29;text-align:left}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) svg{color:#ffde99;width:22px;height:22px;flex:none}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) span{margin-left:auto;display:flex;align-items:center;gap:8px;color:#d6e2dc;font-size:12px}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) i{display:block;background:#698181;width:33px;height:19px;border-radius:12px;padding:3px}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch) i:after{content:'';display:block;width:13px;height:13px;background:white;border-radius:50%}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch)[aria-checked=true] i{background:#86edd1}
-:is(#cutawaySwitch,#gallerySwitch,#natureSwitch)[aria-checked=true] i:after{transform:translateX(14px);background:#123438}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch){margin:10px 0 0;padding:9px 14px;width:100%;height:auto;min-height:44px;justify-content:flex-start;background:#153f43;border-color:#ffffff29;text-align:left}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch) svg{color:#ffde99;width:22px;height:22px;flex:none}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch) span{margin-left:auto;display:flex;align-items:center;gap:8px;color:#d6e2dc;font-size:12px}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch) i{display:block;background:#698181;width:33px;height:19px;border-radius:12px;padding:3px}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch) i:after{content:'';display:block;width:13px;height:13px;background:white;border-radius:50%}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch)[aria-checked=true] i{background:#86edd1}
+:is(#cutawaySwitch,#frontCutawaySwitch,#gallerySwitch,#natureSwitch)[aria-checked=true] i:after{transform:translateX(14px);background:#123438}
 #caddie{padding:12px 14px;background:#ffffff0c;border-left:2px solid #fadd9a;margin-block:10px 14px;line-height:1.5}
 #holeNote{display:block;font-size:13px;color:#f9d993}
 #holeAdvice{display:block;margin-top:3px;font-size:13px;color:#e9f5ef}
@@ -444,7 +444,7 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
 </style>
-<link rel="stylesheet" href="./ceremony.css?v=12.1.12"></head>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.13"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -698,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.12</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.13</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -713,6 +713,11 @@ body.islandIntro #overlay{visibility:hidden}
  Shot cutaways<span><b id="cutawayValue">On</b><i></i></span>
 </button>
 <p id="cutawayNote" style="font-size:12px;line-height:1.35;margin:5px 10px 0;color:#d6e2dc">Automatic · follows your device’s Reduce Motion setting.</p>
+<button id="frontCutawaySwitch" role="switch" aria-label="Experimental front camera" aria-checked="false" aria-describedby="frontCutawayNote">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-3a6 6 0 0 1 12 0v3M4 4v-1h4m8 0h4v4M4 16v5h4m8 0h4v-5"/></svg>
+ Experimental front camera<span><b id="frontCutawayValue">Off</b><i></i></span>
+</button>
+<p id="frontCutawayNote" style="font-size:12px;line-height:1.35;margin:5px 10px 0;color:#d6e2dc">Adds an occasional 3D front-angle reaction. The model may look less photographic.</p>
 <button id="gallerySwitch" role="switch" aria-label="Tournament gallery" aria-checked="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2H6ZM6 5a3 3 0 0 0 0 6M3 18H1v-1a5 5 0 0 1 4-5M18 5a3 3 0 0 1 0 6m3 7h2v-1a5 5 0 0 0-4-5"/></svg>
  Tournament gallery<span><b id="galleryValue">On</b><i></i></span>
@@ -840,8 +845,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.12</div>
+  <div class="welcome-version">V12.1.13</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.12" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.13" onerror="errorLoading()"></script></body></html>
