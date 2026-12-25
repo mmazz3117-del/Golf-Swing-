@@ -1,5 +1,5 @@
 import {puttingHair} from './looks.js?v=11.12.19'
-import {ceremonyPose} from './shot-reactions.js?v=12.1.9'
+import {ceremonyPose} from './shot-reactions.js?v=12.1.10'
 
 // The golfer releases the trailing hand and reacts to the score. Joint
 // positions are in the native swing frame. Keep the measured sleeve, skin,
@@ -151,10 +151,10 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reac
   const salute=gesture==='salute',double=gesture==='double',roar=gesture==='roar'
   const cue=ceremonyPose(t,gesture)
   const held=(a,b,c,d)=>ease(a,b)-ease(c,d)
-  const lift1=held(.05,.29,.38,.56)
-  const lift2=held(.46,.65,.76,.97)
-  const wave=held(.08,.36,.71,.97)
-  const overhead=held(.06,.34,.72,.98)
+  const lift1=double?held(.06,.26,.37,.51):held(.06,.30,.53,.88)
+  const lift2=held(.47,.66,.80,.98)
+  const wave=held(.05,.30,.80,.98)
+  const overhead=held(.06,.32,.82,.99)
   const quiet=['regret','read','nod'].includes(gesture),regret=gesture==='regret'
   const glance=quiet?held(.10,.31,.60,.96):0
   const up=cue?cue.lift:quiet?0:salute?wave:roar?overhead:double?Math.max(lift1,lift2):lift1
@@ -162,16 +162,16 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reac
   const flick=salute?sin((t-.36)*PI*10)*wave:0
   const stretch=cue?(cue.trophy||cue.victory?up:0):quiet?0:overhead
   const nod=cue?.nod??(gesture==='nod'?held(.26,.42,.49,.72):0)
-  const spine=(-9*stand+3*settle+8*punch-5*stretch+(regret?7:3)*glance+4*nod)*rad
+  const spine=(-15*stand+4*settle+11*punch-7*stretch+(regret?7:3)*glance+4*nod)*rad
   const pitch=-10*look+11*punch-8*stretch+4*settle+(regret?15:6)*glance+14*nod
-  const leanX=8*stand+13*punch-8*stretch
-  const lift=-12*stand+9*punch-8*stretch+8*nod
+  const leanX=12*stand+16*punch-10*stretch
+  const lift=-20*stand+12*punch-10*stretch+8*nod
   const dx=shoulder[0]-hip[0],dy=shoulder[1]-hip[1]
   const joint=[hip[0]+leanX+dx*cos(spine)-dy*sin(spine),hip[1]+lift+dx*sin(spine)+dy*cos(spine),0]
   // A big upper-arm lift visibly moves the elbow above the former
   // shoulder-level pose. The forearm follows with a bent, not locked, elbow.
-  const a=trophy?46+75*up:9+(quiet?3*glance:salute?92*up:cue?.brim?94*up:cue?.victory?117*up:cue?.congrats?38*up:roar?108*up:50*up-25*punch)
-  const b=trophy?138+25*up:12+(quiet?8*glance:salute?112*up+16*flick:cue?.brim?179*up:cue?.victory?154*up:cue?.congrats?101*up:roar?124*up:151*up+48*punch)
+  const a=trophy?46+75*up:9+(quiet?3*glance:salute?112*up:cue?.brim?94*up:cue?.victory?147*up:cue?.congrats?38*up:roar?142*up:93*up-35*punch)
+  const b=trophy?138+25*up:12+(quiet?8*glance:salute?144*up+20*flick:cue?.brim?179*up:cue?.victory?166*up:cue?.congrats?101*up:roar?155*up:158*up+32*punch)
   const lag=ease(.11,.55)
   const trailAngle=.43-.07*lag+(roar?-.22*up:salute?-.16*up:.06*sin(t*PI*3))
   const far=[joint[0]-76,joint[1]+2,-150]
@@ -185,8 +185,8 @@ export function greenReaction(source,golfer,{score,par,penalty,putt,gesture,reac
    const aim=atan2(dx,dy),A=129,B=115
    const reach=aim-Math.acos(clamp((d*d+A*A-B*B)/(2*d*A)))
    carry(p,far,reach,atan2(dx-A*sin(reach),dy-A*cos(reach)),.03)
-  }else if(cue?.club||cue?.victory){
-   const r=cue.raise
+  }else if(cue?.club||cue?.victory||roar){
+   const r=cue?.raise??overhead
    carry(p,far,.31+1.18*r,.43+1.69*r,-.29-2.09*r)
   }else carry(p,far,.31+.055*stand,trailAngle,-.29+.21*lag-.06*sin(PI*3*t)-(roar?.12*up:0))
   p.save()

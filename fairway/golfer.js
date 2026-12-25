@@ -3,7 +3,7 @@ import {woodSwing} from './club-models.js?v=11.12.22'
 import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.12.7'
 import {createHead} from './head.js?v=11.12.19'
 import {asCharacter} from './cast.js?v=11.9.2'
-import {ceremonyPose} from './shot-reactions.js?v=12.1.9'
+import {ceremonyPose} from './shot-reactions.js?v=12.1.10'
 
 // Two-handled winner's cup in local metres. The handles are the hand
 // targets, so the polished bowl and the grips share a single transform.
@@ -687,13 +687,13 @@ export function createGolfer(T,scene,kitColors={}){
   const roar=gesture==='roar',double=gesture==='double',wave=gesture==='salute',nod=gesture==='nod'
   const rise=ramp(0,.32),turn=ramp(.02,.75),release=ramp(.66,1)
   const lift=wave?beat(.07,.38,.71,.997):nod?beat(.065,.34,.68,.97):
-   roar?beat(0,.235,.29,.423)+beat(.414,.618,.727,.986):double?.78*(beat(.04,.24,.29,.44)+beat(.48,.66,.73,.96)):
-   beat(.04,.355,.378,.51)
+   roar?beat(.03,.31,.78,.99):double?beat(.04,.24,.36,.51)+beat(.48,.67,.80,.99):
+   beat(.04,.30,.52,.92)
   const pull=wave||nod?0:roar?beat(.26,.417,.45,.607)+.48*beat(.74,.9,.92,1.05):double?beat(.22,.35,.39,.50)+.72*beat(.65,.78,.83,.96):
    beat(.35,.52,.584,.93)
   const dip=nod?beat(.35,.51,.53,.70):wave?.52*beat(.6,.715,.734,.86):.74*pull
   const sweep=wave?sin((t-.32)*PI*9)*beat(.29,.39,.65,.74):0
-  const reach=roar?beat(.441,.628,.713,.925):0
+  const reach=roar?beat(.06,.35,.77,.99):0
   const settle=beat(.035,.136,.138,.325)
   return {
    gesture,shift:.14,hips:.31+.31*turn+.055*pull-.06*reach,
@@ -767,7 +767,7 @@ export function createGolfer(T,scene,kitColors={}){
     const drive=isWood(name)
     const length=drive?1.015:name==='Putter'?.83:.896
     const angle=.68+.18*rise+.11*lift-.29*turn+.05*pull-.23*release
-    const dir=limb(angle+2.20*(cue?.raise||0),-.36-.11*rise+.49*release+.12*(cue?.raise||0))
+    const dir=limb(angle+2.20*(cue?.raise??(gesture==='roar'?reach:0)),-.36-.11*rise+.49*release+.12*(cue?.raise||0))
     const tip=center.clone().addScaledVector(dir,length)
     const minY=ground(tip.x,tip.z)+.078
     if(tip.y<minY){
@@ -822,7 +822,7 @@ export function createGolfer(T,scene,kitColors={}){
    arm(shoulder,bend,joint,side,hand,relax,cue?.congrats||side>0&&(gesture==='salute'||gesture==='nod'||cue?.brim))
    dark(shoulder,bend,.077*sleeveFit);dark(bend,hand.p,.048)
   }
-  if(cue?.club||cue?.victory)drawArm(-1,.15+1.40*cue.raise,-.21-.39*cue.raise,.95+1.65*cue.raise,-.04-.28*cue.raise)
+  if(cue?.club||cue?.victory||gesture==='roar'){const r=cue?.raise??reach;drawArm(-1,.15+1.40*r,-.21-.39*r,.95+1.65*r,-.04-.28*r)}
   else if(cue?.congrats)drawArm(-1,-.07-.08*lift,-.18,.48+.05*lift,-.045)
   else drawArm(-1,.15-.21*rise+.12*lift+.09*release,-.21-.075*rise+.067*release,
     .95+.42*rise-.48*turn+.17*lift-.09*drop+.12*release,-.04-.09*turn+.22*release)
@@ -835,7 +835,7 @@ export function createGolfer(T,scene,kitColors={}){
   }else if(cue?.club){
    drawArm(1,.16+.13*lift,.18+.064*lift,.62+1.45*lift,-.02-.45*lift)
   }else if(gesture){
-   drawArm(1,.175+1.014*lift+1.325*reach-.433*pull,.202+.179*lift-.043*reach,
+   drawArm(1,.175+1.64*lift+.64*reach-.433*pull,.202+.179*lift-.043*reach,
     .632+2.29*lift+.966*pull+.067*reach,.034-.097*lift+.164*reach-.158*pull)
   }else drawArm(1,.16-.24*rise+(.64+.21*extra)*lift-.26*pull+.10*turn-.13*release,.24+.17*lift,
    .66-.20*rise+2.31*lift+1.34*pull+.08*turn-.14*drop+.18*release,.02-.38*lift-.27*pull-.12*release)
@@ -1229,7 +1229,7 @@ function postShot({T,scene,score,par,x,z,dir,golfer,cam,meshFloor,putt,sun,club,
    }
    rig.pose(0,putt?'Putter':club,t*2.45,ground,sun.position,.021,1,0,1,{t,relative,putt,gesture})
    if(guest)guest.pose(0,'Putter',t*2.45,guestFloor,guestLight,.021,1,0,1,{t,relative:0,putt:true,gesture:'congrats'})
-   if(['victory','club','trophy'].includes(gesture)){
+   if(['victory','club','trophy','roar'].includes(gesture)){
     // A wider arc keeps the lifted clubhead or trophy in frame.
     const trophy=gesture==='trophy',f=t*(2-t)
     const yaw=trophy?.57+.18*f:.94-.12*f,distance=4.28-.44*f

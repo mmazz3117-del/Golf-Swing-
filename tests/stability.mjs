@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.9/)
+ assert.match(html,/V12\.1\.10/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -1081,4 +1081,45 @@ check('Old Head preview putt drops on its own trajectory from two distinct camer
  })
  assert.ok(views[0].distanceTo(views[1])>.4)
  assert.deepEqual(path.at(stop),end)
+})
+
+import {fullDriverTarget} from '../fairway/tee-strategy.js'
+import {finishGesture,celebrationDuration,ceremonyPose} from '../fairway/shot-reactions.js'
+check('Open par 4 and 5 use full driver power, while real hazards and doglegs retain layups',()=>{
+ const surface=()=> 'Fairway',bag=[[140,'9 iron'],[265,'Driver']]
+ const base={bag,par:4,shots:0,remaining:420,x:0,z:0,pin:420,angle:0,axis:()=>0,surface,layout:{line:[[0,0],[0,420]]},slug:'test',hole:3,inland:true,options:{wind:[0,0],grade:[0,0],height:()=>0,surface},bonus:11}
+ assert.deepEqual(fullDriverTarget(base),{club:1,dir:0,power:1})
+ assert.equal(fullDriverTarget({...base,par:5}).power,1)
+ for(const o of [{par:3},{shots:1},{remaining:255},{slug:'pebble',hole:0},{layout:{line:[[0,0],[85,160],[0,420]]}}])assert.equal(fullDriverTarget({...base,...o}),null)
+ for(const zone of ['Sand','Water','Out']){
+  const blocked=(x,z)=>z>=225&&z<=295?zone:'Fairway'
+  assert.equal(fullDriverTarget({...base,surface:blocked,options:{...base.options,surface:blocked}}),null)
+ }
+ const bonusOnly=(x,z)=>z>=271?'Water':'Fairway'
+ assert.equal(fullDriverTarget({...base,surface:bonusOnly,options:{...base.options,surface:bonusOnly}}),null)
+ assert.equal(fullDriverTarget({...base,bonus:0,surface:bonusOnly,options:{...base.options,surface:bonusOnly}}).power,1)
+ // Exact hole from Matt's screenshot (course map, 265 yd stock driver).
+ const h=JSON.parse(readFileSync(new URL('../fairway/kapalua.json',import.meta.url))).holes[3]
+ const contains=([x,z],rings)=>rings.some(r=>{
+  let inside=false
+  for(let i=0,j=r.length-1;i<r.length;j=i++){
+   const [a,b]=r[i],[c,d]=r[j]
+   if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside
+  }
+  return inside
+ })
+ const land=(x,z)=>Math.hypot(x,z)<5?'Fairway':contains([x,z],h.sand)?'Sand':contains([x,z],[...(h.water||[]),...(h.sea||[])])?'Water':contains([x,z],h.greens)?'Green':contains([x,z],h.fairway)?'Fairway':'Rough'
+ const axis=z=>{for(let i=1;i<h.line.length;i++){const [a,b]=h.line[i-1],[c,d]=h.line[i];if(z<=d)return a+(c-a)*Math.max(0,Math.min(1,(z-b)/(d-b)))}return 0}
+ const result=fullDriverTarget({...base,slug:'kapalua',layout:h,pin:h.pin,remaining:h.pin,axis,surface:land,options:{...base.options,surface:land,wind:[0,3.2]}})
+ assert.equal(result?.power,1)
+})
+check('Victory gestures respond to the actual result and major moments get a full-length reaction',()=>{
+ assert.equal(finishGesture({kind:'win',title:'Clutch Finish!'}),'double')
+ assert.equal(finishGesture({kind:'win',title:'The Comeback!'}),'roar')
+ assert.equal(finishGesture({kind:'champion'}),'trophy')
+ assert.equal(finishGesture({kind:'win',title:'Down to the Wire!'}),'club')
+ assert.ok(celebrationDuration('ace')>celebrationDuration('birdie'))
+ assert.ok(celebrationDuration('eagle')>celebrationDuration('birdie'))
+ assert.equal(ceremonyPose(.55,'victory').raise,1)
+ assert.equal(ceremonyPose(.55,'trophy').lift,1)
 })

@@ -1,6 +1,6 @@
 import {finishSource} from './looks.js?v=11.12.19'
 import {driveMotion} from './drive-motion.js?v=12.1.1'
-import {greenReaction} from './green-reaction.js?v=12.1.9'
+import {greenReaction} from './green-reaction.js?v=12.1.10'
 const {sin,cos,min,max,tan,atan,PI}=Math
 const mix=(a,b,t)=>a+(b-a)*t
 
@@ -19,9 +19,9 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gestur
  const layer=document.createElement('div')
  layer.className='finishPlayer'
  layer.setAttribute('aria-hidden','true')
- const raised=!watch&&['victory','club','trophy'].includes(gesture)
+ const raised=!watch&&['victory','club','trophy','roar','double','salute','pump'].includes(gesture)
  const pair=rival&&raised&&['champion','win'].includes(reaction)
- const extra=raised?150:0
+ const extra=raised?175:0
  const canvas=document.createElement('canvas')
  canvas.width=740;canvas.height=1110+extra
  if(extra){canvas.style.top=-extra+'px';canvas.style.height=canvas.height+'px'}
@@ -90,13 +90,13 @@ export function finishCamera({cam,meshFloor,x,z,dir,golfer,watch,reaction,gestur
    const narrow=min(1,w/h*2.1)
    // The longer shot shows the club over the shoulder. The closer
    // green-side camera keeps the framing above the end of the shaft.
-   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):raised?mix(.64,.71,f):mix(.57,.65,f)
-   const height=min(target,(1017-top)*w/((finish?527:pair?779:raised?715:565)*h*build))
+   const target=finish?mix(.69,.792,f)*(.80+.20*narrow):raised?mix(.70,.76,f):mix(.57,.65,f)
+   const height=min(target,(1017-top)*w/((finish?527:pair?779:raised?610:565)*h*build))
    const scale=height*h/(1017-top),sx=scale*build,sy=scale*stature
    const inset=finish?mix(.19,.159,f):raised?mix(.13,.108,f):mix(.18,.155,f)
    const ground=(inset+height)*h
    const side=finish?mix(.293,.31,f):mix(.425,.40,f)
-   const offset=pair?-182*sx:raised?-145*sx:(side-.5)*min(w,.585*h)
+   const offset=pair?-182*sx:raised?-95*sx:(side-.5)*min(w,.585*h)
    const px=w*.5+hand*offset
    // The camera and photo share a pinhole projection. A small lateral
    // truck reveals real parallax in the green, gallery and tree line.

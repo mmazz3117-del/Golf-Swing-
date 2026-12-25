@@ -104,3 +104,20 @@
 @keyframes rankIn{0%,28%{transform:translateY(var(--rise));opacity:.8}100%{transform:none;opacity:1}}
 @keyframes fall{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(var(--drift),108vh,0) rotate(670deg) rotateX(920deg)}}
 @keyframes shutter{0%,100%{opacity:0}16%{opacity:.75}}
+
+/* Exceptional shots get a visible broadcast treatment while the golfer
+   reacts. Routine pars retain the ordinary score strip. */
+body[data-shot-moment] #flightReadout{
+ box-shadow:0 8px 34px #001b2580,inset 0 1px #ffe1a67a
+}
+body[data-shot-moment] #travel{color:#ffe6a7}
+body[data-shot-moment="ace"] #flightReadout,
+body[data-shot-moment="eagle"] #flightReadout,
+body[data-shot-moment="streak"] #flightReadout{
+ border:1px solid #ffe09d;border-top:3px solid #ffe09d;
+ background:radial-gradient(ellipse at 18% 0,#477947,transparent 70%),linear-gradient(145deg,#183f3d,#07232d)
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-shot-moment] #travel{animation:highlightScore .6s cubic-bezier(.23,.8,.3,1.1) both}
+}
+@keyframes highlightScore{0%{opacity:.4;transform:translateY(6px) scale(.91)}100%{opacity:1;transform:none}}

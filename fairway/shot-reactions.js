@@ -16,15 +16,15 @@ export function shotReaction({enabled,classic,putt,holed,penalty,moment,shots,pa
 // Reproducible choices when given a seed. Variation stays independent of
 // club physics, wind and the opponent's scoring sequence.
 const gestures={
- birdie:['pump','salute','double','brim','nod'],
+ birdie:['pump','salute','double','club','brim'],
  eagle:['double','victory','roar'],
  ace:['victory','roar'],
  'long-putt':['club'],
- 'chip-in':['double','salute'],
- 'sand-save':['brim','nod'],
+ 'chip-in':['double','victory'],
+ 'sand-save':['salute','brim'],
  streak:['double','victory','club'],
  'personal-best':['salute','brim'],
- win:['victory'],
+ win:['victory','club','roar'],
  champion:['trophy']
 }
 export function celebrationStyle(reaction,hole,actor=0){
@@ -40,7 +40,23 @@ export function reactionGesture(reaction,hole,actor=0,shot=0){
  if(reaction==='miss')return 'regret'
  if(reaction==='wayward')return 'wayward'
  if(reaction==='pin-seek')return 'read'
- return celebrationStyle(reaction,hole+variation,actor)
+ return celebrationStyle(reaction,hole+variation+shot,actor)
+}
+
+// Different victories call for different, deliberately recognizable actions.
+export function finishGesture(story){
+ if(story.kind==='champion')return 'trophy'
+ if(story.kind==='personal-best')return 'salute'
+ if(story.title==='Clutch Finish!')return 'double'
+ if(story.title==='The Comeback!')return 'roar'
+ if(story.title==='Total Domination!')return 'victory'
+ if(story.title==='Down to the Wire!')return 'club'
+ return 'victory'
+}
+export function celebrationDuration(kind){
+ return ['ace','champion'].includes(kind)?4100:
+  ['win','eagle','streak'].includes(kind)?3500:
+  ['long-putt','chip-in','personal-best'].includes(kind)?3000:2350
 }
 
 // Timed weight transfer and follow-through shared by both player rigs.
@@ -51,9 +67,9 @@ export function ceremonyPose(t,gesture){
  const trophy=gesture==='trophy',victory=gesture==='victory',club=gesture==='club'
  const brim=gesture==='brim',congrats=gesture==='congrats'
  if(!(trophy||victory||club||brim||congrats))return null
- const lift=trophy?beat(.12,.48,.72,.99):brim?beat(.02,.37,.55,.91):
-  congrats?beat(.15,.41,.72,.98):beat(.05,.36,.68,.96)
- const raise=club||victory?beat(.08,.42,.65,.99):0
+ const lift=trophy?beat(.10,.40,.83,.99):brim?beat(.02,.30,.68,.95):
+  congrats?beat(.15,.41,.72,.98):beat(.04,.30,.79,.99)
+ const raise=club||victory?beat(.06,.35,.80,.99):0
  const nod=brim?beat(.25,.44,.47,.66):congrats?beat(.27,.5,.53,.8):beat(.02,.13,.14,.29)
  const settle=beat(.01,.12,.13,.32)
  return {lift,raise,nod,settle,trophy,victory,club,brim,congrats}
