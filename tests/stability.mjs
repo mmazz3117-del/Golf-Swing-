@@ -63,7 +63,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.10/)
+ assert.match(html,/V12\.1\.11/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -127,7 +127,7 @@ check('Flyover preserves reduced motion, saves, and normal golf audio; commentar
 })
 
 import {isFreshTee} from '../fairway/course-intro.js'
-import {shotReaction,celebrationStyle} from '../fairway/shot-reactions.js'
+import {shotReaction,celebrationStyle,cutawayEnabled,landingCutaway} from '../fairway/shot-reactions.js'
 check('Any fresh tee qualifies; resumes and a played second ball do not',()=>{
  assert.ok(isFreshTee({}))
  for(const state of [{shots:1},{x:3},{z:18},{complete:true},{balls:[{}, {shots:1}]}])assert.equal(isFreshTee(state),false)
@@ -501,7 +501,7 @@ check('The continuous drive view stays behind the ball and holds screen size thr
   }
  }
  const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
- assert.match(source,/showCut=cutawaysOn\(\)&&!keepLanding/)
+ assert.match(source,/showCut=landingCutaway\(cutawaysOn\(\),keepLanding,reaction\)/)
  assert.match(source,/place\(X,Z,Y,!!driveFilm\|\|!!paradise&&!putt\)/)
 })
 
@@ -1122,4 +1122,22 @@ check('Victory gestures respond to the actual result and major moments get a ful
  assert.ok(celebrationDuration('eagle')>celebrationDuration('birdie'))
  assert.equal(ceremonyPose(.55,'victory').raise,1)
  assert.equal(ceremonyPose(.55,'trophy').lift,1)
+})
+
+check('Explicit cutaway On plays celebrations even with system reduced motion, while automatic and Off respect the preference',()=>{
+ for(const reduced of [true,false]){
+  assert.equal(cutawayEnabled('on',reduced),true)
+  assert.equal(cutawayEnabled('off',reduced),false)
+  assert.equal(cutawayEnabled(undefined,reduced),!reduced)
+ }
+ const source=readFileSync(new URL('../fairway/game.js',import.meta.url),'utf8')
+ assert.doesNotMatch(source,/cutawaysOn\(\)&&!reducedMotion/)
+ assert.match(source,/const movies=cutawaysOn\(\)/)
+ assert.match(source,/if\(moment&&cutawaysOn\(\)\)/)
+})
+check('A qualifying drive can show the golfer after the continuous flight without forcing an extra cut on ordinary landings',()=>{
+ assert.equal(landingCutaway(true,true,'drive'),true)
+ assert.equal(landingCutaway(true,true,null),false)
+ assert.equal(landingCutaway(false,true,'drive'),false)
+ assert.equal(landingCutaway(true,false,null),true)
 })

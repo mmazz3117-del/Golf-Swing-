@@ -1,11 +1,11 @@
 // Quick Tee Off is an isolated, welcoming one-hole practice round.
 // It never changes a golfer's score, points, career or competitive saves.
-export const firstTeeURL=(href,version='12.1.10')=>{
+export const firstTeeURL=(href,version='12.1.11')=>{
  const u=new URL(href);u.hash='';u.search=new URLSearchParams({v:version,play:'round',course:'ocean',practice:'1',firsttee:'1'})
  return u.href
 }
 export const isFirstTee=(params,isPractice,slug,hole)=>isPractice&&params.get('firsttee')==='1'&&slug==='ocean'&&hole===1&&!params.has('lesson')
-export const firstTeeHomeURL=(href,destination='',version='12.1.10')=>{
+export const firstTeeHomeURL=(href,destination='',version='12.1.11')=>{
  const u=new URL(href);u.hash='';u.search=new URLSearchParams({v:version})
  if(destination==='choose')u.searchParams.set('choose','1')
  if(destination==='golfer')u.searchParams.set('profile','1')

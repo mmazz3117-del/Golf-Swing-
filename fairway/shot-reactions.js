@@ -1,3 +1,8 @@
+// An explicit, game-only choice takes precedence; an unset choice
+// follows the device preference. Other camera movement still follows it.
+export const cutawayEnabled=(choice,reducedMotion)=>choice==='on'||(choice!=='off'&&!reducedMotion)
+export const landingCutaway=(enabled,keepLanding,reaction)=>enabled&&(!keepLanding||!!reaction)
+
 export function shotReaction({enabled,classic,putt,holed,penalty,moment,shots,par,lie,distance,remaining}){
  if(!enabled||penalty)return null
  if(holed)return moment==='ace'?'ace':moment==='eagle'?'eagle':shots===par-1?'birdie':null

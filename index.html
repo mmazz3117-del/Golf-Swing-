@@ -16,7 +16,7 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.10">
+<link rel="modulepreload" href="./launch.js?v=12.1.11">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
 <link rel="stylesheet" href="./first-tee.css?v=12.1.9">
 <link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
@@ -444,7 +444,7 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
 </style>
-<link rel="stylesheet" href="./ceremony.css?v=12.1.10"></head>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.11"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -698,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.10</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.11</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -708,10 +708,11 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="scoreBox" hidden><section><b id="boardName">Scorecard</b><b id="tally"></b></section><div id="rivalTally" hidden></div><div id="ledger"></div></div>
 <button id="welcomeMenu">Welcome menu</button>
 <button id="visitClub">Clubhouse <span>Golfers · Pro Shop · Records ›</span></button>
-<button id="cutawaySwitch" role="switch" aria-label="Shot cutaways" aria-checked="true">
+<button id="cutawaySwitch" role="switch" aria-label="Shot cutaways" aria-describedby="cutawayNote" aria-checked="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10l7-4v12l-7-4Z"/></svg>
  Shot cutaways<span><b id="cutawayValue">On</b><i></i></span>
 </button>
+<p id="cutawayNote" style="font-size:12px;line-height:1.35;margin:5px 10px 0;color:#d6e2dc">Automatic · follows your device’s Reduce Motion setting.</p>
 <button id="gallerySwitch" role="switch" aria-label="Tournament gallery" aria-checked="true">
  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 20v-2a6 6 0 0 1 12 0v2H6ZM6 5a3 3 0 0 0 0 6M3 18H1v-1a5 5 0 0 1 4-5M18 5a3 3 0 0 1 0 6m3 7h2v-1a5 5 0 0 0-4-5"/></svg>
  Tournament gallery<span><b id="galleryValue">On</b><i></i></span>
@@ -839,8 +840,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-version">V12.1.10</div>
+  <div class="welcome-version">V12.1.11</div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.10" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.11" onerror="errorLoading()"></script></body></html>
