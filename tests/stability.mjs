@@ -1,3 +1,4 @@
+import {worldTerrain} from '../fairway/terrain.js'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync,readdirSync} from 'node:fs'
 import {asCharacter,cast} from '../fairway/cast.js'
@@ -63,7 +64,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.14/)
+ assert.match(html,/V12\.1\.15/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -1178,4 +1179,28 @@ check('Home is simplified without losing practice or feedback',()=>{
  assert.match(html,/id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com"/)
  assert.match(launch,/subject:'On Par Links Feedback · '\+version/)
  assert.match(launch,/by\('quickTee'\).hidden=by\('learnToPlay'\).hidden=by\('choosePractice'\).hidden=mode!=='learn'/)
+})
+
+check('All seven legacy New England courses have aligned measured terrain while preserving mapped play geometry',()=>{
+ const ids=['triggs','swansea','ledgemont','fall-river','segregansett','hazelton','parker']
+ let count=0
+ for(const slug of ids){
+  const source=JSON.parse(readFileSync(new URL('../fairway/'+slug+'.json',import.meta.url),'utf8'))
+  const dem=JSON.parse(readFileSync(new URL('../fairway/'+slug+'-relief.json',import.meta.url),'utf8'))
+  assert.equal(dem.holes.length,source.holes.length)
+  for(let i=0;i<source.holes.length;i++){
+   const h=source.holes[i],r=dem.holes[i],t=r.terrain
+   assert.equal(t.samples.length%t.w,0)
+   assert.ok(t.samples.every(Number.isFinite));assert.ok(Math.max(...t.samples)>Math.min(...t.samples))
+   assert.ok(t.x<=-Math.ceil(69-Math.min(...h.line.map(p=>p[0]))))
+   assert.ok(t.x+(t.w-1)*t.step>=Math.ceil(66+Math.max(...h.line.map(p=>p[0]))))
+   assert.ok(t.y+(t.samples.length/t.w-1)*t.step>=h.pin+48)
+   assert.ok(r.trees.length<=72);assert.ok(r.trees.flat().every(Number.isFinite))
+   assert.deepEqual(Object.keys(r).sort(),['terrain','tip','trees'])
+   const report=worldTerrain({layout:{...h,...r},overview:source.map||JSON.parse(readFileSync(new URL('../fairway/map.json',import.meta.url),'utf8')),hole:i,grade:[0,0],atMap:()=>4,banks:null})
+   for(const [x,v] of [[0,0],[0,h.pin],[0,h.pin/2],...h.line])assert.ok(Number.isFinite(report.height(x,v)))
+   count++
+  }
+ }
+ assert.equal(count,117)
 })

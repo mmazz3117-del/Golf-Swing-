@@ -110,7 +110,7 @@ function leafAtlas(T,bloom){
  return new T.CanvasTexture(sheet)
 }
 
-export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph,style,trees=[],isSea=()=>false}){
+export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,height,meshFloor,coastAt,pin,hole,season,inland,sunset,windMph,style,trees=[],mappedWoodland=false,isSea=()=>false}){
  let seed=442159+883*season+421*hole
  const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const pick=arr=>arr[Math.floor(r()*arr.length)]
@@ -317,7 +317,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  // Prefer mapped tree positions in the playing corridor. Pebble Beach 18
  // is the exception to the normal rule of keeping the fairway clear.
  const mapped=[]
- if(style&&!open&&!palms)for(const [x,v] of trees){
+ if((style||mappedWoodland)&&!open&&!palms)for(const [x,v] of trees){
   if(v< -10||v>pin+34||x< -offset+3||x>coastAt(v)-3||isSea(x,v))continue
   const lie=surface(x,v),lone=cypress&&hole===17&&lie==='Fairway'
   if(!lone&&(lie!=='Rough'||abs(x-axis(v))<11))continue
@@ -330,7 +330,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
   if(marinaView(x,v))return
   if(style==='torrey'&&(hole===2||hole===3)&&x<axis(v)-15)return
   if(x>coastAt(v)-2.6||x< -offset+3||v>pin+36||v< -14||surface(x,v)!=='Rough')return
-  if(style&&(isSea(x,v)||mapped.some(([u,z])=>(x-u)**2+(v-z)**2<36)))return
+  if((style||mappedWoodland)&&(isSea(x,v)||mapped.some(([u,z])=>(x-u)**2+(v-z)**2<36)))return
   if(!style&&inland&&(hole===8||hole===17)&&v>pin+11&&x>0&&x<38)return
   if(v>pin-5 && abs(x)<(inland?8:26))return
   if(v<=pin && abs(x-axis(v))<19)return
@@ -413,8 +413,8 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    const dense=.5+.5*cos(v*.066+season*1.27+side)
    if(palms&&(v>pin-12||r()>(style==='emirates'?.09:hole===17?.044:.17)))continue
    if((cypress&&r()>.16+.24*dense)||(sandbelt&&r()>.42+.30*dense))continue
-   if(r()<.48+dense*.5)tree(mid+side*(edge+r()*7),v,7+11*r(),true)
-   for(let j=1;j<=(cypress||sandbelt?1:2);j++){
+   if(r()<(mappedWoodland&&mapped.length>12?.25:.48+dense*.5))tree(mid+side*(edge+r()*7),v,7+11*r(),true)
+   for(let j=1;j<=(cypress||sandbelt||mappedWoodland&&mapped.length>12?1:2);j++){
     tree(mid+side*(edge+11*j+r()*11),v+6*r(),10+12*r(),false)
    }
   }
