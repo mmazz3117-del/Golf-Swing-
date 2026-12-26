@@ -1,11 +1,12 @@
 // Mini saves are reused on Play again. Keep each win by its original run
 // in the golfer's backed-up records, independent of the current round.
-import {catalog} from './play-courses.js?v=12.1.18'
+import {catalog} from './play-courses.js?v=12.1.19'
 import {miniFormat,miniLevels} from './mini-tour.js?v=12.1.9'
 import {careerBook,me,readEvent,seasonBoard,total,validPlayer} from './career.js?v=11.9.2'
 import {tourFor,levelFor} from './tour.js?v=11.6'
 import {relative} from './scoreboard.js?v=11.10.3'
-import {trophy} from './trophies.js?v=11.0'
+import {challenges,restoreChallenges} from './challenges.js?v=12.1.9'
+import {roomMarkup} from './trophy-room.js?v=12.1.19'
 
 const goals=[10,25,50]
 const key=id=>'links.records.v1.'+id+'.minis'
@@ -72,14 +73,19 @@ function tourWins(season){
   const schedule=tourFor(s)
   s.results.forEach((r,i)=>{
    const {you}=readEvent(s,i,'You')
-   if(you.rank===1)events.push({season:s.number,index:i,kind:schedule[i].stage.toLowerCase(),
-    name:schedule[i].name,detail:'Season '+s.number+' · '+levelFor(s,i).name,
+   const event=schedule[i]
+   if(you.rank===1)events.push({id:'career-'+s.number+'-'+i,season:s.number,index:i,kind:event.stage.toLowerCase(),
+    category:'Career tournament',name:event.name,
+    course:event.venues?[...new Set(event.venues)].map(id=>courses.get(id)?.name||id).join(' / '):courses.get(event.id)?.name||'',
+    place:you.tied?'Shared first place':'First place',
+    detail:'Season '+s.number+' · Event '+(i+1)+' · '+levelFor(s,i).name+' · '+r.scores.length+' holes',
     score:total(r.scores)+' strokes ('+relative(you.relative)+')'+(you.tied?' · Shared win':'')})
   })
   if(s.results.length===schedule.length){
    const you=me(seasonBoard(s,'You'))
-   if(you.rank===1)titles.push({kind:'champion',name:'Season '+s.number+' champion',
-    detail:you.tied?'Shared title':'Tour champion',score:you.points+' Tour pts'})
+   if(you.rank===1)titles.push({id:'title-'+s.number,kind:'champion',category:'Season title',name:'Season '+s.number+' champion',
+    place:you.tied?'Shared Tour title':'Tour champion',detail:'Season '+s.number+' · '+schedule.length+' tournaments',
+    score:you.points+' Tour pts'})
   }
  }
  return {events,titles}
@@ -93,36 +99,29 @@ export function careerVictories(season){
 function miniCup(w){
  const course=courses.get(w.slug)
  const date=positive(w.date)?new Date(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):''
- return {kind:['local','regional','world','champion'][w.level],name:course.name,date,
+ return {id:'mini-'+w.run,kind:['local','regional','world','champion'][w.level],name:course.name,course:course.name,date,
+  category:'Mini tournament',place:'First place',
   detail:miniFormat(w.format,course.count).label+' · '+miniLevels[w.level],
   score:w.strokes+' strokes'+(w.par?' ('+relative(w.strokes-w.par)+')':'')+' · Won by '+w.margin}
 }
-function displayCup(label,entries,hint){
- const win=entries[0]
- return '<div class="cupDisplay"><b>'+label+' · '+(entries.length)+'</b>'+
-  (win?trophy(win.kind)+'<strong>'+win.name+'</strong><span>'+win.detail+'</span><span>'+win.score+'</span>':
-   '<div class="cupPending">'+trophy('champion')+'</div><span>'+hint+'</span>')+'</div>'
-}
-function log(label,entries){
- if(!entries.length)return ''
- return '<h4>'+label+'</h4>'+entries.map(w=>'<div class="cupEntry"><b>'+w.name+'</b>'+
-  '<span>'+w.detail+' · '+w.score+(w.date?' · '+w.date:'')+'</span></div>').join('')
-}
-export function trophyCabinet(player){
+// Read only from the same golfer-specific records and claimed challenges.
+export function trophyRoomData(player){
  let minis=[],events=[],titles=[],warning=''
  try{minis=readMinis(player.id).map(miniCup)}catch{warning='Mini wins are unavailable.'}
  try{
   const tour=tourWins(careerBook(player.id).season)
   events=tour.events.reverse()
   titles=tour.titles.reverse()
- }catch{warning+=' Career wins are unavailable.'}
- const marks=goals.map(n=>events.length>=n?'<b class="reached">✓ '+n+'</b>':'<b>'+n+'</b>').join('')
- const count=events.length+minis.length+titles.length
- return '<section class="cupCabinet" aria-label="Trophy cabinet"><h3>Trophy cabinet</h3>'+
-  '<div class="cupShelfTop">'+displayCup('Mini wins',minis,'Beat your rivals in a mini tournament.')+
-  displayCup('Career wins',events,'Finish first in a Career event.')+'</div>'+
-  '<div class="winMarks"><span>Career milestones</span>'+marks+'</div>'+
-  (warning?'<p>'+warning+'</p>':'')+
-  (count?'<details class="cupLog"><summary>All trophies ('+count+')</summary>'+
-   log('Season titles',titles)+log('Mini tournaments',minis)+log('Career tournaments',events)+'</details>':'')+'</section>'
+ }catch{warning+=(warning?' ':'')+'Career wins are unavailable.'}
+ const claimed=restoreChallenges(player.challenges).claimed
+ const achievements=challenges.filter(([id])=>claimed.includes(id)).map(([id,name,goal,points,key,description])=>({
+  id:'achievement-'+id,kind:id==='ace'?'ace':id==='eagle'?'world':'achievement',name,
+  category:'Challenge award',place:'Challenge completed',description,
+  score:'+'+points+' Pro Shop pts'
+ }))
+ const all=[...titles,...events,...minis,...achievements]
+ return {minis,events,titles,achievements,all,count:all.length,warning}
+}
+export function trophyCabinet(player,data=trophyRoomData(player)){
+ return roomMarkup(data,player.name)
 }

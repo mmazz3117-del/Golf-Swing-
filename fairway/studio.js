@@ -1,10 +1,10 @@
-import {racks,rackArt} from './wardrobe-rack.js?v=12.1.18'
+import {racks,rackArt} from './wardrobe-rack.js?v=12.1.19'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
-import {outfits} from './looks.js?v=12.1.18'
-import {modelStore} from './shop-floor.js?v=12.1.18'
-import {productArt} from './catalog-art.js?v=12.1.18'
+import {outfits} from './looks.js?v=12.1.19'
+import {modelStore} from './shop-floor.js?v=12.1.19'
+import {productArt} from './catalog-art.js?v=12.1.19'
 
-import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=12.1.18'
+import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=12.1.19'
 
 const presets={man:{hair:'short',hairColor:'#302018'},woman:{hair:'pony',hairColor:'#4a291d'}}
 const tones=['','#f7d1b1','#e6ae7e','#b5754f','#875039','#573327']

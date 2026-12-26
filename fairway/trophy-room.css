@@ -1,0 +1,83 @@
+/* Real cabinet photography, actual earned trophies and no placeholder prizes. */
+#clubhouse .recordViews{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0;border:1px solid #b4c9d3;border-radius:12px;padding:4px;background:#d7e3e9}
+#clubhouse .recordViews button{color:#194452;background:#f3f8fa;border:1px solid #b7ccd4;border-radius:8px;height:auto;min-height:42px;font-weight:720;font-size:14px}
+#clubhouse .recordViews button[aria-pressed=true]{color:#fff;background:#126378;border-color:#126378}
+#clubPanel .trophyRoom{background:#f1e7d7;border:1px solid #c3ad90;border-radius:16px;padding:12px 9px;margin-bottom:15px;box-shadow:0 3px 10px #402b1222;text-align:left;color:#453323;overflow-wrap:anywhere}
+.roomHeading{text-align:center;padding:5px 8px 0}
+.roomHeading .roomKicker{color:#805d31;letter-spacing:.15em;text-transform:uppercase;font-weight:760;font-size:10px}
+#clubhouse #clubPanel .records .trophyRoom h3{font:italic bold clamp(28px,7.2vw,35px)/1.03 Georgia,serif;text-transform:none;letter-spacing:-.5px;color:#3c2b1e;stroke:none;margin:7px 0 4px}
+#clubPanel .trophyRoom .roomHeading p{margin:6px 0 3px;color:#705436;font-weight:700;font-size:13px}
+#clubPanel .trophyRoom .roomHint{margin:2px 4px 15px;text-align:center;color:#6b5134;font-size:12px;line-height:1.35}
+#clubPanel .trophyRoom .roomWarning{padding:10px;margin:0 0 12px;background:#fcf3dc;color:#70441b;font-size:12px;border:1px solid #b89b5b;border-radius:8px}
+.roomCabinet{overflow:hidden;isolation:isolate;border-radius:7px;border:1px solid #311a0d;background:#341e12;box-shadow:0 4px 7px #5a381d46,0 0 0 1px #f1c98a55 inset}
+.roomCabinet+.roomCabinet{margin-top:12px}
+.roomCabinetLabel{display:flex;align-items:baseline;gap:6px;justify-content:space-between;padding:8px 10px 6px;color:#e0b575;background:linear-gradient(105deg,#3f2211,#624021 48%,#442411);border-bottom:1px solid #976138;text-shadow:0 1px 1px #100700}
+.roomCabinetLabel h4{font:700 12px/1.22 system-ui;letter-spacing:.035em;text-transform:uppercase;margin:0;color:#ffe6b2}
+.roomCabinetLabel>span{font-size:10px;color:#f4dca9;white-space:nowrap}
+.roomShelf{
+ position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;
+ aspect-ratio:3 / 2;box-sizing:border-box;gap:0;padding:10% 6.7% 7%;
+ background:#542d13 url('./art/trophy-room-cabinet.webp') center/100% 100% no-repeat
+}
+.roomShelf+.roomShelf{margin-top:1px}
+#clubhouse .roomTrophy{
+ display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;width:100%;height:100%;min-width:0;padding:2px 3px 0;margin:0;
+ border:0;border-radius:4px;color:#ffeec7;background:transparent;white-space:normal;line-height:1.1;position:relative;
+ text-align:center;box-shadow:none
+}
+#clubhouse .roomTrophy:focus-visible{outline:2px solid #f7d086;outline-offset:-3px;background:#f9e4b619}
+.roomTrophyImage{position:relative;display:grid;place-items:end center;flex:1 1 auto;min-height:0;width:100%;height:100%}
+.roomTrophyImage::before{content:"";position:absolute;width:79%;height:7%;max-height:8px;left:10%;bottom:0;background:#130b06a0;filter:blur(2px);border-radius:50%;z-index:0;pointer-events:none}
+.roomTrophy .roomTrophyPhoto{position:relative;z-index:1;width:100%;height:100%;min-height:0;max-height:clamp(102px,30vw,158px);object-fit:contain;object-position:bottom center;filter:drop-shadow(0 3px 3px #170b05a8)}
+.roomTrophy .roomPlaque{box-sizing:border-box;position:relative;z-index:2;display:block;width:100%;min-height:24px;max-width:116px;padding:3px 2px;border-radius:2px;border:1px solid #9b753d;
+ background:linear-gradient(135deg,#dbc08b,#a67434 55%,#d6af70);box-shadow:0 1px 2px #180d09a6;color:#2b180b;text-shadow:0 1px #f9ddaf;font:700 clamp(9px,2.65vw,11px)/1.15 system-ui;overflow-wrap:anywhere}
+.roomEmpty{align-items:center;justify-items:center;grid-template-columns:1fr}
+.roomEmpty>div{max-width:240px;background:#281607b8;padding:12px 15px;border:1px solid #ba8c515c;border-radius:6px;text-align:center;color:#f8dfb0;box-shadow:0 5px 14px #24120a50}
+.roomEmpty b{display:block;font:700 16px Georgia,serif;color:#ffedca}
+.roomEmpty span{display:block;font:500 12px/1.45 system-ui;margin-top:6px;color:#e7d5b3}
+.roomMilestones{display:flex;align-items:center;gap:6px;margin:8px 1px 13px;color:#735537;font-size:11px;font-weight:650}
+.roomMilestones span{margin-right:auto}
+.roomMilestones b{padding:3px 7px;border:1px solid #bfa27a;border-radius:14px;color:#6d522e;white-space:nowrap;background:#f7f0e3}
+.roomMilestones .reached{background:#a77f44;color:#fffcf2}
+#clubhouse #clubPanel .records .roomMore>summary{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:9px 12px;background:#442612;color:#ffe6b0;font-weight:700;font-size:12px}
+#clubhouse #clubPanel .records .roomMore>summary::after{border-color:#ffe6b0}
+#clubhouse #clubPanel .records .trophyGuide>summary{display:flex;justify-content:space-between;min-height:44px;color:#194452;font-weight:730;padding:10px 4px;font-size:14px}
+#clubPanel .trophyGuide .trophyCase{margin-top:3px}
+/* A native nested modal preserves the player's place on the shelves. */
+#trophyDetails{
+ width:min(92vw,408px);max-height:min(92dvh,calc(100% - var(--safe-top) - var(--safe-bottom) - 20px));padding:12px;
+ border:1px solid #bca281;border-radius:20px;background:#f2e9da;color:#4a3522;box-shadow:0 20px 70px #110b07ac;overscroll-behavior:contain;
+}
+#trophyDetails::backdrop{background:#190f0ab6}
+#trophyDetails .trophyDetailHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;color:#7f5b2e;font-size:10px;letter-spacing:.11em;font-weight:800;text-transform:uppercase}
+#trophyDetails .trophyDetailHead button{width:42px;height:42px;min-height:42px;padding:0;color:#4b3523;background:#fffaf1;border:1px solid #beaa8a;border-radius:50%;font:24px system-ui}
+.trophyDetailStage{display:flex;align-items:flex-end;justify-content:center;position:relative;isolation:isolate;aspect-ratio:1.23;border:1px solid #754a27;border-radius:11px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 24%,#ad7433 0%,#4b2414 60%,#251208 100%);
+ box-shadow:inset 0 0 30px #10090369
+}
+.trophyDetailStage:before{content:"";position:absolute;z-index:-1;height:25%;width:100%;bottom:0;background:linear-gradient(155deg,#704728,#32190e);border-top:1px solid #996132;box-shadow:0 -3px 4px #2b170e34}
+.trophyDetailStage:after{content:"";position:absolute;z-index:-1;bottom:8.3%;width:74%;height:7%;filter:blur(4px);background:#140a06c2;border-radius:50%}
+.trophyDetailStage .roomTrophyPhoto{width:86%;height:90%;margin-bottom:10%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 7px #140a06aa)}
+.trophyDetailCopy{padding:13px 4px 6px}
+.trophyDetailType{font-size:11px;font-weight:780;text-transform:uppercase;letter-spacing:.11em;color:#986b35}
+#trophyDetails h2{font:italic bold clamp(23px,6.5vw,29px)/1.07 Georgia,serif;color:#382518;margin:6px 0 12px;overflow-wrap:anywhere}
+.trophyDetailCopy dl{margin:0;border-top:1px solid #d4bd9e}
+.trophyDetailCopy dl>div{display:grid;grid-template-columns:34% minmax(0,1fr);gap:9px;padding:7px 0;border-bottom:1px solid #dac7ad;font:600 13px/1.3 system-ui;overflow-wrap:anywhere}
+.trophyDetailCopy dt{color:#87623a}
+.trophyDetailCopy dd{margin:0;color:#433324}
+#trophyDetails .trophyDetailBack{display:flex;width:100%;min-height:46px;color:#fff6de;background:#78532d;border:1px solid #68441f;border-radius:10px;font-size:14px;font-weight:750;margin:7px 0 0}
+#trophyDetails button:focus-visible{outline:2px solid #996827;outline-offset:2px}
+@media(max-width:340px){
+ #clubPanel .trophyRoom{padding:10px 6px}
+ .roomShelf{padding:11% 5% 7%}
+ .roomTrophy .roomPlaque{font-size:9px;padding-inline:1px}
+ #clubhouse .roomTrophy{padding-inline:2px}
+ .roomCabinetLabel{padding-inline:7px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .trophyDetailStage{aspect-ratio:1.65}
+}
+/* Other game panels deliberately use a global flex section rule. Cabinets
+   are stacked vertically and their photograph alignment is independent. */
+#clubPanel section.trophyRoom,#clubPanel .trophyRoom section.roomCabinet{display:block;width:100%;min-width:0}
+.trophyDetailStage .roomTrophyPhoto{position:absolute;left:8%;bottom:14%;margin:0;width:84%;height:79%;object-fit:contain}

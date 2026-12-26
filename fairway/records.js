@@ -1,6 +1,6 @@
 import {trophyCase} from './challenges.js?v=12.1.9'
-import {trophyCabinet} from './cabinet.js?v=12.1.18'
-import {catalog} from './play-courses.js?v=12.1.18'
+import {trophyCabinet,trophyRoomData} from './cabinet.js?v=12.1.19'
+import {catalog} from './play-courses.js?v=12.1.19'
 
 // Completed cards belong to a golfer, independent of the active match save.
 // Keep a separate best for each course even when the card leaves the list.
@@ -106,12 +106,13 @@ function list(rows,heading){
  return '<h3>'+heading+'</h3>'+rows.slice(0,3).join('')+(rows.length>3?
   '<details class="recMore"><summary>More '+heading.toLowerCase()+' ('+(rows.length-3)+')</summary>'+rows.slice(3).join('')+'</details>':'')
 }
-export function recordsPanel(player){
+export function recordsPanel(player,view='trophies',room=trophyRoomData(player)){
  const {recent,best}=read(player.id)
  const lows=courseBests(player.id,best)
  const holes=Number(player.holes)||0
  let markup='<div class="records"><div class="recPlayer"><b>'+escape(player.name)+'</b><span>'+holes+(holes===1?' hole':' holes')+' played</span></div>'
- markup+=trophyCabinet(player)+trophyCase(player)
+ markup+='<div class="recordViews" role="group" aria-label="Clubhouse records views"><button type="button" data-record-view="trophies" aria-pressed="'+(view==='trophies')+'">Trophy Room</button><button type="button" data-record-view="scores" aria-pressed="'+(view==='scores')+'">Scorecards</button></div>'
+ if(view==='trophies')return markup+trophyCabinet(player,room)+'<details class="trophyGuide"><summary>All challenges &amp; progress</summary>'+trophyCase(player)+'</details></div>'
  if(recent.length){
   markup+=list(recent.map(scorecard),'Recent rounds')
  }else{

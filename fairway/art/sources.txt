@@ -39,3 +39,4 @@ pique-v119.webp — original AI-generated polo fabric texture.
 fittings-v119.webp — 36 original equipment illustrations for the Pro Shop.
 club-catalog-v12118.webp — original 3D equipment catalog renders, with model-specific clubhead dimensions, finishes and accents.
 wardrobe-*.webp and golf-wardrobe-v12118.webp — original photographic-style footwear catalog variants and pose-aligned wardrobe layers.
+trophy-room-*.webp — original photographic-style golf trophies and walnut cabinet background, generated for the Clubhouse Trophy Room.

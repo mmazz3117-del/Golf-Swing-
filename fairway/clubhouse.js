@@ -1,22 +1,23 @@
-import {rackChoice} from './wardrobe-rack.js?v=12.1.18'
+import {rackChoice} from './wardrobe-rack.js?v=12.1.19'
 import {restoreChallenges,settleChallenges} from './challenges.js?v=12.1.9'
-import {clubModel,restoreClubChoices} from './club-models.js?v=12.1.18'
+import {clubModel,restoreClubChoices} from './club-models.js?v=12.1.19'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
 import {careerBook,validPlayer} from './career.js?v=11.9.2'
-import {editGolfer} from './my-golfer.js?v=12.1.18'
+import {editGolfer} from './my-golfer.js?v=12.1.19'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
-import {outfits, previewLook} from './looks.js?v=12.1.18'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=12.1.18'
-import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=12.1.18'
-import {venueArt} from './catalog-art.js?v=12.1.18'
-import {catalog} from './play-courses.js?v=12.1.18'
-import {recordsPanel,savedChallengeRounds} from './records.js?v=12.1.18'
-import {recoverMiniWins} from './cabinet.js?v=12.1.18'
-import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=12.1.18'
+import {outfits, previewLook} from './looks.js?v=12.1.19'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=12.1.19'
+import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=12.1.19'
+import {venueArt} from './catalog-art.js?v=12.1.19'
+import {catalog} from './play-courses.js?v=12.1.19'
+import {recordsPanel,savedChallengeRounds} from './records.js?v=12.1.19'
+import {recoverMiniWins,trophyRoomData} from './cabinet.js?v=12.1.19'
+import {openTrophyDetail} from './trophy-room.js?v=12.1.19'
+import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=12.1.19'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields,isClassic} from './cast.js?v=11.9.2'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=12.1.18'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=12.1.19'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -187,7 +188,8 @@ export function clubhouse(){
   if(golfer){id=profile;if(inCareer)choose()}
   let collection=collectionFor(players[id].look),section='cast',view='',showSaved=false,selectedKit='',guest=null,collectionTab=''
   const shopOrder={clubs:'slot',balls:'slot'}
-  let rackScroll=0,detailsScroll=0
+  let rackScroll=0,detailsScroll=0,recordView='trophies',trophySnapshot=null
+  const trophyDialog=$('trophyDetails')
   const title=modal.querySelector('form strong')
   if(!title.querySelector('img')){
    const crest=$('crest').cloneNode(true)
@@ -285,7 +287,10 @@ export function clubhouse(){
    modal.dataset.section=tab
    if(tab==='play')markup+=playPanel(p,slot,currentGame)
    if(tab==='play'&&onCareer)markup+='<button id="clubCareer">'+icon('records')+'Career Mode</button>'
-   if(tab==='records')markup+=recordsPanel(p)+earlierSaves()+'<details class="otherItems"><summary>Save backup</summary><p>Download a copy of progress stored on this device. This does not change your game.</p><button type="button" id="exportGolfSave">Export Save</button><p id="exportGolfStatus" role="status"></p></details>'
+   if(tab==='records'){
+    trophySnapshot=trophyRoomData(p)
+    markup+=recordsPanel(p,recordView,trophySnapshot)+earlierSaves()+'<details class="otherItems"><summary>Save backup</summary><p>Download a copy of progress stored on this device. This does not change your game.</p><button type="button" id="exportGolfSave">Export Save</button><p id="exportGolfStatus" role="status"></p></details>'
+   }
    if(tab==='golfer'){
     markup+=appearanceControl(p)
     markup+='<div class="switches studioTabs" style="--n:3">'+[['cast','Golfers'],['body','Body & swing'],['hair','Hair & face']].map(([s,label])=>choice('section',s,label,s===section)).join('')+'</div>'
@@ -328,14 +333,14 @@ export function clubhouse(){
    panel.querySelectorAll('[data-actor]').forEach(c=>{
     c.classList.toggle('mirrored',p.left)
     const candidate=switchCharacter(p,c.dataset.actor)
-    if(c.dataset.full&&useRig(candidate))import('./wardrobe-preview.js?v=12.1.18')
+    if(c.dataset.full&&useRig(candidate))import('./wardrobe-preview.js?v=12.1.19')
      .then(({showWardrobe})=>showWardrobe(c,editorPreview(candidate)))
      .then(ok=>{if(!ok&&c.isConnected)previewLook(c,candidate,'full')})
      .catch(()=>{if(c.isConnected)previewLook(c,candidate,'full')})
     else previewLook(c,candidate,c.dataset.full?'full':'head')
    })
    const wardrobeCanvas=$('wardrobePlayer')
-   if(wardrobeCanvas&&useRig(p))import('./wardrobe-preview.js?v=12.1.18')
+   if(wardrobeCanvas&&useRig(p))import('./wardrobe-preview.js?v=12.1.19')
     .then(({showWardrobe})=>showWardrobe(wardrobeCanvas,editorPreview(p)))
     .then(ok=>{if(!ok&&wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
     .catch(()=>{if(wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
@@ -344,7 +349,7 @@ export function clubhouse(){
    if(studio){
     const fitting=tab==='outfits'?{...p,look:preview||p.look,outfitChosen:!!preview||p.outfitChosen}:null
     const kit=fitting?editorPreview(fitting):editorPreview(p)
-    if(studio.dataset.crop==='full'&&useRig(kit))import('./wardrobe-preview.js?v=12.1.18')
+    if(studio.dataset.crop==='full'&&useRig(kit))import('./wardrobe-preview.js?v=12.1.19')
      .then(({showWardrobe})=>showWardrobe(studio,kit))
      .then(ok=>{if(!ok&&studio.isConnected)previewLook(studio,kit,'full')})
      .catch(()=>{if(studio.isConnected)previewLook(studio,kit,'full')})
@@ -446,6 +451,7 @@ export function clubhouse(){
   $('purchase').onclose=()=>{if($('purchase').returnValue==='buy')buy(confirm);confirm='';$('purchase').returnValue=''}
   for(const t of tabs)$(t+'Tab').onclick=()=>{
    tab=t;notice=view=preview=collectionTab='';guest=null;showSaved=false
+   if(t==='records')recordView='trophies'
    if(t==='golfer')section='cast'
    selectedKit=''
    id=t==='play'?draft.first:profile
@@ -484,6 +490,13 @@ export function clubhouse(){
    if(!b||b.disabled||!(panel.contains(b)||$('clubSelection').contains(b)))return
    const a=b.dataset
    notice=''
+   if('recordView'in a&&tab==='records'&&['trophies','scores'].includes(a.recordView)){
+    recordView=a.recordView;render(true);panel.querySelector('[data-record-view="'+recordView+'"]')?.focus({preventScroll:true});return
+   }
+   if('trophy'in a&&tab==='records'&&recordView==='trophies'){
+    const award=trophySnapshot?.all.find(w=>w.id===a.trophy)
+    return openTrophyDetail(trophyDialog,award,current().name)
+   }
    if('sponsor'in a)return editProfile({step:3,done:refresh})
    if('restore'in a){
     const picked=+a.restore
@@ -669,7 +682,8 @@ export function clubhouse(){
   const closeDetails=()=>{details.close();panel.scrollTop=detailsScroll;requestAnimationFrame(()=>{if(modal.open&&!details.open)panel.scrollTop=detailsScroll})}
   $('closeClubDetails').onclick=$('backClubDetails').onclick=closeDetails
   details.oncancel=e=>{e.preventDefault();closeDetails()}
-  modal.addEventListener('close',()=>{if(details.open)details.close()},{once:true})
+  trophyDialog.onclick=e=>{if(e.target.closest('button[data-close-trophy]'))trophyDialog.close()}
+  modal.addEventListener('close',()=>{if(details.open)details.close();if(trophyDialog.open)trophyDialog.close()},{once:true})
   render(true);modal.showModal()
  }
  return {config,other,players,player,saveGolfer,edit:editProfile,modeName,badge,award,open,credit,catchup:catchup[first],key:slug=>keyFor(slug,config)}

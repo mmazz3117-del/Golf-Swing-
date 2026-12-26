@@ -1,0 +1,29 @@
+/* Distinguish the five Clubhouse destinations without introducing a noisy palette.
+   A strong selected colour and the underline remain distinct from passive tints. */
+#clubhouse[data-section] nav #playTab{
+ --tab-light:#e4eedc;--tab-outline:#bccfb5;--tab-active:#315b40;--tab-marker:#c8e7a5
+}
+#clubhouse[data-section] nav #golferTab{
+ --tab-light:#deebf5;--tab-outline:#b8cddf;--tab-active:#355c78;--tab-marker:#c6e4f4
+}
+#clubhouse[data-section] nav #outfitsTab{
+ --tab-light:#eee4d7;--tab-outline:#d1c0ae;--tab-active:#72563d;--tab-marker:#f5dab4
+}
+#clubhouse[data-section] nav #gearTab{
+ --tab-light:#dceced;--tab-outline:#b5d2d1;--tab-active:#126378;--tab-marker:#c7eee4
+}
+#clubhouse[data-section] nav #recordsTab{
+ --tab-light:#f3ecd5;--tab-outline:#d8ccaa;--tab-active:#795d2a;--tab-marker:#ffe5a1
+}
+#clubhouse[data-section] nav button:is(#playTab,#golferTab,#outfitsTab,#gearTab,#recordsTab){
+ background:var(--tab-light);border-color:var(--tab-outline);color:#183d4e
+}
+#clubhouse[data-section] nav button:is(#playTab,#golferTab,#outfitsTab,#gearTab,#recordsTab)[aria-pressed=true]{
+ background:var(--tab-active);color:#fff;border-color:var(--tab-active)
+}
+#clubhouse[data-section] nav button:is(#playTab,#golferTab,#outfitsTab,#gearTab,#recordsTab)[aria-pressed=true]:after{
+ background:var(--tab-marker)
+}
+@media(hover:hover){
+ #clubhouse[data-section] nav button:is(#playTab,#golferTab,#outfitsTab,#gearTab,#recordsTab):not([aria-pressed=true]):hover{filter:brightness(.97)}
+}
