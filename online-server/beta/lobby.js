@@ -1,4 +1,4 @@
-import {access,saveAccess,request,state,action,gameURL} from './fairway/online.js';
+import {access,saveAccess,request,state,action,gameURL} from './fairway/online.js?v=0.2.1';
 import {catalog} from './fairway/play-courses.js?v=12.1.7';
 const $=id=>document.getElementById(id),msg=t=>$('status').textContent=t;
 let room,current,busy=false;

@@ -31,7 +31,7 @@ export default {
   if(request.headers.has('Origin')&&![GAME_ORIGIN,BETA_ORIGIN].includes(request.headers.get('Origin')))return error('Origin not allowed',403);
   if(request.method==='OPTIONS')return cors(request,new Response(null,{status:204}));
   const wrap=response=>cors(request,response);
-  if(url.pathname==='/health'&&request.method==='GET')return wrap(json({service:'On Par Links Online',version:'0.2.0',status:'ok',phase:'golf-beta'}));
+  if(url.pathname==='/health'&&request.method==='GET')return wrap(json({service:'On Par Links Online',version:'0.2.1',status:'ok',phase:'golf-beta'}));
   if(url.pathname==='/rooms'&&request.method==='POST'){
    let body;try{body=await smallJSON(request);}catch{return wrap(error('Invalid request'));}
    if(!validName(body.name))return wrap(error('Enter a name of 1–24 characters'));
