@@ -10,3 +10,5 @@ Deploy on the Cloudflare Workers Free plan via Workers Builds, using only this G
 No domain purchase, paid plan, account credentials, or changes to the game website are required.
 The health endpoint /health reports lobby-test. No game saves or player emails are collected.
 Room endpoints support create, join (8-character invite code), ready, status and leave, with private player credentials. Rooms expire after two hours. Do not expose an online-play button in the public game until multiplayer shot synchronization, reconnect flow, validation and two-device tests are complete.
+
+Initial deployment check: run the tests before deploying and verify /health from the Workers endpoint.
