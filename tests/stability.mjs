@@ -64,7 +64,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.19/)
+ assert.match(html,/V12\.1\.20/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -1261,10 +1261,17 @@ import {modelStore} from '../fairway/shop-floor.js'
 check('Every shop club uses a unique stable artwork slot, including stock clubs',()=>{
  const keys=[...clubModels.map(m=>m.id),...['woods','hybrid','irons','wedges'].map(f=>f+'-standard'),...products.driver.map(([id])=>'driver-'+id),...Array.from({length:4},(_,i)=>'putter-'+i)]
  const art=keys.map(clubCatalogArt)
- assert.ok(art.every(a=>a.includes('club-catalog-v12118.webp')))
- const crop=art.map(a=>a.match(/viewBox="(\d+ \d+ 144 100)"><image/)[1])
- assert.equal(new Set(crop).size,keys.length)
- assert.ok(existsSync(new URL('../fairway/art/club-catalog-v12118.webp',import.meta.url)))
+ assert.ok(art.every(a=>/equipment-v117\.webp|fittings-v119\.webp/.test(a)))
+ assert.ok(art.every(a=>!a.includes('club-catalog-v12118.webp')))
+ // The cropped original art and visual finish identify each option.
+ const finish=art.map(a=>a.match(/viewBox="(\d+ \d+ 144 100)"><image ([^>]+)/).slice(1).join(' '))
+ for(const family of ['woods','hybrid','irons','wedges']){
+  const indexes=keys.map((k,i)=>k===family+'-standard'||clubModels.find(m=>m.id===k)?.family===family?i:-1).filter(i=>i>=0)
+  assert.equal(new Set(indexes.map(i=>finish[i])).size,indexes.length)
+ }
+ const drivers=keys.map((k,i)=>k.startsWith('driver-')?finish[i]:null).filter(Boolean)
+ assert.equal(new Set(drivers).size,drivers.length)
+ assert.match(gearArt('driver','stock'),/equipment-v117\.webp/)
  for(const family of ['woods','hybrid','irons','wedges']){
   const h=clubModelStore({points:3441,owned:[],clubChoices:{}},family,'standard')
   for (const m of clubModels.filter(c=>c.family===family)) assert.ok(h.includes('data-club-art="'+m.id+'"'))

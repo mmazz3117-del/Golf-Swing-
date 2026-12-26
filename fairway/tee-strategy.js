@@ -1,6 +1,6 @@
 // Select the maximum-power driver only when the real landing and roll
 // are on safe grass. This plans a shot, never alters its physics.
-import {forecast,sight} from './flight.js?v=12.1.19'
+import {forecast,sight} from './flight.js?v=12.1.20'
 const {atan2,hypot,sin,cos}=Math
 export function fullDriverTarget({bag,par,shots,remaining,x,z,pin,angle,axis,surface,layout,slug,hole,inland,options,bonus=0}){
  if(shots!==0||par<4||slug==='pebble'&&hole===0)return null

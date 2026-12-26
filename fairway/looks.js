@@ -1,6 +1,6 @@
-import {preparePhotoWardrobe,replaceLowerBody,fitPhotoShoes} from './photo-wardrobe.js?v=12.1.19'
+import {preparePhotoWardrobe,replaceLowerBody,fitPhotoShoes} from './photo-wardrobe.js?v=12.1.20'
 import {asCharacter,cast,playerKits} from './cast.js?v=11.9.2'
-import {photoWardrobe} from './wardrobe.js?v=12.1.19'
+import {photoWardrobe} from './wardrobe.js?v=12.1.20'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},

@@ -51,6 +51,8 @@ export function courseEdges({T,scene,land,turf,meshFloor,atMap,axis,pin,teeHeadi
  slug,hole,season,style,surface,isSea,shadowLength}){
  const original=slug==='triggs'&&hole===5,coast=slug==='ocean'
  softenEdge(T,land,turf,axis,atMap,pin,coast,original)
+ // These open courses have grassland and dune margins, not woody tee hedges.
+ if(['oakmont','straits','kiawah'].includes(style))return null
  const {sin,cos,hypot}=Math
  const open=['links','cape','orchard','sakonnet','emirates','kapalua','oakmont','straits','kiawah'].includes(style)
  let seed=original?13841:3677+hole*11369+season*3253+slug.charCodeAt(0)*109

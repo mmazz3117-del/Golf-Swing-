@@ -1,7 +1,7 @@
-import {clubModels} from './club-models.js?v=12.1.19'
+import {clubModels} from './club-models.js?v=12.1.20'
 import {cast} from './cast.js?v=11.9.2'
-import {gearArt,clubCatalogArt} from './gear-art.js?v=12.1.19'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=12.1.19'
+import {gearArt,clubCatalogArt} from './gear-art.js?v=12.1.20'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=12.1.20'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}

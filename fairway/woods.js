@@ -116,6 +116,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const pick=arr=>arr[Math.floor(r()*arr.length)]
  const {abs,sin,cos,max,min}=Math
  const clock={value:0},topView={value:0}
+ const championshipLinks=['oakmont','straits','kiawah'].includes(style)
  const open=['links','cape','orchard','sakonnet','oakmont','straits','kiawah'].includes(style)
  const palms=style==='emirates'||style==='kapalua'
  const flowering=style==='augusta'||style==='links'
@@ -474,7 +475,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    const x=axis(v)+side*(22+r()*9),petals=pick(azalea)
    for(let j=0;j<8;j++)shrub(x+r()*5-2,v+1.31*j,.63+1.12*r(),r()<.52?petals:0)
   }
- }else if(open||sandbelt||cypress||coastalPine){
+ }else if((open||sandbelt||cypress||coastalPine)&&!championshipLinks){
   const thin=style==='cape'||cliffs
   for(const side of [-1,1]){
    for(let v=-5;v<pin+30;v+=8+r()*21){
@@ -488,19 +489,24 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    }
   }
  }
+ // Native coastal scrub is sparse and set beyond the fescue.
+ if(style==='kiawah')for(const side of [-1,1])for(let v=4;v<pin+18;v+=31+r()*38){
+  const x=axis(v)+side*(40+22*r())
+  for(let j=0;j<3;j++)shrub(x+j*1.8,v+r()*7,.5+.65*r(),0)
+ }
  // Fescue follows the mowing boundary in broken drifts. Favor warm seed heads
  // at the coast and a deeper mix on the woodland courses.
  const tawny=[0xc1aa68,0xddd59c,0xd5bf77,0xb68d4e]
  const meadow=[0x84a341,0x99b44b,0x7a9b37,0xa5b44e,0xb1b65a]
- for(let v=-7;v<pin+10;v+=2.4+r()*3.6){
+ for(let v=-7;v<pin+10;v+=championshipLinks?5.5+r()*9.5:2.4+r()*3.6){
   for(const side of [-1,1]){
    const mid=axis(v)
-   let outer=mid+side*(19+6*r()+2*cos(.081*v))
+   let outer=mid+side*(championshipLinks?30+17*r()+4*cos(.081*v):19+6*r()+2*cos(.081*v))
    if(!inland&&side===1)outer=coastAt(v)-1-r()*3
-   const gold=!inland||r()<(style==='kiawah'?.69:open?.92:sandbelt?.66:.14)
-   if(r()<(open?.06:augusta?.73:inland?.28:.09))continue
-   const scale=(.44+.61*r())*(open?1.35:1)
-   for(let i=0;i<(open?20:13);i++){
+   const gold=!inland||r()<(style==='oakmont'?.10:style==='straits'?.80:style==='kiawah'?.50:open?.92:sandbelt?.66:.14)
+   if(r()<(style==='oakmont'?.62:championshipLinks?.22:open?.06:augusta?.73:inland?.28:.09))continue
+   const scale=(.44+.61*r())*(style==='oakmont'?.55:championshipLinks?.92:open?1.35:1)
+   for(let i=0;i<(style==='oakmont'?7:championshipLinks?10:open?20:13);i++){
     const u=outer+(r()-.5)*(open?10:3.5),z=v+r()*6
     if(abs(u-axis(z))<16||u>=coastAt(z)-.55||surface(u,z)!=='Rough'||style&&isSea(u,z))continue
     const size=scale*(.46+.72*r())

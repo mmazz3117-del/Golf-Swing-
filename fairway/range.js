@@ -1,6 +1,6 @@
-import {clubModel,ballFlights} from './club-models.js?v=12.1.19'
-import {clubs,forecast} from './flight.js?v=12.1.19'
-import {performanceFor} from './fittings.js?v=12.1.19'
+import {clubModel,ballFlights} from './club-models.js?v=12.1.20'
+import {clubs,forecast} from './flight.js?v=12.1.20'
+import {performanceFor} from './fittings.js?v=12.1.20'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
