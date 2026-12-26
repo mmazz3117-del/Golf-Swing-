@@ -69,3 +69,7 @@ body:is(.busy,.timing,.striking,.replaying,.flyingOver) #quickCoach{display:none
 #welcomeSelect :is(#resumeMinis,#quickTee) small{font:600 11px system-ui;text-transform:none;letter-spacing:0;color:#d9e7da;text-align:right}
 #welcomeSelect #resumeMinis{background:linear-gradient(145deg,#405981,#293f60);border-color:#b0c1e1a0}
 @media(max-height:670px){#welcomeActions{gap:7px}.welcome-footer a{min-height:36px}}
+
+/* Online friends use a separate, private-room beta and do not touch solo saves. */
+#welcomeSelect #chooseOnline{min-height:60px;flex-direction:column;gap:3px;background:linear-gradient(145deg,#4c658d,#304d70);border-color:#b7cdecac;color:#fff;font-size:17px;font-weight:750}
+#welcomeSelect #chooseOnline small{font:600 11px/1.4 system-ui;color:#e1ecfa;letter-spacing:0;text-transform:none}

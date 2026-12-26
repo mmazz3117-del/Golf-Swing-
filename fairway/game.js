@@ -1,18 +1,18 @@
-import {fullDriverTarget} from './tee-strategy.js?v=12.1.15'
+import {fullDriverTarget} from './tee-strategy.js?v=12.1.16'
 import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop,paradiseMap} from './paradise.js?v=12.1.7'
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.15'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.15'
-import {driveFollow,flightBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=12.1.15'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.16'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.16'
+import {driveFollow,flightBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=12.1.16'
 import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=11.12.19'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
 import {extendBag,woodSwing} from './club-models.js?v=11.12.22'
-import {shotReaction,reactionGesture,celebrationDuration,finishGesture,cutawayEnabled,landingCutaway,reactionAngle} from './shot-reactions.js?v=12.1.15'
+import {shotReaction,reactionGesture,celebrationDuration,finishGesture,cutawayEnabled,landingCutaway,reactionAngle} from './shot-reactions.js?v=12.1.16'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee,introClipPlanes} from './course-intro.js?v=12.1.6'
-import {finishCamera} from './player-camera.js?v=12.1.15'
+import {finishCamera} from './player-camera.js?v=12.1.16'
 import {greenDirector} from './live-green.js?v=12.1.1'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.19'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
@@ -28,7 +28,7 @@ import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=12.1.9'
 import {landingCamera} from './cutaway.js?v=12.1.1'
 import {equipLook,showLookFrame} from './looks.js?v=11.12.19'
-import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.15'
+import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.16'
 import {bentgrass} from './bentgrass.js?v=10.6'
 import {fitBag,performanceFor,timingBonus} from './fittings.js?v=11.12.22'
 import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=12.1.9'
@@ -41,7 +41,7 @@ import {portraits} from './field-update.js?v=12.1.9'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
 import {playRival} from './rival.js?v=11.12.22'
 import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels,miniFormat} from './mini-tour.js?v=12.1.9'
-import {createWoods} from './woods.js?v=12.1.15'
+import {createWoods} from './woods.js?v=12.1.16'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=11.6'
 import {createAir} from './air.js?v=9.9'
@@ -102,7 +102,7 @@ const local=paradiseData?paradiseData.course:lunar?lunarCourse:prehistoric?prehi
  // pin, playable polygons or stored coordinates. The separated DEM files
  // only load when the corresponding course is played.
 const localReliefIds=['triggs','swansea','ledgemont','fall-river','segregansett','hazelton','parker']
-const localRelief=localReliefIds.includes(slug)?await fetch('./'+slug+'-relief.json?v=12.1.15').then(r=>r.ok?r.json():null).catch(()=>null):null
+const localRelief=localReliefIds.includes(slug)?await fetch('./'+slug+'-relief.json?v=12.1.16').then(r=>r.ok?r.json():null).catch(()=>null):null
 if(localRelief?.holes?.length===local.holes.length){
  local.terrain={source:localRelief.source,url:localRelief.url}
  // Optional source data must never stop an older cached game from starting.
@@ -331,7 +331,7 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.15'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.16'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -358,7 +358,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.15')
+ u.searchParams.set('v','12.1.16')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -4692,7 +4692,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.15')
+ home.searchParams.set('v','12.1.16')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4831,8 +4831,8 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.15'))
- else location.assign(homeScreenURL(location.href,'12.1.15'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.16'))
+ else location.assign(homeScreenURL(location.href,'12.1.16'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.

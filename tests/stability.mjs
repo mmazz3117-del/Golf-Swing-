@@ -64,7 +64,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.15/)
+ assert.match(html,/V12\.1\.16/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -1203,4 +1203,14 @@ check('All seven legacy New England courses have aligned measured terrain while 
   }
  }
  assert.equal(count,117)
+})
+
+check('Online Friends beta is only shown in Competition and opens an isolated server',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+ const launch=readFileSync(new URL('../fairway/launch.js',import.meta.url),'utf8')
+ const main=html.split('id="welcomeActions"')[1].split('id="welcomeSelect"')[0]
+ assert.doesNotMatch(main,/chooseOnline/)
+ assert.match(html,/id="chooseOnline" hidden>Online Friends <small>Beta/)
+ assert.ok(launch.includes("by('chooseOnline').hidden=by('chooseDaily').hidden=by('chooseMini').hidden=mode!=='competition'"))
+ assert.ok(launch.includes("by('chooseOnline').onclick=()=>location.assign('https://on-par-links-online.onparlinksfeedback.workers.dev/')"))
 })

@@ -16,9 +16,9 @@
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.15">
+<link rel="modulepreload" href="./launch.js?v=12.1.16">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
-<link rel="stylesheet" href="./first-tee.css?v=12.1.15">
+<link rel="stylesheet" href="./first-tee.css?v=12.1.16">
 <link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
 <link rel="modulepreload" href="./studio.js?v=11.12.26">
 <link rel="modulepreload" href="./catalog-art.js?v=11.7">
@@ -444,7 +444,7 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
 </style>
-<link rel="stylesheet" href="./ceremony.css?v=12.1.15"></head>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.16"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -698,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.15</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.16</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -810,6 +810,7 @@ body.islandIntro #overlay{visibility:hidden}
    <button id="learnToPlay" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2zM12 7v14"/></svg>Learn to Play</button>
    <button id="choosePractice" hidden>Practice any hole <small>Pick a course &amp; hole</small></button>
    <button id="chooseSpecialty" hidden>Specialty Courses <small>Beyond the usual fairway</small></button>
+   <button id="chooseOnline" hidden>Online Friends <small>Beta · 2–4 players · Private rooms</small></button>
    <button id="chooseDaily" hidden aria-haspopup="dialog">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v5q0 8-6 8T6 8ZM6 5H2v2q0 5 6 5M18 5h4v2q0 5-6 5M12 16v5m-5 0h10"/></svg>
     <span>Daily Three</span><span id="dailyDetail">3 holes · Par 12</span>
@@ -844,8 +845,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-footer" id="welcomeFooter"><a id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com">Send feedback</a><span aria-hidden="true">·</span><span class="welcome-version">V12.1.15</span></div>
+  <div class="welcome-footer" id="welcomeFooter"><a id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com">Send feedback</a><span aria-hidden="true">·</span><span class="welcome-version">V12.1.16</span></div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.15" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.16" onerror="errorLoading()"></script></body></html>
