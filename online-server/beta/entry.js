@@ -1,0 +1,1 @@
+import('./game-online.js?v=online-0.2').catch(error=>{console.error(error);document.querySelector('#load').textContent='Unable to open online round. Return to the lobby and try again.';const a=document.createElement('a');a.href='/';a.textContent='Return to lobby';a.style.color='#ffe1a0';document.querySelector('#load').append(a)});

@@ -8,7 +8,7 @@ export function code(){
 export function token(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');}
 export async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');}
 export function snapshot(room) {
- return {code:room.code,phase:'lobby',created:room.created,expires:room.expires,revision:room.revision,players:room.players.map(({id,name,host,ready})=>({id,name,host,ready})),maxPlayers:4};
+ return {code:room.code,phase:room.match?.phase||'lobby',match:room.match||null,created:room.created,expires:room.expires,revision:room.revision,players:room.players.map(({id,name,host,ready})=>({id,name,host,ready})),maxPlayers:4};
 }
 export const ttl=2*60*60*1000;
 export function mutate(room,action,actor,body) {

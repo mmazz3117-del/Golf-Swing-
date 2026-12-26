@@ -3,6 +3,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-25",
   "workers_dev": true,
+  "preview_urls": false,
+  "assets": {"directory":"./public","binding":"ASSETS","run_worker_first":["/health","/rooms*"]},
   "durable_objects": {"bindings": [{"name": "ROOMS", "class_name": "GolfRoom"}]},
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["GolfRoom"]}]
 }
