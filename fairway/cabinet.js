@@ -1,12 +1,12 @@
 // Mini saves are reused on Play again. Keep each win by its original run
 // in the golfer's backed-up records, independent of the current round.
-import {catalog} from './play-courses.js?v=12.1.20'
+import {catalog} from './play-courses.js?v=12.1.21'
 import {miniFormat,miniLevels} from './mini-tour.js?v=12.1.9'
 import {careerBook,me,readEvent,seasonBoard,total,validPlayer} from './career.js?v=11.9.2'
 import {tourFor,levelFor} from './tour.js?v=11.6'
 import {relative} from './scoreboard.js?v=11.10.3'
 import {challenges,restoreChallenges} from './challenges.js?v=12.1.9'
-import {roomMarkup} from './trophy-room.js?v=12.1.20'
+import {roomMarkup} from './trophy-room.js?v=12.1.21'
 
 const goals=[10,25,50]
 const key=id=>'links.records.v1.'+id+'.minis'

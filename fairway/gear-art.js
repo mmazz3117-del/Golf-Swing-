@@ -3,79 +3,17 @@
 // one product. All placement is in local SVG units, including in landscape.
 const source=new URL('./art/equipment-v117.webp',import.meta.url).href
 const fittings=new URL('./art/fittings-v119.webp',import.meta.url).href
-// Original high-detail art from the pre-v12.1.18 catalog, reused at its
-// native framing. These are presentation-only finish options: no new 3D
-// geometry or bitmap replacement. The stock and original driver art is exact.
-// Each key has a deliberate base silhouette and a distinct finish.
-const clubFinishes={
- 'driver-stock':['equipment',0,3,0,1],
- 'driver-forgiving':['equipment',1,3,0,1],
- 'driver-tour':['equipment',2,3,0,1],
- 'driver-highlaunch':['fittings',1,0,-45,1.25],
- 'driver-stinger':['fittings',2,0,38,1.18],
- 'driver-coastmax':['fittings',0,0,0,1],
- 'driver-tourx':['fittings',3,0,0,1],
- 'driver-precision':['fittings',3,0,45,1.05],
- 'driver-launchpro':['fittings',2,0,-27,1.14],
- 'driver-linkspro':['fittings',1,0,63,1.14],
- 'driver-controlmax':['fittings',1,0,-96,1.18],
- 'driver-tourclassic':['fittings',3,0,170,1.02],
- 'driver-flymax':['fittings',2,0,-82,1.18],
- 'woods-standard':['fittings',0,0,0,1],
- miniDriverWood:['fittings',3,0,0,1],
- strong3:['fittings',3,0,45,1.06],
- tour4wood:['fittings',3,0,153,1.10],
- wood4:['fittings',1,0,0,1],
- wood5:['fittings',1,0,-62,1.12],
- wood6:['fittings',1,0,55,1.12],
- wood7:['fittings',2,0,0,1],
- wood8:['fittings',2,0,53,1.12],
- wood9:['fittings',3,0,-52,1.18],
- wood11:['fittings',2,0,-75,1.12],
- 'hybrid-standard':['fittings',0,1,0,1],
- hybrid2:['fittings',1,1,0,1],
- hybrid3:['fittings',1,1,42,1.2],
- hybridPunch:['fittings',3,1,0,1],
- hybrid4:['fittings',2,1,0,1],
- rescue5:['fittings',3,1,135,1.12],
- hybrid5:['fittings',3,1,37,1.10],
- hybrid6:['fittings',1,1,-86,1.2],
- hybrid7:['fittings',2,1,-70,1.16],
- hybrid8:['fittings',2,1,52,1.13],
- 'irons-standard':['fittings',0,2,0,1],
- drivingIron:['fittings',3,2,0,1],
- iron3:['fittings',2,2,0,1],
- utility4:['fittings',3,2,156,1.02],
- iron4:['fittings',1,2,0,1],
- utility5:['fittings',3,2,45,1.08],
- iron6:['fittings',2,2,63,1.12],
- ironP7:['fittings',1,2,60,1.15],
- tour7:['fittings',0,2,126,1.24],
- iron8:['fittings',3,2,-56,1.13],
- ironP9:['fittings',0,2,42,1.24],
- 'wedges-standard':['fittings',0,3,0,1],
- wedge46:['fittings',1,3,0,1],
- wedge48:['fittings',0,3,25,1.15],
- wedge50:['fittings',1,3,46,1.12],
- wedge52:['fittings',2,3,0,1],
- wedge54:['fittings',1,3,-70,1.16],
- wedge56:['fittings',2,3,-45,1.12],
- wedge56tour:['fittings',3,3,0,1],
- wedge58:['fittings',2,3,58,1.12],
- wedge60:['fittings',3,3,131,1.05],
- wedge62:['fittings',3,3,-40,1.08],
- wedge64:['fittings',3,3,42,1.10],
- 'putter-0':['fittings',0,4,0,1],
- 'putter-1':['fittings',1,4,0,1],
- 'putter-2':['fittings',2,4,0,1],
- 'putter-3':['fittings',3,4,0,1]
-}
+// Club finishes are baked into the original photographic pixels. This is
+// intentionally a normal WebP atlas, not an SVG/CSS hue filter: iOS Safari
+// does not consistently apply a CSS filter to nested SVG <image> elements.
+const clubFinishSource=new URL('./art/club-finishes-v12121.webp',import.meta.url).href
+const clubKeys=["driver-stock","driver-forgiving","driver-tour","driver-highlaunch","driver-stinger","driver-coastmax","driver-tourx","driver-precision","driver-launchpro","driver-linkspro","driver-controlmax","driver-tourclassic","driver-flymax","woods-standard","miniDriverWood","strong3","tour4wood","wood4","wood5","wood6","wood7","wood8","wood9","wood11","hybrid-standard","hybrid2","hybrid3","hybridPunch","hybrid4","rescue5","hybrid5","hybrid6","hybrid7","hybrid8","irons-standard","drivingIron","iron3","utility4","iron4","utility5","iron6","ironP7","tour7","iron8","ironP9","wedges-standard","wedge46","wedge48","wedge50","wedge52","wedge54","wedge56","wedge56tour","wedge58","wedge60","wedge62","wedge64","putter-0","putter-1","putter-2","putter-3"]
+const clubIndex=new Map(clubKeys.map((key,i)=>[key,i]))
 export function clubCatalogArt(key){
- if(!Object.hasOwn(clubFinishes,key))return ''
- const [sheet,col,row,hue,saturation]=clubFinishes[key],x=col*144,y=row*100
- const width=sheet==='equipment'?432:576
- const filter=hue||saturation!==1?' style="filter:hue-rotate('+hue+'deg) saturate('+saturation+')"':''
- return '<svg class="kitArt" data-club-art="'+key+'" viewBox="0 0 144 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><svg style="width:144px;height:100px;overflow:hidden" viewBox="'+x+' '+y+' 144 100"><image href="'+(sheet==='equipment'?source:fittings)+'"'+filter+' width="'+width+'" height="900"/></svg></svg>'
+ const i=clubIndex.get(key)
+ if(i===undefined)return ''
+ const x=i%8*144,y=Math.floor(i/8)*100
+ return '<svg class="kitArt" data-club-art="'+key+'" viewBox="0 0 144 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><svg style="width:144px;height:100px;overflow:hidden" viewBox="'+x+' '+y+' 144 100"><image href="'+clubFinishSource+'" width="1152" height="'+Math.ceil(clubKeys.length/8)*100+'"/></svg></svg>'
 }
 const parts=['woods','hybrid','irons','wedges','putter','grip','ball','shoes','glove']
 const models={ballType:['stock','soft','distance']}
