@@ -64,7 +64,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.17/)
+ assert.match(html,/V12\.1\.18/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -1254,4 +1254,23 @@ check('All 54 new championship holes use official scorecard totals and mapped pl
    assert.ok(t.y+(t.samples.length/t.w-1)*t.step>=h.pin)
   }
  }
+})
+
+import {clubCatalogArt,gearArt} from '../fairway/gear-art.js'
+import {modelStore} from '../fairway/shop-floor.js'
+check('Every shop club uses a unique stable artwork slot, including stock clubs',()=>{
+ const keys=[...clubModels.map(m=>m.id),...['woods','hybrid','irons','wedges'].map(f=>f+'-standard'),...products.driver.map(([id])=>'driver-'+id),...Array.from({length:4},(_,i)=>'putter-'+i)]
+ const art=keys.map(clubCatalogArt)
+ assert.ok(art.every(a=>a.includes('club-catalog-v12118.webp')))
+ const crop=art.map(a=>a.match(/viewBox="(\d+ \d+ 144 100)"><image/)[1])
+ assert.equal(new Set(crop).size,keys.length)
+ assert.ok(existsSync(new URL('../fairway/art/club-catalog-v12118.webp',import.meta.url)))
+ for(const family of ['woods','hybrid','irons','wedges']){
+  const h=clubModelStore({points:3441,owned:[],clubChoices:{}},family,'standard')
+  for (const m of clubModels.filter(c=>c.family===family)) assert.ok(h.includes('data-club-art="'+m.id+'"'))
+  assert.ok(h.includes('data-club-art="'+family+'-standard"'))
+ }
+ const h=modelStore({points:3441,owned:[],driver:'stock'},'driver','stock',products.driver)
+ for (const [id] of products.driver) assert.ok(h.includes('data-club-art="driver-'+id+'"'))
+ for(let i=0;i<4;i++)assert.ok(gearArt('putter',i).includes('data-club-art="putter-'+i+'"'))
 })

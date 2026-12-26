@@ -1,6 +1,6 @@
 // Mini saves are reused on Play again. Keep each win by its original run
 // in the golfer's backed-up records, independent of the current round.
-import {catalog} from './play-courses.js?v=12.1.17'
+import {catalog} from './play-courses.js?v=12.1.18'
 import {miniFormat,miniLevels} from './mini-tour.js?v=12.1.9'
 import {careerBook,me,readEvent,seasonBoard,total,validPlayer} from './career.js?v=11.9.2'
 import {tourFor,levelFor} from './tour.js?v=11.6'

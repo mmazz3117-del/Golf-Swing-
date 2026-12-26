@@ -1,7 +1,7 @@
-import {clubModels} from './club-models.js?v=12.1.17'
+import {clubModels} from './club-models.js?v=12.1.18'
 import {cast} from './cast.js?v=11.9.2'
-import {gearArt} from './gear-art.js?v=12.1.17'
-import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=12.1.17'
+import {gearArt,clubCatalogArt} from './gear-art.js?v=12.1.18'
+import {fittings,ownedLevel,fittedLevel,equipmentNames,fittingOffer} from './fittings.js?v=12.1.18'
 export const count=n=>n.toLocaleString('en-US')
 export const actor=id=>cast.find(c=>c.id===id)
 const groups={links:'Everyday',stars:'Spotlight',classic:'Classics'}
@@ -146,7 +146,7 @@ export function clubModelStore(p,family,preview){
  const equipped=p.clubChoices?.[family]||'standard'
  const id=preview||equipped
  const model=variants.find(m=>m.id===id)
- const art=m=>gearArt(family,m?.art??0)
+ const art=m=>clubCatalogArt(m?.id||family+'-standard')
  const owned=m=>p.owned.includes(m.id)
  const selected=id===equipped
  const detail=model?model.detail+' Stock full-swing range: '+model.yards+' yd before fittings.':'Your standard '+stock+' stays in the bag. You can add one extra '+({woods:'wood',hybrid:'hybrid',irons:'iron',wedges:'wedge'}[family])+' to play alongside it.'

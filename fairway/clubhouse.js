@@ -1,22 +1,22 @@
-import {rackChoice} from './wardrobe-rack.js?v=11.12.19'
+import {rackChoice} from './wardrobe-rack.js?v=12.1.18'
 import {restoreChallenges,settleChallenges} from './challenges.js?v=12.1.9'
-import {clubModel,restoreClubChoices} from './club-models.js?v=12.1.17'
+import {clubModel,restoreClubChoices} from './club-models.js?v=12.1.18'
 import {exportSave} from './save-backup.js?v=11.9.2'
 // One main golfer. Keep the original save keys for returning players and pass & play.
 import {careerBook,validPlayer} from './career.js?v=11.9.2'
-import {editGolfer} from './my-golfer.js?v=12.1.17'
+import {editGolfer} from './my-golfer.js?v=12.1.18'
 import {restoreSponsor,signSponsor,rewardSponsor,sponsorStrip} from './sponsors.js?v=11.6.1'
-import {outfits, previewLook} from './looks.js?v=11.12.19'
-import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=12.1.17'
-import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=11.12.19'
-import {venueArt} from './catalog-art.js?v=12.1.17'
-import {catalog} from './play-courses.js?v=12.1.17'
-import {recordsPanel,savedChallengeRounds} from './records.js?v=12.1.9'
-import {recoverMiniWins} from './cabinet.js?v=12.1.9'
-import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=12.1.17'
+import {outfits, previewLook} from './looks.js?v=12.1.18'
+import {restoreKit,restoreFavorites,outfitSnapshot,matchesLook,collectionFor,changeStyle,productFor,creator,locker,shop,accessoryStore,wardrobeTabs,appearanceControl,escapeText as esc} from './studio.js?v=12.1.18'
+import {wardrobeKeys,usesTailoredRig,golferRenderMode,switchCharacter,clothingSnapshot} from './wardrobe.js?v=12.1.18'
+import {venueArt} from './catalog-art.js?v=12.1.18'
+import {catalog} from './play-courses.js?v=12.1.18'
+import {recordsPanel,savedChallengeRounds} from './records.js?v=12.1.18'
+import {recoverMiniWins} from './cabinet.js?v=12.1.18'
+import {fittings,ownedLevel,fittedLevel,fitModel,fittingOffer,equipmentNames} from './fittings.js?v=12.1.18'
 import {settleRewards,restoreRewards} from './rewards.js?v=11.9.2'
 import {asCharacter,personalLook,characterEditFields,isClassic} from './cast.js?v=11.9.2'
-import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=12.1.17'
+import {actor,firstIn,characterStage,upgradeStore,colorStore,clubModelStore,baseNotice,count} from './shop-floor.js?v=12.1.18'
 const $=id=>document.getElementById(id)
 const SAVE='links.club.v1'
 const modes=['solo','cpu','local']
@@ -328,14 +328,14 @@ export function clubhouse(){
    panel.querySelectorAll('[data-actor]').forEach(c=>{
     c.classList.toggle('mirrored',p.left)
     const candidate=switchCharacter(p,c.dataset.actor)
-    if(c.dataset.full&&useRig(candidate))import('./wardrobe-preview.js?v=11.12.22')
+    if(c.dataset.full&&useRig(candidate))import('./wardrobe-preview.js?v=12.1.18')
      .then(({showWardrobe})=>showWardrobe(c,editorPreview(candidate)))
      .then(ok=>{if(!ok&&c.isConnected)previewLook(c,candidate,'full')})
      .catch(()=>{if(c.isConnected)previewLook(c,candidate,'full')})
     else previewLook(c,candidate,c.dataset.full?'full':'head')
    })
    const wardrobeCanvas=$('wardrobePlayer')
-   if(wardrobeCanvas&&useRig(p))import('./wardrobe-preview.js?v=11.12.22')
+   if(wardrobeCanvas&&useRig(p))import('./wardrobe-preview.js?v=12.1.18')
     .then(({showWardrobe})=>showWardrobe(wardrobeCanvas,editorPreview(p)))
     .then(ok=>{if(!ok&&wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
     .catch(()=>{if(wardrobeCanvas.isConnected)previewLook(wardrobeCanvas,editorPreview(p),'full')})
@@ -344,7 +344,7 @@ export function clubhouse(){
    if(studio){
     const fitting=tab==='outfits'?{...p,look:preview||p.look,outfitChosen:!!preview||p.outfitChosen}:null
     const kit=fitting?editorPreview(fitting):editorPreview(p)
-    if(studio.dataset.crop==='full'&&useRig(kit))import('./wardrobe-preview.js?v=11.12.22')
+    if(studio.dataset.crop==='full'&&useRig(kit))import('./wardrobe-preview.js?v=12.1.18')
      .then(({showWardrobe})=>showWardrobe(studio,kit))
      .then(ok=>{if(!ok&&studio.isConnected)previewLook(studio,kit,'full')})
      .catch(()=>{if(studio.isConnected)previewLook(studio,kit,'full')})

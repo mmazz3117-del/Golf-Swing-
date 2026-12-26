@@ -1,6 +1,6 @@
 import {trophyCase} from './challenges.js?v=12.1.9'
-import {trophyCabinet} from './cabinet.js?v=12.1.9'
-import {catalog} from './play-courses.js?v=12.1.17'
+import {trophyCabinet} from './cabinet.js?v=12.1.18'
+import {catalog} from './play-courses.js?v=12.1.18'
 
 // Completed cards belong to a golfer, independent of the active match save.
 // Keep a separate best for each course even when the card leaves the list.

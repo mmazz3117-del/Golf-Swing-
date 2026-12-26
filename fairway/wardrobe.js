@@ -17,9 +17,9 @@ export function restoreWardrobe(old={}){
 }
 export const hasWardrobe=p=>!!p&&(wardrobeKeys.some(k=>!!p[k]&&p[k]!==Object.keys(wardrobe[k])[0])||
  ['wide','beanie','flatcap'].includes(p.hat)||['round','whiteframe'].includes(p.shades)||['tan','roseglove'].includes(p.glove))
-// The expanded shapes require a rig; do not activate it silently when
-// a photo golfer tries on clothes. The player's identity and rack choices
-// survive either render mode, including old saves.
+// Realistic swing photos now support the lower-garment and footwear shapes.
+// The optional rig continues to support the full range of wardrobe details.
+// Never switch modes silently; both preserve the player and saved choices.
 export const golferRenderMode=p=>p?.renderMode==='tailored'?'tailored':'realistic'
 export const usesTailoredRig=p=>golferRenderMode(p)==='tailored'&&hasWardrobe(p)
 // Switching actors always starts with their own wardrobe, not the former golfer’s.

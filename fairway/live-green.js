@@ -1,4 +1,4 @@
-import {createGolfer} from './golfer.js?v=12.1.1'
+import {createGolfer} from './golfer.js?v=12.1.18'
 
 // One reverse angle on the actual roll, selected before impact. Look past
 // the cup toward the golfer. The ball crosses the frame and grows as it

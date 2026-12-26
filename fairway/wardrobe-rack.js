@@ -1,5 +1,6 @@
-import {swatches} from './wardrobe.js?v=11.12.19'
-import {productArt} from './catalog-art.js?v=12.1.17'
+import {footwearPhoto} from './wardrobe-shoes.js?v=12.1.18'
+import {swatches} from './wardrobe.js?v=12.1.18'
+import {productArt} from './catalog-art.js?v=12.1.18'
 const group=(key,rows)=>rows.map(([name,style,color,pattern])=>({name,style,color,pattern,kind:key,
  ...(key==='headwear'?{kit:{hat:style,hatColor:color||'auto'}}:
  key==='tops'?{kit:{topStyle:style,topColor:color||'auto',topPattern:pattern||'auto'}}:
@@ -78,7 +79,15 @@ export function rackArt(item,baseColor){
  const tint=swatches[color]||baseColor||'#f4efe3'
  if(kind==='headwear'&&style==='none')return '<span class="rackNone" aria-hidden="true">∅</span>'
  if(kind==='headwear'&&!['wide','beanie','flatcap'].includes(style))return productArt('hat',style,style==='bucket'&&!color?'#fff4d9':tint)
- if(kind==='footwear'&&style==='golf'&&!color)return productArt('shoes',pattern||'white')
+ if(kind==='footwear'){
+  if(style==='golf'&&!color){
+   const n=({white:0,brown:1,navy:2,neon:3})[pattern||'white']??0
+   const photo=new URL('./art/golf-wardrobe-v12118.webp',import.meta.url).href
+   return '<svg viewBox="0 0 144 100" class="productArt" aria-hidden="true" focusable="false"><svg width="144" height="100" viewBox="'+(n*144)+' 0 144 100"><image href="'+photo+'" width="576" height="100"/></svg></svg>'
+  }
+  const photo=footwearPhoto(style,color)
+  if(photo)return '<svg viewBox="0 0 120 96" class="productArt" aria-hidden="true" focusable="false"><ellipse cx="60" cy="87" rx="42" ry="4" fill="#223b44" opacity=".10"/><image href="'+photo+'" x="5" y="3" width="110" height="84" preserveAspectRatio="xMidYMax meet"/></svg>'
+ }
  const key=style==='golf'?'sneakers':style,d=shapes[key],n='rack-'+(++serial)
  if(!d)return ''
  const tex=pattern==='stripe'?'<path d="M0 6H18" stroke="#fff" stroke-width="1.2" opacity=".61"/>':pattern==='plaid'?

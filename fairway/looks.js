@@ -1,5 +1,6 @@
+import {preparePhotoWardrobe,replaceLowerBody,fitPhotoShoes} from './photo-wardrobe.js?v=12.1.18'
 import {asCharacter,cast,playerKits} from './cast.js?v=11.9.2'
-import {photoWardrobe} from './wardrobe.js?v=11.12.19'
+import {photoWardrobe} from './wardrobe.js?v=12.1.18'
 // Shared colors for Clubhouse portraits, live golfers and replays.
 export const outfits=[
  {id:'tide',name:'Harbor teal',shirt:'#05a6b1',cap:'#ffffff'},
@@ -44,7 +45,8 @@ function style(player){
   skin:valid(p.skin)?p.skin:'',hair:p.hair||'short',
   hairColor:valid(p.hairColor)?p.hairColor:'#302018',
   hat:p.hat||'match',beard:p.beard||'none',shades:p.shades||'none',
-  glove:p.glove||'white',shoes:p.shoes||'white',shoeTint:p.shoeTint}
+  glove:p.glove||'white',shoes:p.shoes||'white',shoeTint:p.shoeTint,
+  bottomStyle:p.bottomStyle||'trousers',bottomPattern:p.bottomPattern||'solid',shoeStyle:p.shoeStyle||'golf',shoeColor:p.shoeColor||'auto'}
  // If a card cannot load its 3D portrait, the photo still wears its colors.
  if(valid(p.shirt)&&valid(p.cap)){
   const {shirt,cap,pants,pattern,accent,number}=p
@@ -137,7 +139,7 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
  const [hx,hy,angle]=pose,co=Math.cos(angle),si=Math.sin(angle)
  const [gx,gy]=hands[cell],skin=kit.skin&&ramp(kit.skin),hair=ramp(kit.hairColor)
  const glove=Object.hasOwn(gloves,kit.glove)&&ramp(gloves[kit.glove])
- const shoe=kit.shoeTint?ramp(kit.shoeTint):Object.hasOwn(shoes,kit.shoes)&&ramp(shoes[kit.shoes])
+ const shoe=kit.shoeStyle==='golf'&& (kit.shoeTint?ramp(kit.shoeTint):Object.hasOwn(shoes,kit.shoes)&&ramp(shoes[kit.shoes]))
  const fadeTone=ramp(kit.skin||'#bf8157')
  const woman=kit.preset==='woman'
  const cuff=(woman?wristWomen:wristMen)[cell]
@@ -228,6 +230,18 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
     mix=limit((sy-belt)/3)*limit((125-v)/23)
     light=v<24?v*.022:.528+(v-24)*.0098
     color=pants
+    if(kit.bottomPattern==='plaid'||kit.bottomPattern==='stripe'||kit.bottomPattern==='dots'||kit.bottomPattern==='floral'){
+     const d=sy+(sx-150)*(cell===2||cell===3?.16:0)
+     let mark=0
+     if(kit.bottomPattern==='plaid')mark=Math.max(1-Math.abs(sx-24*Math.round(sx/24))/3,1-Math.abs(d-24*Math.round(d/24))/3)
+     else if(kit.bottomPattern==='stripe')mark=1-Math.abs(d-19*Math.round(d/19))/2
+     else{const x=sx%21-10.5,y=d%19-9.5;mark=(kit.bottomPattern==='floral'?4:2.3)-Math.hypot(x,y)}
+     if(mark>0){
+      const idx=3*Math.max(0,Math.min(511,Math.round(light*256))),white=ramp('#f3ebda')
+      for(let j=0;j<3;j++)p[i+j]+=mix*(pants[idx+j]+(white[idx+j]-pants[idx+j])*limit(mark)*.56-p[i+j])
+      continue
+     }
+    }
    }else if(g>r+4&&b>r+4&&sy<570){
     mix=limit((Math.min(g,b)-r-4)/24)*limit((g-r-.88*(b-g)-2)/14)
     if(!mix||kit.id==='tide')continue
@@ -289,7 +303,7 @@ function dye(frame,cell,kit,pose,scale,x0=0,y0=0){
      color=hair;light=.43+Math.min(1,v/65)
      mix=limit((147-r)/71)
     }
-   }else if(skin&&r>g+4&&g>b+1&&(sy<660||sy>924&&sy<968)){
+   }else if(skin&&r>g+4&&g>b+1&&(sy<660||sy>924&&sy<968||kit.bottomStyle!=='trousers'&&sy>610&&sy<974&&sx<355)){
     // Preserve the original specular highlights and shadows.
     mix=limit((r-g-2)/18)
     color=skin;light=(r*.68+g*.32)/199
@@ -525,13 +539,15 @@ function canvas2d(width,height,reading=false){
  return canvas.getContext('2d',{willReadFrequently:reading})
 }
 let studio
-function paint(image,kit,cell,scale){
+function paint(image,kit,cell,scale,wardrobe){
  const c=scale===1?(studio??=canvas2d(740,1110,true)):canvas2d(740*scale,1110*scale,true)
  const {width:w,height:h}=c.canvas
  c.clearRect(0,0,w,h)
  c.drawImage(image,cell%4*740,(cell>>2)*1110,740,1110,0,0,w,h)
  const pose=kit.preset==='woman'?women[cell]:heads[cell]
+ replaceLowerBody(c,wardrobe,kit,cell,scale)
  c.putImageData(dye(c.getImageData(0,0,w,h),cell,kit,pose,scale),0,0)
+ fitPhotoShoes(c,wardrobe,kit,cell,scale)
  c.save()
  c.scale(scale,scale);c.translate(pose[0],pose[1]);c.rotate(pose[2])
  hairStyle(c,kit,cell)
@@ -586,8 +602,9 @@ export async function previewLook(canvas,player,mode='full'){
   }
  }
  const kit=style(player)
- const image=await source(kit.preset).catch(()=>null)
+ const [image,wardrobe]=await Promise.all([source(kit.preset).catch(()=>null),preparePhotoWardrobe(kit)])
  if(!image||requests.get(canvas)!==request)return false
+ if(!wardrobe.ready&&mode==='full')console.warn('Selected wardrobe art could not load; the saved outfit is unchanged.')
  if(mode==='glove'){
   // The finish shows the back of the lead hand above the right shoulder,
   // even when the trailing hand hides it on the grip at address.
@@ -598,9 +615,9 @@ export async function previewLook(canvas,player,mode='full'){
   ctx.drawImage(paint(image,kit,7,1),61,187,142,142,0,0,210,210)
   return true
  }
- if(kit.key!==portraitKey){
-  paint(image,kit,1,1)
-  portraitKey=kit.key
+ if(kit.key!==portraitKey||!wardrobe.ready){
+  paint(image,kit,1,1,wardrobe)
+  portraitKey=wardrobe.ready?kit.key:undefined
  }
  const rise=kit.height*-49
  const views={
@@ -637,8 +654,8 @@ function recycle(detach=false){
 export function showLookFrame(next){
  cell=next
  if(!active||active.cell===cell)return
- const {ctx,shade,image,kit,frames}=active
- const frame=frames[cell]??=paint(image,kit,cell,.6)
+ const {ctx,shade,image,kit,frames,wardrobe}=active
+ const frame=frames[cell]??=paint(image,kit,cell,.6,wardrobe)
  fit(ctx,frame,kit,cell)
  if(shade){
   shade.clearRect(0,0,222,333)
@@ -660,20 +677,20 @@ export async function equipLook(player,el=document.getElementById('swing')){
  // Never let the previous character stand in when a new sheet loads.
  if(el.parentElement?.style)el.parentElement.style.visibility=''
  if(!player){recycle(true);return true}
- if(active?.el===el&&active.kit.key===kit.key&&active.kit.build===kit.build&&active.kit.height===kit.height)return true
+ if(active?.el===el&&active.kit.key===kit.key&&active.kit.build===kit.build&&active.kit.height===kit.height&&active.wardrobe?.ready)return true
  const holder=el.parentElement
  if(holder?.style)holder.style.visibility='hidden'
- const image=await source(kit.preset).catch(()=>source(kit.preset).catch(()=>null))
+ const [image,wardrobe]=await Promise.all([source(kit.preset).catch(()=>source(kit.preset).catch(()=>null)),preparePhotoWardrobe(kit)])
  if(token!==requestId)return false
  if(!image){recycle(true);return false}
  if(holder?.style)holder.style.visibility=''
  if(active&&active.el!==el)recycle(true)
- else if(active?.kit.key!==kit.key)recycle()
+ else if(active?.kit.key!==kit.key||!active?.wardrobe?.ready)recycle()
  const ctx=active?.ctx||layer(el,444,666)
  if(!ctx)return false
  const shade=active?.shade||layer(el.parentElement?.querySelector('#shade'),222,333)
  const frames=active?.frames||[]
- active={kit,el,ctx,shade,image,frames}
+ active={kit,el,ctx,shade,image,frames,wardrobe}
  showLookFrame(cell)
  return true
 }
@@ -681,7 +698,7 @@ export async function equipLook(player,el=document.getElementById('swing')){
 // Both broadcast rigs start with the very same wardrobe and photograph as
 // the swing. Copy out of the shared studio before any other portrait runs.
 export async function finishSource(player,followThrough,live){
- const kit=style(player),image=await source(kit.preset).catch(()=>null)
+ const kit=style(player),[image,wardrobe]=await Promise.all([source(kit.preset).catch(()=>null),preparePhotoWardrobe(kit)])
  if(!image||!live())return null
  const ctx=canvas2d(740,1110)
  if(!ctx)return null
@@ -689,7 +706,7 @@ export async function finishSource(player,followThrough,live){
  const separateHair=kit.hair==='pony'||(!followThrough&&kit.hair==='bun')
  const body=separateHair?{...kit,hair:'short'}:kit
  portraitKey=undefined
- ctx.drawImage(paint(image,body,cell,1),0,0)
+ ctx.drawImage(paint(image,body,cell,1,wardrobe),0,0)
  let glove
  if(!followThrough){
   // The lead hand is visible from the back in the final swing pose.
