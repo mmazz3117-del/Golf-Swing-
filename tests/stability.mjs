@@ -64,7 +64,7 @@ check('Post-shot fallback and first-tee sound control are wired',()=>{
  assert.doesNotMatch(js,/puttObserver/)
  assert.match(html,/<button id="teeSound"[^>]+>Tap for sound/)
  assert.match(js,/teeSound'\)\.onclick=\(\)=>\{audio.unlock\(\)/)
- assert.match(html,/V12\.1\.16/)
+ assert.match(html,/V12\.1\.17/)
 })
 check('All relative module dependencies exist',()=>{
  const base=new URL('../fairway/',import.meta.url)
@@ -202,8 +202,8 @@ check('A fitted club survives reload only if owned and in the correct category',
  assert.ok(!extendBag(available('Rough',1,200),'Rough',saved).some(([,n])=>n==='7 wood'))
  for(const lie of ['Green','Sand'])assert.deepEqual(extendBag(available(lie,1,6),lie,saved),available(lie,1,6))
 })
-check('All 31 fitted-club range trials use real trajectories and unique club IDs',()=>{
- assert.equal(new Set(clubModels.map(m=>m.id)).size,31)
+check('All 40 fitted-club range trials use real trajectories and unique club IDs',()=>{
+ assert.equal(new Set(clubModels.map(m=>m.id)).size,40)
  for(const variant of clubModels){
   const shot=compare({variant,fit:performanceFor(null),test:'clean',miss:0})
   assert.notEqual(shot.trial.total,shot.stock.total)
@@ -235,9 +235,9 @@ check('After a Career hole both nines are visible without expanding details',()=
  assert.match(html,/<th>Thru<\/th>/)
  assert.match(html,/data-hole="18" data-player="0" data-score=""/)
 })
-check('Two additional driver models restore from a save and play differently',()=>{
- assert.equal(products.driver.length,10)
- for(const driver of ['highlaunch','stinger','coastmax','tourx','precision','launchpro','linkspro']){
+check('All premium driver models restore from a save and play differently',()=>{
+ assert.equal(products.driver.length,13)
+ for(const driver of ['highlaunch','stinger','coastmax','tourx','precision','launchpro','linkspro','controlmax','tourclassic','flymax']){
   assert.equal(restoreKit({driver},[driver]).driver,driver)
   const trial=compare({driver,test:'clean',miss:0,fit:performanceFor(null)})
   assert.notEqual(trial.trial.total,trial.stock.total)
@@ -918,8 +918,8 @@ check('Stable aerial depth range preserves precision without changing tee, putti
 
 import {catalog as playable} from '../fairway/play-courses.js'
 check('All 54 authored island holes have dry greens, bunkers and teeing stones; every par 4/5 has a safe continuous route',()=>{
- assert.equal(playable.length,40)
- assert.equal(playable.reduce((n,c)=>n+c.count,0),696)
+ assert.equal(playable.length,43)
+ assert.equal(playable.reduce((n,c)=>n+c.count,0),750)
  for(const entry of paradiseEntries){
   const holes=paradiseCourse(entry.id).course.holes
   assert.equal(holes.length,18)
@@ -1213,4 +1213,45 @@ check('Online Friends beta is only shown in Competition and opens an isolated se
  assert.match(html,/id="chooseOnline" hidden>Online Friends <small>Beta/)
  assert.ok(launch.includes("by('chooseOnline').hidden=by('chooseDaily').hidden=by('chooseMini').hidden=mode!=='competition'"))
  assert.ok(launch.includes("by('chooseOnline').onclick=()=>location.assign('https://on-par-links-online.onparlinksfeedback.workers.dev/')"))
+})
+
+check('Three new ball options restore only when owned and have real flight tradeoffs',()=>{
+ assert.equal(products.ballType.length,10)
+ const opts={x:0,z:0,dir:0,length:180,wind:[8,0],grade:[0,0],height:()=>0,surface:()=>'Fairway',clubName:'5 iron'}
+ const stock=forecast(opts)
+ for(const ballType of ['linksball','approachpro','fairwaysoft']){
+  assert.equal(restoreKit({ballType},[ballType]).ballType,ballType)
+  assert.equal(restoreKit({ballType},[]).ballType,'stock')
+  assert.notEqual(forecast({...opts,ballType}).total,stock.total)
+ }
+ assert.ok(Math.abs(forecast({...opts,ballType:'linksball'}).end[0])<Math.abs(stock.end[0]))
+})
+
+check('All 54 new championship holes use official scorecard totals and mapped playable geometry',()=>{
+ const inside=(ring,x,y)=>{
+  let result=false
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const [a,b]=ring[i],[c,d]=ring[j]
+   if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)result=!result
+  }
+  return result
+ }
+ for(const [id,par,yards] of [['oakmont',70,7372],['straits',72,7790],['kiawah',72,7385]]){
+  const c=playable.find(c=>c.id===id)
+  assert.deepEqual([c.count,c.par,c.yards],[18,par,yards])
+  const data=JSON.parse(readFileSync(new URL('../fairway/'+id+'.json',import.meta.url),'utf8'))
+  assert.equal(data.holes.length,18);assert.equal(data.map.hole.length,18)
+  assert.equal(data.holes.reduce((n,h)=>n+h.par,0),par)
+  assert.equal(data.holes.reduce((n,h)=>n+h.yards,0),yards)
+  assert.match(data.scorecard,/^https:\/\//);assert.match(data.note,/simulated/)
+  for(const [i,h] of data.holes.entries()){
+   assert.equal(h.number,i+1);assert.deepEqual(h.line[0],[0,0]);assert.deepEqual(h.line.at(-1),[0,h.pin])
+   assert.ok(h.greens.some(g=>inside(g,0,h.pin)),id+':'+(i+1)+' pin')
+   assert.ok(!h.water.some(w=>inside(w,0,0)||inside(w,0,h.pin)),id+' dry tee/pin '+(i+1))
+   assert.ok(h.par===3||h.fairway.length>0)
+   const t=h.terrain;assert.ok(t.w>1&&t.samples.length%t.w===0&&t.samples.every(Number.isFinite))
+   assert.ok(Math.max(...t.samples)>Math.min(...t.samples))
+   assert.ok(t.y+(t.samples.length/t.w-1)*t.step>=h.pin)
+  }
+ }
 })

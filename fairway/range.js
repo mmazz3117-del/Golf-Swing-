@@ -1,6 +1,6 @@
-import {clubModel,ballFlights} from './club-models.js?v=11.12.22'
-import {clubs,forecast} from './flight.js?v=11.12.22'
-import {performanceFor} from './fittings.js?v=11.12.22'
+import {clubModel,ballFlights} from './club-models.js?v=12.1.17'
+import {clubs,forecast} from './flight.js?v=12.1.17'
+import {performanceFor} from './fittings.js?v=12.1.17'
 
 // An isolated practice bay. Trial and stock share the same swing, conditions
 // and existing upgrades. Neither writes to the golfer or to the active hole.
@@ -230,8 +230,8 @@ function render(c,sky,{trial,stock,length,wedge},t){
 
 const rows=[
  ['test','Shot',{clean:'Clean',miss:'Mishit',wedge:'Wedge'}],
- ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight',coastmax:'Coast Max',tourx:'Tour X',precision:'Precision Tour',launchpro:'Skyline Pro',linkspro:'Links Pro'}],
- ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance',tourspin:'Tour Spin',crosswind:'Crosswind',allterrain:'Control',velocity:'Velocity'}]
+ ['driver','Driver',{stock:'Stock',forgiving:'Forgiving',tour:'Tour',highlaunch:'High Launch',stinger:'Low Flight',coastmax:'Coast Max',tourx:'Tour X',precision:'Precision Tour',launchpro:'Skyline Pro',linkspro:'Links Pro',controlmax:'Control Max',tourclassic:'Tour Classic',flymax:'Apex Flight'}],
+ ['ballType','Ball',{stock:'Stock',soft:'Soft',distance:'Distance',tourspin:'Tour Spin',crosswind:'Crosswind',allterrain:'Control',velocity:'Velocity',linksball:'Links Flight',approachpro:'Pin Seeker',fairwaysoft:'Fairway Touch'}]
 ]
 
 export function openRange({driver='stock',ballType='stock',left=false,player,test,clubId}={}){

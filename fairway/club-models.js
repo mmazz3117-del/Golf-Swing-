@@ -1,5 +1,14 @@
 // Stable ownership IDs; labels remain stable for shot playback and fitting rules.
 export const clubModels=[
+ {id:'wood8',family:'woods',name:'8 wood',yards:209,loft:.188,roll:.60,wind:1.18,fee:540,art:2,base:'3 wood',detail:'A higher, easier stopping shot between the 7 and 9 woods.'},
+ {id:'miniDriverWood',family:'woods',name:'Tour 2 wood',yards:261,loft:.099,roll:1.24,wind:.80,fee:1300,art:3,base:'3 wood',detail:'A long, penetrating option from the tee or fairway, with room needed for rollout.'},
+ {id:'hybrid8',family:'hybrid',name:'8 hybrid',yards:160,loft:.238,roll:.45,wind:1.22,fee:735,art:2,base:'Hybrid',detail:'Steep flight to stop from light rough; more sensitive to wind.'},
+ {id:'hybridPunch',family:'hybrid',name:'Low Flight rescue',yards:215,loft:.115,roll:1.20,wind:.74,fee:1050,art:3,base:'Hybrid',detail:'Keeps a long approach beneath the wind, with extra run.'},
+ {id:'ironP7',family:'irons',name:'Cavity 7 iron',yards:170,loft:.208,roll:.60,wind:1.19,fee:575,art:1,base:'5 iron',detail:'Higher launch and less run toward protected greens.'},
+ {id:'ironP9',family:'irons',name:'Tour 9 iron',yards:143,loft:.205,roll:.64,wind:1.08,fee:520,art:0,base:'9 iron',detail:'A controlled scoring iron with a shorter release.'},
+ {id:'utility5',family:'irons',name:'5 utility iron',yards:186,loft:.115,roll:1.22,wind:.82,fee:650,art:3,base:'5 iron',detail:'Lower trajectory for tight fairways and breezy conditions.'},
+ {id:'wedge46',family:'wedges',name:'46° pitching wedge',yards:131,loft:.194,roll:1.02,wind:.95,fee:370,art:0,base:'Wedge',detail:'Fills the longer distance gap below a full 9 iron.'},
+ {id:'wedge56tour',family:'wedges',name:'56° Tour Spin wedge',yards:86,loft:.32,roll:.36,wind:1.18,fee:680,art:2,base:'Wedge',detail:'High flight and increased stopping power on grass approaches.'},
  {id:'tour4wood',family:'woods',name:'Tour 4 wood',yards:245,loft:.119,roll:1.06,wind:.89,fee:1150,art:3,base:'3 wood',detail:'A controlled, low-spin fairway wood for long approaches into the wind.'},
  {id:'wood6',family:'woods',name:'6 wood',yards:224,loft:.164,roll:.74,wind:1.1,fee:410,art:1,base:'3 wood',detail:'Bridges the 5 and 7 woods with a softer landing.'},
  {id:'rescue5',family:'hybrid',name:'Tour rescue 5',yards:199,loft:.188,roll:.54,wind:1.17,fee:840,art:0,base:'Hybrid',detail:'High launch and reduced run for a demanding approach.'},
@@ -46,8 +55,11 @@ export function extendBag(base,lie,player){
   .sort(([a],[b])=>a-b)
 }
 
-export const ballFlights={soft:{green:.45},distance:{roll:1.4},tourspin:{green:.30,wind:1.12},crosswind:{roll:1.05,wind:.78},allterrain:{roll:.80,green:.72},velocity:{roll:1.65,wind:.92}}
+export const ballFlights={soft:{green:.45},distance:{roll:1.4},tourspin:{green:.30,wind:1.12},crosswind:{roll:1.05,wind:.78},allterrain:{roll:.80,green:.72},velocity:{roll:1.65,wind:.92}, linksball:{roll:1.24,green:.90,wind:.69}, approachpro:{roll:.87,green:.22,wind:1.20}, fairwaysoft:{roll:.66,green:.65,wind:.96}}
 export const driverFlights={highlaunch:{loft:.151,wind:1.12,roll:.72},stinger:{loft:.094,wind:.79,roll:1.29},coastmax:{loft:.132,wind:.92,roll:.92,forgive:.72},tourx:{loft:.107,wind:.92,roll:1.18,boost:17},
  precision:{loft:.125,wind:.86,roll:.67,forgive:.82},
  launchpro:{loft:.169,wind:1.19,roll:.58,boost:9},
- linkspro:{loft:.082,wind:.70,roll:1.5,boost:5}}
+ linkspro:{loft:.082,wind:.70,roll:1.5,boost:5},
+  controlmax:{loft:.145,wind:.97,roll:.74,forgive:.41},
+  tourclassic:{loft:.118,wind:.95,roll:1.08,boost:13,forgive:.86},
+  flymax:{loft:.182,wind:1.28,roll:.51,boost:11}}

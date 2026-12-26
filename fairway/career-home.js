@@ -5,7 +5,7 @@ import {tour,tourFor,route,courseAt,purse,standings,levels,levelFor} from './tou
 import {careerBook,newSeason as preview,placeLabel,validPlayer,eventURL,me,readEvent,total} from './career.js?v=11.9.2'
 import {esc,table,prizeKind} from './career-board.js?v=11.12.19'
 import {relative} from './scoreboard.js?v=11.0'
-import {venueArt,productArt} from './catalog-art.js?v=11.7'
+import {venueArt,productArt} from './catalog-art.js?v=12.1.17'
 import {trophy} from './trophies.js?v=11.0'
 
 import {bonusCard} from './bonus-card.js?v=11.9.2'

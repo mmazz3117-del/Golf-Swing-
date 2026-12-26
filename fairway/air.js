@@ -174,11 +174,11 @@ function flock(T,scene,dusk,gulls,count){
 
 export function createAir({T,scene,slug,hole,pin,season,signature,style,sunset,wind,teeAngle,meshFloor}){
  const seed=season*13+hole*7+(style?17:0)
- const coast=slug==='ocean'||slug==='down'||slug==='portrush'||['links','pebble','cape','kawana'].includes(style)
+ const coast=slug==='ocean'||slug==='down'||slug==='portrush'||['links','pebble','cape','kawana','straits','kiawah'].includes(style)
  const lighthouse=slug==='ocean'&&hole===0
  const lowPass=slug==='ocean'&&hole===1||slug==='sawgrass'&&hole===0
  const opening=slug==='down'&&hole===0
- const aerostat=!signature&&(lighthouse||opening||!lowPass&&hole>0&&(seed%11===2||seed%17===7))
+ const aerostat=!['oakmont','straits','kiawah'].includes(style)&&!signature&&(lighthouse||opening||!lowPass&&hole>0&&(seed%11===2||seed%17===7))
  const airplane=!signature&&(lowPass||!aerostat&&(seed%6===1||seed%13===10))
  const sky=aerostat?balloon(T,scene,sunset,opening?1:sunset?2:seed%3):airplane?plane(T,scene,sunset):null
  const birds=lighthouse||(!lowPass&&(!hole||seed%5!==2))?flock(T,scene,sunset,coast,3+seed%4):null

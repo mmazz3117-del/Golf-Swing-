@@ -37,15 +37,16 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
   const i=floor(512+u*.5),j=floor(512+(v-pin*.5)*.5)
   return i>=0&&i<1024&&j>=0&&j<1024&&mask[4*(i+1024*j)]>125
  }
- const steep=style==='cape'||style==='kawana'
+ const steep=style==='cape'||style==='kawana'||style==='straits'
  // The continuous lake at 17 has one surface. The mapped timber facing
  // holds up the green, so avoid the usual roll-off into the water here.
  const island=style==='sawgrass'&&hole===16&&layout.wall?.length
  // The low marsh at Harbour Town meets the sound just below the fairway.
  // Compress canopy noise in the elevation tiles and keep the inlet level.
- const tidal=style==='harbour'
+ const tidal=style==='harbour'||style==='kiawah'
  const seaLevel=tidal?5.55:-2.75
- const relief=m=>7.2+(tidal?1.17:6.9)*tanh(m*(steep?.049:style==='links'?.039:.066))
+ const openLinks=['links','straits','oakmont','kiawah'].includes(style)
+ const relief=m=>7.2+(style==='straits'?9.0:style==='kiawah'?3.0:tidal?1.17:6.9)*tanh(m*(steep?.049:openLinks?.039:.066))
  // Plantation 18 drops over 150 feet. A longer, less compressed
  // downhill section keeps the early fairway visible from that high tee.
  const slope=style==='kapalua'&&hole===17
@@ -61,7 +62,7 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
   let land=elevation(underlying)
   if(zone===0){
    const bump=sin(.127*u+.06*v)+.6*cos(.25*u-.18*v)
-   land+=bump*(style==='links'?.43:.11)*smooth((r-15)/11)
+   land+=bump*(openLinks?.43:.11)*smooth((r-15)/11)
   }
   // Level beds around pins, preserving the measured grade where available.
   // Fairways and rough blend back into the terrain outside the collar.
@@ -73,7 +74,7 @@ export function worldTerrain({layout,overview,hole,grade,atMap,banks,style}){
    const pitch=island?smooth((r-25)/10)*.44:smooth((r-4)/8)
    land-=.73*(1-smooth(dist/4))*pitch*smooth((d-5)/4)
   }
-  if(zone===2)land-=style==='links'?.56:.33
+  if(zone===2)land-=openLinks?.56:.33
   return tidal?max(seaLevel+.14,land):land
  }
  return {height,atlas,isSea,seaLevel}

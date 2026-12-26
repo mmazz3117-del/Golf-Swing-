@@ -1,5 +1,5 @@
 import {swatches} from './wardrobe.js?v=11.12.19'
-import {productArt} from './catalog-art.js?v=11.12.16'
+import {productArt} from './catalog-art.js?v=12.1.17'
 const group=(key,rows)=>rows.map(([name,style,color,pattern])=>({name,style,color,pattern,kind:key,
  ...(key==='headwear'?{kit:{hat:style,hatColor:color||'auto'}}:
  key==='tops'?{kit:{topStyle:style,topColor:color||'auto',topPattern:pattern||'auto'}}:

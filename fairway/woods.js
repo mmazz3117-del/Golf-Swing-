@@ -116,7 +116,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  const pick=arr=>arr[Math.floor(r()*arr.length)]
  const {abs,sin,cos,max,min}=Math
  const clock={value:0},topView={value:0}
- const open=['links','cape','orchard','sakonnet'].includes(style)
+ const open=['links','cape','orchard','sakonnet','oakmont','straits','kiawah'].includes(style)
  const palms=style==='emirates'||style==='kapalua'
  const flowering=style==='augusta'||style==='links'
  const localMap=leafAtlas(T,flowering)
@@ -317,7 +317,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
  // Prefer mapped tree positions in the playing corridor. Pebble Beach 18
  // is the exception to the normal rule of keeping the fairway clear.
  const mapped=[]
- if((style||mappedWoodland)&&!open&&!palms)for(const [x,v] of trees){
+ if((style||mappedWoodland)&&(!open||style==='kiawah'||style==='oakmont')&&!palms)for(const [x,v] of trees){
   if(v< -10||v>pin+34||x< -offset+3||x>coastAt(v)-3||isSea(x,v))continue
   const lie=surface(x,v),lone=cypress&&hole===17&&lie==='Fairway'
   if(!lone&&(lie!=='Rough'||abs(x-axis(v))<11))continue
@@ -497,7 +497,7 @@ export function createWoods({T,scene,atlas,grass,span,depth,offset,axis,surface,
    const mid=axis(v)
    let outer=mid+side*(19+6*r()+2*cos(.081*v))
    if(!inland&&side===1)outer=coastAt(v)-1-r()*3
-   const gold=!inland||r()<(open?.92:sandbelt?.66:.14)
+   const gold=!inland||r()<(style==='kiawah'?.69:open?.92:sandbelt?.66:.14)
    if(r()<(open?.06:augusta?.73:inland?.28:.09))continue
    const scale=(.44+.61*r())*(open?1.35:1)
    for(let i=0;i<(open?20:13);i++){

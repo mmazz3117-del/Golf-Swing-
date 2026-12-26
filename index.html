@@ -9,20 +9,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Play 40 courses across the world or compete for the season title in 35 full 18-hole tournaments.">
+<meta name="description" content="Play 43 courses across the world or compete for the season title in 35 full 18-hole tournaments.">
 <!-- This page owns the game. Keep course data, graphics and modules relative to fairway/. -->
 <base href="./fairway/">
 <script>
 const entry=new URLSearchParams(location.search);
 if(entry.has('specialty')||entry.has('mini')||entry.has('career')||entry.has('daily')||entry.has('course')||entry.has('practice')||entry.get('play')==='round'||location.hash.startsWith('#fairway.v5.'))document.documentElement.dataset.playing='';
 </script>
-<link rel="modulepreload" href="./launch.js?v=12.1.16">
+<link rel="modulepreload" href="./launch.js?v=12.1.17">
 <link rel="stylesheet" href="./tutorial.css?v=12.1.0">
-<link rel="stylesheet" href="./first-tee.css?v=12.1.16">
-<link rel="modulepreload" href="./clubhouse.js?v=12.1.9">
-<link rel="modulepreload" href="./studio.js?v=11.12.26">
-<link rel="modulepreload" href="./catalog-art.js?v=11.7">
-<link rel="modulepreload" href="./flight.js?v=11.12.22">
+<link rel="stylesheet" href="./first-tee.css?v=12.1.17">
+<link rel="modulepreload" href="./clubhouse.js?v=12.1.17">
+<link rel="modulepreload" href="./studio.js?v=12.1.17">
+<link rel="modulepreload" href="./catalog-art.js?v=12.1.17">
+<link rel="modulepreload" href="./flight.js?v=12.1.17">
 <link rel="manifest" href="../ocean-state.webmanifest?v=12.1.7">
 <link rel="apple-touch-icon" sizes="180x180" href="../icons/at-cup-180.png">
 <link rel="icon" type="image/x-icon" href="../icons/at-cup.ico">
@@ -444,7 +444,7 @@ body.islandIntro #overlay{visibility:hidden}
 .miniRound.rivalTurn #flightReadout :is(#windNote,#recapHoles){display:none}
 @media(max-height:520px){.miniRound.rivalTurn #flightReadout{bottom:max(25px,calc(var(--safe-bottom) + 16px))}}
 </style>
-<link rel="stylesheet" href="./ceremony.css?v=12.1.16"></head>
+<link rel="stylesheet" href="./ceremony.css?v=12.1.17"></head>
 <body>
 <canvas></canvas>
 <div id="stance" aria-hidden="true" hidden><div id="shade"></div><div id="swing"></div>
@@ -698,7 +698,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div id="seasonContent"></div>
 </dialog>
 <dialog id="courses" aria-label="Golf courses and round">
-<form method="dialog"><strong>On Par Links <small class="version">V12.1.16</small></strong><button aria-label="Close">×</button></form>
+<form method="dialog"><strong>On Par Links <small class="version">V12.1.17</small></strong><button aria-label="Close">×</button></form>
 <nav id="pages" aria-label="Course menu">
  <button id="browse">Courses</button>
  <button id="myround">My round</button>
@@ -789,7 +789,7 @@ body.islandIntro #overlay{visibility:hidden}
  <div class="welcome-inner">
   <div class="welcome-brand">
    <img class="brandMark" src="../icons/on-par-crest.webp" width="448" height="448" alt="" fetchpriority="high">
-   <h1>On Par <em>Links</em></h1><p>40 courses · 696 holes</p>
+   <h1>On Par <em>Links</em></h1><p>43 courses · 750 holes</p>
   </div>
   <div class="welcome-actions" id="welcomeActions">
    <button id="continueRound" class="primary" hidden><strong id="continueTitle">Resume saved round</strong><span id="continueDetail"></span></button>
@@ -845,8 +845,8 @@ body.islandIntro #overlay{visibility:hidden}
    <div id="homeChoices"></div><div id="homeHoles" hidden></div>
    <p id="homeCredit" hidden>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
   </div>
-  <div class="welcome-footer" id="welcomeFooter"><a id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com">Send feedback</a><span aria-hidden="true">·</span><span class="welcome-version">V12.1.16</span></div>
+  <div class="welcome-footer" id="welcomeFooter"><a id="feedbackLink" href="mailto:onparlinksfeedback@gmail.com">Send feedback</a><span aria-hidden="true">·</span><span class="welcome-version">V12.1.17</span></div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
 </div>
-<script type="module" src="./launch.js?v=12.1.16" onerror="errorLoading()"></script></body></html>
+<script type="module" src="./launch.js?v=12.1.17" onerror="errorLoading()"></script></body></html>

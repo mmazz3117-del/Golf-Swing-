@@ -1,8 +1,8 @@
 import {racks,rackArt} from './wardrobe-rack.js?v=11.12.19'
 import {playerKits,cast,asCharacter} from './cast.js?v=11.9.2'
 import {outfits} from './looks.js?v=11.12.19'
-import {modelStore} from './shop-floor.js?v=11.12.26'
-import {productArt} from './catalog-art.js?v=11.12.16'
+import {modelStore} from './shop-floor.js?v=12.1.17'
+import {productArt} from './catalog-art.js?v=12.1.17'
 
 import {wardrobe,wardrobeKeys,restoreWardrobe,hasWardrobe,golferRenderMode} from './wardrobe.js?v=11.12.19'
 
@@ -38,7 +38,10 @@ export const products={
   ['tourx','Tour X','Up to 17 yd of extra carry on a clean drive, with more rollout. No mishit correction.',1450],
   ['precision','Precision Tour','18% less swing error, reduced wind drift and a shorter rollout.',1225],
   ['launchpro','Skyline Pro','Extra-high launch, up to 9 yd carry bonus on a clean strike and a soft landing. More wind drift.',1600],
-  ['linkspro','Links Pro','Low flight, 30% less wind drift and extra rollout. Up to 5 yd carry bonus on a clean strike.',1800]
+  ['linkspro','Links Pro','Low flight, 30% less wind drift and extra rollout. Up to 5 yd carry bonus on a clean strike.',1800],
+  ['controlmax','Control Max','59% less sideways swing error, moderate-high launch and shorter rollout. Designed for narrow fairways.',1550],
+  ['tourclassic','Tour Classic','Up to 13 yd extra carry on a clean strike with 14% less sideways swing error. Moderate rollout.',1750],
+  ['flymax','Apex Flight','Very high flight and up to 11 yd additional carry. Soft landing, but more crosswind drift.',1650]
  ],
  ballType:[
   ['stock','Standard','Regular bounce and roll on every surface.',0],
@@ -47,7 +50,10 @@ export const products={
   ['tourspin','Tour Spin','70% less rollout on the green, at the cost of more wind drift.',450],
   ['crosswind','Crosswind','22% less wind drift off the tee and on approaches. Slightly longer rollout.',625],
   ['allterrain','Control','20% less rollout on turf and 28% less on greens. A versatile control ball.',325],
-  ['velocity','Velocity','65% more rollout on turf, with 8% less wind drift. Best for open fairways.',800]
+  ['velocity','Velocity','65% more rollout on turf, with 8% less wind drift. Best for open fairways.',800],
+  ['linksball','Links Flight','31% less wind drift and 24% more turf rollout. Only 10% less rollout on greens.',1150],
+  ['approachpro','Pin Seeker','78% less rollout on greens and 13% less on turf, but 20% more wind drift.',1050],
+  ['fairwaysoft','Fairway Touch','34% less rollout on turf and 35% less on greens, with slightly reduced wind drift.',775]
  ]
 }
 export const productFor=key=>{
