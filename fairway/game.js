@@ -1,19 +1,21 @@
-import {fullDriverTarget,clearTeeGrass} from './tee-strategy.js?v=12.1.22'
+import {makeWeather,readWeather,saveWeather} from "./weather.js?v=12.1.23"
+import {fringePutter} from './fringe-putting.js?v=12.1.23'
+import {fullDriverTarget,clearTeeGrass} from './tee-strategy.js?v=12.1.23'
 import {paradiseSpec,paradiseCourse,paradiseShore,paradiseTerrain,paradiseBackdrop,paradiseMap} from './paradise.js?v=12.1.7'
 import {shotFeedback,windAdvice,shotFeedbackEnabled,setShotFeedback} from './shot-feedback.js?v=12.1.0'
 import {perfectStrikeBonus} from './perfect-strike.js?v=11.12.22'
-import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.22'
-import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.22'
-import {driveFollow,flightBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=12.1.22'
-import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=12.1.22'
+import {isFirstTee,firstTeeHomeURL,firstTeeHint} from './first-tee.js?v=12.1.23'
+import {lessonFor,tutorialCoach} from './tutorial.js?v=12.1.23'
+import {driveFollow,flightBallRadius,DRIVE_TEE_HOLD,driveAirClock} from './drive-camera.js?v=12.1.23'
+import {usesTailoredRig,golferRenderMode} from './wardrobe.js?v=12.1.23'
 import {prehistoricEntry,prehistoricCourse,valleyTerrain,valleyBackdrop} from './prehistoric.js?v=11.12.6'
 import {lunarEntry,lunarCourse,lunarFlight,lunarTerrain,lunarBackdrop} from './lunar.js?v=11.12.4'
 import {roundDifficulties,roundSettings,chooseDifficulty} from './round-difficulty.js?v=11.11.7'
-import {extendBag,woodSwing,driverFlights} from './club-models.js?v=12.1.22'
-import {shotReaction,reactionGesture,celebrationDuration,finishGesture,cutawayEnabled,landingCutaway,reactionAngle} from './shot-reactions.js?v=12.1.22'
+import {extendBag,woodSwing,driverFlights} from './club-models.js?v=12.1.23'
+import {shotReaction,reactionGesture,celebrationDuration,finishGesture,cutawayEnabled,landingCutaway,reactionAngle} from './shot-reactions.js?v=12.1.23'
 import {introMs,wantsCourseIntro,courseIntroFrame,isFreshTee,introClipPlanes} from './course-intro.js?v=12.1.6'
-import {finishCamera} from './player-camera.js?v=12.1.22'
-import {greenDirector} from './live-green.js?v=12.1.22'
+import {finishCamera} from './player-camera.js?v=12.1.23'
+import {greenDirector} from './live-green.js?v=12.1.23'
 import {prepareFaces,prepareClassics} from './celebration-face.js?v=11.12.19'
 import {isClassic,asCharacter} from './cast.js?v=11.9.2'
 import {breakFlow} from './break-flow.js?v=11.5.1'
@@ -21,36 +23,36 @@ import {harbourLight} from './harbour.js?v=11.1'
 import {rockies} from './rockies.js?v=11.1'
 import {careerBook,validPlayer,tourURL,eventURL} from './career.js?v=11.9.2'
 import {levelFor} from './tour.js?v=11.6'
-import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=12.1.22'
-import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=12.1.22'
-import {courseEdges} from './triggs.js?v=12.1.22'
+import {tourStrip,tourLedger,tourResult,saveProblem} from './career-board.js?v=12.1.23'
+import {roundMenu,confirmNewRound,homeScreenURL} from './round-menu.js?v=12.1.23'
+import {courseEdges} from './triggs.js?v=12.1.23'
 import {approach} from './approach.js?v=10.3'
 import {cupCamera} from './broadcast.js?v=12.1.9'
 import {landingCamera} from './cutaway.js?v=12.1.1'
-import {equipLook,showLookFrame} from './looks.js?v=12.1.22'
-import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.22'
+import {equipLook,showLookFrame} from './looks.js?v=12.1.23'
+import {createGolfer,prepareFabric,golferReaction,watchShot} from './golfer.js?v=12.1.23'
 import {bentgrass} from './bentgrass.js?v=10.6'
-import {fitBag,performanceFor,timingBonus} from './fittings.js?v=12.1.22'
-import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=12.1.22'
+import {fitBag,performanceFor,timingBonus} from './fittings.js?v=12.1.23'
+import {clubhouse,outfitFor,ballFor} from './clubhouse.js?v=12.1.23'
 import {standings,scorecard,relative,parWords,vsPar} from './scoreboard.js?v=11.0'
-import {recordRound,courseBest} from './records.js?v=12.1.22'
-import {recordMiniWin,careerVictories} from './cabinet.js?v=12.1.22'
+import {recordRound,courseBest} from './records.js?v=12.1.23'
+import {recordMiniWin,careerVictories} from './cabinet.js?v=12.1.23'
 import {victoryStory,seasonStory,bestStory,shotMoment} from './finish-story.js?v=12.1.9'
 import {stampResult,clearStamp,ceremony} from './ceremony.js?v=12.1.9'
-import {portraits} from './field-update.js?v=12.1.22'
+import {portraits} from './field-update.js?v=12.1.23'
 import {teeHonor,atTee,remaining,nextToPlay,restoreBalls} from './turns.js?v=9.1'
-import {playRival} from './rival.js?v=12.1.22'
+import {playRival} from './rival.js?v=12.1.23'
 import {miniOptions,miniSlot,miniRivals,miniBalls,miniNext,miniHonor,miniResult,miniLevels,miniFormat} from './mini-tour.js?v=12.1.9'
-import {createWoods} from './woods.js?v=12.1.22'
+import {createWoods} from './woods.js?v=12.1.23'
 import {groundPlan,courseFrame,cuts as detail} from './tees.js?v=9.5.2'
 import {createHorizon} from './horizon.js?v=11.6'
-import {createAir} from './air.js?v=12.1.22'
+import {createAir} from './air.js?v=12.1.23'
 import {createFauna} from './fauna.js?v=9.8'
 import {islandGreen} from './island.js?v=9.8'
-import {createGolfAudio} from './audio.js?v=11.12.2'
+import {createGolfAudio} from './audio.js?v=12.1.23'
 import {roundAudioHost} from './round-audio-session.js?v=11.12.2'
 import {createGallery,galleryCue} from './gallery.js?v=9.5'
-import {worldTerrain} from './terrain.js?v=12.1.22'
+import {worldTerrain} from './terrain.js?v=12.1.23'
 import {courseViews} from './course-views.js?v=11.6'
 import {landmarks} from './landmarks.js?v=9.5'
 import * as T from './three.js'
@@ -62,7 +64,7 @@ const coast=[
  {title:'Sunset Bend',par:5,pin:538,bunkers:[[3,264,8,14],[-19,411,8,21],[10,516,9,8],[-18,541,6,11]]}
 ]
 import {createGreen} from './greens.js?v=11.11.7'
-import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=12.1.22'
+import {available,forecast,puttCupTime,solve,sight as yardage,lineUp,swingPower,hazard} from './flight.js?v=12.1.23'
 const roundHost=roundAudioHost()
 const params=new URLSearchParams(location.search)
 const lunar=params.get('specialty')==='moon'
@@ -73,7 +75,7 @@ const specialty=previewOnly||!!paradiseData
 const mini=previewOnly?null:miniOptions(params)
 if(lunar)document.body.classList.add('lunarRound')
 if(mini)document.body.classList.add('miniRound')
-import {catalog} from './play-courses.js?v=12.1.22'
+import {catalog} from './play-courses.js?v=12.1.23'
 import {dailyRound,dailyResult,routeRows} from './daily.js?v=11.11.9'
 const clubRoom=clubhouse()
 let career=null
@@ -102,7 +104,7 @@ const local=paradiseData?paradiseData.course:lunar?lunarCourse:prehistoric?prehi
  // pin, playable polygons or stored coordinates. The separated DEM files
  // only load when the corresponding course is played.
 const localReliefIds=['triggs','swansea','ledgemont','fall-river','segregansett','hazelton','parker']
-const localRelief=localReliefIds.includes(slug)?await fetch('./'+slug+'-relief.json?v=12.1.22').then(r=>r.ok?r.json():null).catch(()=>null):null
+const localRelief=localReliefIds.includes(slug)?await fetch('./'+slug+'-relief.json?v=12.1.23').then(r=>r.ok?r.json():null).catch(()=>null):null
 if(localRelief?.holes?.length===local.holes.length){
  local.terrain={source:localRelief.source,url:localRelief.url}
  // Optional source data must never stop an older cached game from starting.
@@ -213,6 +215,14 @@ function practiceStart(){
  if(drill){
   const [distance,bearing]=drill
   x=-distance*sin(bearing);z=pin-distance*cos(bearing);shots=distance<=1?par-1:par-2
+ }else if(isPractice&&!previewOnly&&params.get('fringe')==='1'){
+  // Read-only practice example: find a mapped edge on this hole.
+  outer:for(let r=3;r<padGreen-1;r+=.25)for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,u=r*sin(a),v=pin+r*cos(a)
+   if(fringePutter({lie:surface(u,v),x:u,z:v,pin,shots:par-2,surface,collar,padGreen})){
+    x=u;z=v;shots=par-2;break outer
+   }
+  }
  }else if(groundView?.comparing)[x,z,shots]=groundView.start()
 }
 const lieLab=slug==='augusta'&&hole===8
@@ -331,7 +341,7 @@ $('playTitle').textContent=venue
 const roundLabel=quickTee?'First Tee':training?'Lesson · '+training.title:lunar?'Lunar preview':prehistoric?'Specialty preview':mini?'Mini '+(scores.length+1)+'/'+miniCourse.length:career?'Tour '+(career.step+1)+'/'+career.numbers.length:daily?'Daily '+(daily.index+1)+'/3':isPractice?'Practice':'Round'
 const roundDetails=roundLabel+' · '+title+' · Par '+par+(career||daily||isPractice?'':' · '+conditions.name)
 const golferLabel=()=>golfer.character?golfer.character[0].toUpperCase()+golfer.character.slice(1):golfer.name
-function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.22'}
+function showRoundDetails(){document.querySelector('#stats span').textContent=roundDetails+' · '+golferLabel()+' · V12.1.23'}
 showRoundDetails()
 // Only pass-and-play and computer matches need a persistent turn indicator.
 if(paired)$('playHud').append($('matchStrip'))
@@ -358,7 +368,7 @@ function storeRound(extra={}){
 }
 function nav(dest,practiceId=0,difficulty){
  const u=new URL(location.href);u.hash='';u.search=''
- u.searchParams.set('v','12.1.22')
+ u.searchParams.set('v','12.1.23')
  if(difficulty&&!practiceId)u.searchParams.set('difficulty',difficulty)
  u.searchParams.set('play','round')
  if(dest!=='ocean')u.searchParams.set('course',dest)
@@ -475,7 +485,14 @@ motionPreference.addEventListener?.('change',()=>{
  if(reducedMotion)cheering=null
  if(putt&&ready())overlay()
  if(!reducedMotion)startAmbient()
+ precipitation.refresh()
 })
+// Keep weather out of ranked Daily, special previews and multiplayer
+// clients; selection is a local visual/audio preference, not a handicap.
+const weatherAllowed=!daily&&!previewOnly&&!training&&!params.has('online')
+let weatherMode=readWeather(localStorage,weatherAllowed)
+const precipitation=makeWeather($('weatherCanvas'),{windMph,reduced:()=>reducedMotion,low:()=>tier===2,
+ suppressed:()=>planning&&!review})
 let natureOn=!reducedMotion,air,fauna,natureClock=0,previousTime
 try{
  const setting=localStorage.getItem('links.scenery.v1')
@@ -645,8 +662,10 @@ let renderScale=fullScale
 renderer.setPixelRatio(renderScale)
 document.body.classList.toggle('dusk',sunset)
 scene.fog=new T.FogExp2(lunar?0x151a24:prehistoric?0xacc3ad:sunset?0xffd5b1:slug==='oakmont'?0xc4d8dd:0xb2d6e6,slug==='oakmont'?.00092:['straits','kiawah'].includes(slug)?.00123:.00155)
-// Low blue skylight, a warm moving key and a cool rim on the shaded side.
-scene.add(new T.HemisphereLight(sunset?0xe4d9df:0xd2e9ff,0xb6b69c,sunset?1.43:1.48))
+const defaultFog=scene.fog.color.clone()
+ // Low blue skylight, a warm moving key and a cool rim on the shaded side.
+const fillLight=new T.HemisphereLight(sunset?0xe4d9df:0xd2e9ff,0xb6b69c,sunset?1.43:1.48)
+scene.add(fillLight)
 const rimLight=new T.DirectionalLight(sunset?0xffba71:0xbfdef7,.57)
 rimLight.position.set(-22,12,-43);scene.add(rimLight)
 const sun=new T.DirectionalLight(sunset?0xffc182:0xfff1d3,2.46)
@@ -736,10 +755,10 @@ const [sky,turfDetail,sandDetail,atlas,stoneSkin]=await Promise.all(
 sky.colorSpace=atlas.colorSpace=T.SRGBColorSpace
 sky.wrapS=T.RepeatWrapping
 const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:sky},breeze:{value:0},rotationX:{value:sunset?.565:[.732,.059,.68][hole%3]+season*.132}},
+ side:T.BackSide,depthWrite:false,uniforms:{weather:{value:0},panorama:{value:sky},breeze:{value:0},rotationX:{value:sunset?.565:[.732,.059,.68][hole%3]+season*.132}},
  vertexShader:`varying vec3 ray;
  void main(){ray=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
- fragmentShader:`varying vec3 ray;uniform sampler2D panorama; uniform float rotationX,breeze;
+ fragmentShader:`varying vec3 ray;uniform sampler2D panorama; uniform float rotationX,breeze,weather;
  void main(){
  vec3 dir=normalize(ray);
  // Keep the photographic cloud edges and grade the horizon separately.
@@ -761,6 +780,16 @@ const skyDome=mesh(new T.SphereGeometry(850,60,32),new T.ShaderMaterial({
  s=mix(s,vec3(.89,.94,.95),haze*.61);
  s+=vec3(.19,.145,.06)*pow(max(0.,dot(dir,normalize(vec3(.58,.23,-1.)))),13.);
  `}
+ // Weather preserves the photographic cloud field but replaces sunny
+ // blue gaps with cool, overcast light; the normal sky is unchanged.
+ if(weather>.0){
+  float grey=dot(s,vec3(.25,.60,.15));
+  float cloud=smoothstep(.12,.68,grey);
+  vec3 rainSky=mix(vec3(.12,.17,.21),vec3(.55,.62,.65),cloud);
+  vec3 snowSky=mix(vec3(.37,.46,.51),vec3(.79,.85,.87),cloud);
+  vec3 cover=weather>1.5?snowSky:rainSky;
+  s=mix(cover,weather>1.5?vec3(.78,.85,.87):vec3(.57,.64,.67),haze*.54);
+ }
  gl_FragColor=vec4(s,1.);
  #include <colorspace_fragment>
  }`
@@ -1151,7 +1180,7 @@ const turf=new T.MeshLambertMaterial({
 })
 if(!lunar)turf.onBeforeCompile=s=>{
  Object.assign(s.uniforms,{
-  lakeClock,blades:{value:blades},lawn:{value:turfDetail},beach:{value:sandDetail},greenCut:{value:greenCut},
+  lakeClock,weather:skyDome.material.uniforms.weather,blades:{value:blades},lawn:{value:turfDetail},beach:{value:sandDetail},greenCut:{value:greenCut},
   breeze:{value:new T.Vector2(wind[0],wind[1]).multiplyScalar(.42)},
   // Reuse the panorama, azimuth and cloud clock. No second scene render.
   skyImage:skyDome.material.uniforms.panorama,
@@ -1161,7 +1190,7 @@ if(!lunar)turf.onBeforeCompile=s=>{
  s.vertexShader='attribute float trimmed; varying float shortGrass;\n'+s.vertexShader.replace(
   '#include <begin_vertex>','#include <begin_vertex>\nshortGrass=trimmed;')
  s.fragmentShader=`varying float shortGrass;
- uniform float lakeClock;
+ uniform float lakeClock,weather;
  uniform sampler2D blades,lawn,beach,skyImage,greenCut;
  uniform float skyShift,skyAzimuth;
  uniform vec2 breeze;
@@ -1234,6 +1263,14 @@ if(!lunar)turf.onBeforeCompile=s=>{
  float sand=texture2D(beach,yard*.53).r;
  float slope=dFdx(sand)-.45*dFdy(sand);
  float sandLight=clamp(.955+(sand-.51)*1.52+ridge*.078*aerialDetail+slope*.81*aerialDetail+grassPatch.b*.23,.47,1.4);
+ // Very light snow settling on the long grass, while maintained
+ // fairways/greens and every hazard stay readable and playable.
+ if(weather>1.5){
+  float grassArea=(1.-pond)*(1.-grains);
+  float frost=clamp(.055+.48*rough+grassPatch.b*.26+growth*.11,0.,.48)*grassArea;
+  frost*=1.-shortGrass*.90;
+  turfColor=mix(turfColor,vec3(.63,.72,.74),frost);
+ }else if(weather>.5)turfColor*=vec3(.88,.93,.95);
  diffuseColor.rgb=mix(turfColor,diffuseColor.rgb*vec3(1.,.988,.947)*sandLight,grains);
  vec2 edgeDist=min(yard,extent-yard);
  // Longer feather along the flanks, shorter behind the tee. Dappled
@@ -1249,6 +1286,7 @@ if(!lunar)turf.onBeforeCompile=s=>{
  // Vary the light across a hole, with warm clearings and blue shade.
  vec3 sunlight=mix(${championshipLinks?'vec3(.91,.94,.98),vec3(1.075,1.035,.99)':'vec3(.65,.767,.94),vec3(1.2,1.116,.976)'},smoothstep(.22,.674,cloud));
  diffuseColor.rgb*=mix(sunlight,vec3(1.),max(shortGrass*.86,max(1.-coverage,aerial*.78)));
+ if(weather>.0)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.24,.63,.13))),.08);
  ${inland&&banks?`
  // A view-dependent reflection of sky and the opposite bank, distorted by
  // two wave scales. The existing lie texture doubles as the shoreline mask.
@@ -2317,7 +2355,17 @@ const driver=()=>daily?'stock':golfer.driver
 const ballType=()=>daily?'stock':golfer.ballType
 let rawPower=0,rawAlignment=0
 const powerAt=raw=>{rawPower=raw;return swingPower(raw,goal,putt,timingBonus(bag[club][1],fit))}
-const opts=()=>({x,z,putt,lieLab,wind,windResistance:fit.ball,world:lunar?lunarFlight:undefined,grade,green,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
+// Off-green rolling follows the actual rendered collar contours, not
+// a virtual putting plane extended past the playable green.
+const fringeGreen={
+ level:(a,b)=>height(a,b)-height(0,pin),
+ slope:(a,b)=>surface(a,b)==='Green'?green.slope(a,b):[
+  (height(a+.125,b)-height(a-.125,b))*4,
+  (height(a,b+.125)-height(a,b-.125))*4
+ ]
+}
+const puttContours=()=>lie==='Green'?green:fringeGreen
+const opts=()=>({x,z,putt,lieLab,wind,windResistance:fit.ball,world:lunar?lunarFlight:undefined,grade,green:putt?puttContours():green,puttSurface:putt&&lie!=='Green'?surface:undefined,spin,height,surface,range,clubName:bag[club]?.[1],driver:driver(),ballType:ballType()})
 // The uncorrected aim stays stable through drag, pinch, gear changes
 // and the power meter. Only the live path knows about break and drift.
 let cachedShot,cachedLine
@@ -2335,7 +2383,13 @@ function sight(p=goal,delta=0){return projection(p,delta,true)}
 function measure(y){return putt?(3*y).toFixed(1)+' ft':Math.round(y)+' yd'}
 function clubAt(i){
  club=clamp(i,0,bag.length-1)
+ const nextPutt=bag[club][1]==='Putter',changed=putt!==nextPutt
+ if(changed){endPreview();putt=nextPutt;spin=power=alignment=0;zoom=0;showZoom();$('spin').textContent='Roll · Normal'}
  range=bag[club][0]
+ $('dist').textContent=measure(d)
+ $('spin').hidden=putt
+ $('wind').hidden=putt
+ previewControls()
  $('club').textContent=bag[club][1]
  $('bag').disabled=bag.length===1
 }
@@ -2343,14 +2397,18 @@ function target(u,v,auto=true){
  endPreview()
  // The initial pin target, drag, Reset and Auto all use the same flat,
  // windless yardage. Even a perfect strike has to allow for conditions.
- const desired=lineUp({...opts(),bag:auto&&!manual?bag:null},u,v)
- if(desired.clubIndex!=null)clubAt(desired.clubIndex)
+ // The fringe putter is a deliberate choice. Automatic caddie advice
+ // still chooses a normal approach club unless already on the green.
+ const candidates=auto&&!manual?bag.map((row,i)=>({row,i})).filter(({row})=>lie==='Green'||row[1]!=='Putter'):null
+ const desired=lineUp({...opts(),bag:candidates?.map(({row})=>row)??null},u,v)
+ if(desired.clubIndex!=null)clubAt(candidates[desired.clubIndex].i)
  const delta=desired.dir-angle
  aim=clamp(atan2(sin(delta),cos(delta)),-1.49,1.49)
  goal=clamp(desired.length/range,.025,1)
 }
 function recommend(){
  manual=false
+ if(putt&&lie!=='Green')clubAt(bag.findIndex(([,name])=>name!=='Putter'))
  const driverIndex=bag.findIndex(c=>c[1]==='Driver')
  const driverRange=bag[driverIndex]?.[0]??0
  // Use the existing rendered path/woodland layers only for tee advice;
@@ -2407,10 +2465,16 @@ function setup(){
  d=hypot(x,pin-z);angle=atan2(-x,pin-z);lie=surface(x,z);putt=lie==='Green'
  fit=loadFittings()
  bag=fitBag(extendBag(available(lie,shots,d),shots?lie:'Tee',daily?null:golfer),lie,fit).sort(([a],[b])=>a-b)
+ const optional=fringePutter({lie,x,z,pin,shots,surface,collar,padGreen})
+ if(optional)bag.unshift(optional) // Keep normal clubs ordered by distance.
+ // Initialize before recommend() reads options; the optional putter
+ // must never become the default on a fringe or the next player's turn.
+ club=lie==='Green'?0:(optional?1:0)
+ range=bag[club][0]
  spin=power=aim=alignment=0;drag=shot=null
  goal=1;zoom=0;setPlanning(false);recommend()
  $('dist').textContent=measure(d);$('shot').textContent=drill&&shots===par-2?'For birdie':'Shot '+(shots+1)
- $('lie').textContent=shots?lie:'Tee box'
+ $('lie').textContent=shots?(optional?'Fringe':lie):'Tee box'
  matchLine()
  offerClip($('cupReplay'),highlights[active])
  $('spin').hidden=putt
@@ -2423,6 +2487,7 @@ function setup(){
 function setPlanning(on){
  feedback()
  planning=on;zoom=0
+ precipitation.refresh()
  document.body.classList.toggle('readingGreen',putt&&(d>1/3||on))
  document.body.classList.toggle('planning',on)
  $('aim').textContent=on?'Done':'Aim'
@@ -2832,7 +2897,8 @@ function slopeMap(px,py){
 // Local crossfall along the selected start line, in travel order. A
 // reversal must be sustained across several samples to earn two arrows.
 function greenRead(){
- const inches=-green.level(x,z)*36
+ const contours=puttContours()
+ const inches=-contours.level(x,z)*36
  const amount=Math.round(abs(inches)*2)/2
  const rise=!amount?'Level':(inches>0?'↑ ':'↓ ')+amount+' in'
  const dir=angle+aim,c=cos(dir),s=sin(dir)
@@ -2840,7 +2906,7 @@ function greenRead(){
  let streak=0
  for(let j=0;j<32;j++){
   const r=(j+.5)*d/32
-  const [gx,gz]=green.slope(x+s*r,z+c*r)
+  const [gx,gz]=contours.slope(x+s*r,z+c*r)
   const cross=gz*s-gx*c
   const side=abs(cross)<.0015?0:cross>0?1:-1
   streak=side&&streak*side>0?streak+side:side
@@ -2985,13 +3051,18 @@ function draw(idle=false){
  const chart=planning&&!review,clip=introClipPlanes(introActive,chart,putt,cam.position.y)
  const near=!introActive&&!chart&&!putt&&!busy?Math.max(.12,clip.near):clip.near,far=clip.far
  if(cam.near!==near||cam.far!==far){cam.near=near;cam.far=far;cam.updateProjectionMatrix()}
- scene.fog.density=lunar?.00010:introActive?.00032:chart?.00017:paradise?.00057:slug==='oakmont'?.00092:championshipLinks?.00123:.00155
+ const normalFog=lunar?.00010:introActive?.00032:chart?.00017:paradise?.00057:slug==='oakmont'?.00092:championshipLinks?.00123:.00155
+ scene.fog.density=chart||weatherMode==='clear'?normalFog:weatherMode==='rain'?Math.max(normalFog,.0033):Math.max(normalFog,.0028)
+ scene.fog.color.set(weatherMode==='rain'&&!chart?0x9daeb8:weatherMode==='snow'&&!chart?0xc9d7de:defaultFog)
+ skyDome.material.uniforms.weather.value=chart?0:weatherMode==='rain'?1:weatherMode==='snow'?2:0
  if(moonSky)moonSky.visible=!chart
  ridges.visible=!specialty&&!chart&&cam.position.y<64
  const clock=performance.now()*.001
  waterMat.uniforms.t.value=lakeClock.value=clock
  skyDome.material.uniforms.breeze.value=clock*.000085*windMph
- sun.intensity=(sunset?2.29:2.46)+.092*sin(clock*.24+hole)
+ const overcast=chart?'clear':weatherMode
+ sun.intensity=(overcast==='rain'?1.35:overcast==='snow'?1.62:sunset?2.29:2.46)+.092*sin(clock*.24+hole)
+ fillLight.intensity=overcast==='clear'?(sunset?1.43:1.48):overcast==='snow'?1.84:1.62
  woods(clock,cam,chart);horizon(clock,cam,chart);wildlife?.(clock,{chart,still:reducedMotion||!natureOn,ballZ:z,shot:shots,quiet:!motion&&!review&&!won&&!putt,flyover:introActive})
  // Lay out the ropes once, after the opening direction of a dogleg is known.
  if(!specialty&&((!gallery&&faces)||(natureOn&&!air))){
@@ -3144,7 +3215,7 @@ function playWaitingShot(){
  $('watchShot').hidden=true
  begin()
 }
-const audio=createGolfAudio({session:roundHost,slug,hole,coast:!inland||!!layout.sea,quiet:lunar,windMph,onReady:()=>{showSound();playWaitingShot()}})
+const audio=createGolfAudio({session:roundHost,slug,hole,coast:!inland||!!layout.sea,quiet:lunar,weather:weatherMode,windMph,onReady:()=>{showSound();playWaitingShot()}})
 $('watchShot').onclick=()=>{
  audio.unlock()
  // Never trap the player if sound is unavailable on this device.
@@ -3181,6 +3252,21 @@ function reaction(result,celebration){
  crowdFrame=requestAnimationFrame(clap)
 }
 function reactionAtCelebration(result,kind){reaction(result,['ace','eagle'].includes(kind)?kind:undefined)}
+function weatherSetting(){
+ $('weatherSetting').hidden=!weatherAllowed
+ for(const b of $('weatherSetting').querySelectorAll('[data-weather]'))b.setAttribute('aria-pressed',String(b.dataset.weather===weatherMode))
+ document.body.dataset.weather=weatherMode
+ precipitation.set(weatherMode)
+}
+$('weatherSetting').addEventListener('click',e=>{
+ const control=e.target.closest('[data-weather]')
+ if(!control||!weatherAllowed)return
+ weatherMode=saveWeather(localStorage,control.dataset.weather)
+ audio.setWeather(weatherMode)
+ weatherSetting()
+ draw()
+})
+weatherSetting()
 function natureSetting(){
  $('natureSwitch').setAttribute('aria-checked',String(natureOn))
  $('natureValue').textContent=natureOn?'On':'Off'
@@ -4029,7 +4115,7 @@ $('center').onclick=()=>{
   if(d>1/3){startMeter();return}
   soundOn();recommend();power=goal;address();hit();return
  }
- reframe();spin=0;$('spin').textContent='Roll · Normal';recommend();update()
+ reframe();spin=0;$('spin').textContent='Roll · Normal';if(putt&&lie!=='Green'&&manual)target(0,pin,false);else recommend();update()
 }
 window.addEventListener('keydown',e=>{
  if(e.repeat||document.querySelector('dialog[open]')||e.target.tagName==='BUTTON')return
@@ -4107,8 +4193,15 @@ $('bag').onclick=()=>{
  bag.forEach(([yd,name],i)=>{
   const fitted=name==='Driver'?driver():'stock'
   const label=({forgiving:'Forgiving driver',tour:'Tour driver',highlaunch:'High Launch driver',stinger:'Low Flight driver',coastmax:'Coast Max driver',tourx:'Tour X driver',precision:'Precision Tour driver',launchpro:'Skyline Pro driver',linkspro:'Links Pro driver',controlmax:'Control Max driver',tourclassic:'Tour Classic driver',flymax:'Apex Flight driver'})[fitted]||name
-  const [a,b]=yardage({...opts(),dir:angle+aim,spin:0,length:yd,clubName:name}).end
-  select(label,Math.round(hypot(a-x,b-z))+' yd',i===club,()=>{manual=true;clubAt(i);goal=1})
+  const rolling=name==='Putter'
+  const [a,b]=yardage({...opts(),putt:rolling,puttSurface:rolling&&lie!=='Green'?surface:undefined,dir:angle+aim,spin:0,length:yd,clubName:name}).end
+  const length=hypot(a-x,b-z)
+  select(label,rolling?(length*3).toFixed(0)+' ft'+(lie==='Green'?'':' · Roll from fringe'):Math.round(length)+' yd',i===club,()=>{
+   const wasPutt=putt
+   manual=true;clubAt(i)
+   if(putt||wasPutt)target(0,pin,false)
+   else goal=1
+  })
  })
  $('bagDialog').showModal()
 }
@@ -4741,7 +4834,7 @@ $('menu').onclick=()=>{
 }
 function goHome(choose=false){
  const home=new URL(location.href);home.search='';home.hash=''
- home.searchParams.set('v','12.1.22')
+ home.searchParams.set('v','12.1.23')
  if(choose)home.searchParams.set('choose','1')
  location.replace(home.href)
 }
@@ -4880,14 +4973,14 @@ $('playFly').onclick=()=>$('view').onclick()
 $('playHome').onclick=()=>{
  // The last completed stroke is already checkpointed by the round.
  // Don't overwrite a finished Career event or record Practice shots.
- if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.22'))
- else location.assign(homeScreenURL(location.href,'12.1.22'))
+ if(roundHost)roundHost.exit(homeScreenURL(location.href,'12.1.23'))
+ else location.assign(homeScreenURL(location.href,'12.1.23'))
 }
 $('playCard').onclick=()=>$('roundMark').onclick()
 // Close before the button opens another modal or starts playback.
 playMenu.addEventListener('click',e=>{
  const button=e.target.closest('button')
- if(button){if(!['sound','shotFeedbackSwitch'].includes(button.id))playMenu.close();return}
+ if(button){if(!['sound','shotFeedbackSwitch'].includes(button.id)&&!button.dataset.weather)playMenu.close();return}
  if(e.target!==playMenu)return
  const r=playMenu.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)playMenu.close()

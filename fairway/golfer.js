@@ -1,5 +1,5 @@
-import {tailoredKit,printFabric,photoWardrobe} from './wardrobe.js?v=12.1.22'
-import {woodSwing} from './club-models.js?v=12.1.22'
+import {tailoredKit,printFabric,photoWardrobe} from './wardrobe.js?v=12.1.23'
+import {woodSwing} from './club-models.js?v=12.1.23'
 import {ceremonyKit,poloFront,poloSleeve,softenPlacket} from './ceremony-kit.js?v=11.12.7'
 import {createHead} from './head.js?v=11.12.19'
 import {asCharacter} from './cast.js?v=11.9.2'

@@ -1,3 +1,4 @@
+import {renderWeatherBed} from './weather-sound.js?v=12.1.23'
 import {renderFlyover} from './flyover-music.js?v=11.10.4'
 // The golf and gallery recordings have independent playback. Render the
 // contact effects locally as a fallback if the clips haven't loaded yet.
@@ -51,12 +52,14 @@ function contact(out, start, hz, decay, strength, pressure = .002) {
   }
 }
 
-export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady, session, quiet=false} = {}) {
+export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady, session, quiet=false, weather="clear"} = {}) {
   const island = slug === 'sawgrass' && hole === 16
   const cliffs = slug === 'pebble' && hole === 7
   const grove = slug === 'triggs' && hole === 5
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
+  let weatherSource,weatherMode=weather,airSource
+  const weatherBuffers=new Map()
   let startedThisSession=false
   try {startedThisSession=sessionStorage.getItem('links.audio.started.v1')==='1'}catch{}
   let flyWanted=false,flySource,flyBuffer
@@ -231,7 +234,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   }
 
   function birdCall() {
-    if (!active || !running()) return
+    if (!active || !running() || weatherMode!=="clear") return
     const base = 1740 + random() * 860, count = 2 + Math.floor(random() * 3)
     render(1.15, .012 + random() * .012, out => {
       for (let k = 0; k < count; k++) {
@@ -290,9 +293,40 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
         }
       }
     }
-    play(breeze, .032 + .019 * limit(windMph/9), true)
+    airSource=play(breeze, .032 + .019 * limit(windMph/9), true)
   }
 
+  function weatherAir(){
+    if(!active||!running()||quiet)return
+    if(weatherMode==='clear'){
+      air()
+      birds=setTimeout(birdCall,1100+random()*2100)
+      return
+    }
+    let buffer=weatherBuffers.get(weatherMode)
+    if(!buffer){
+      const sr=12000
+      buffer=ac.createBuffer(2,sr*11,sr)
+      for(let channel=0;channel<2;channel++)renderWeatherBed(buffer.getChannelData(channel),sr,weatherMode,channel)
+      weatherBuffers.set(weatherMode,buffer)
+    }
+    weatherSource=play(buffer,weatherMode==='rain'?.14:.12,true)
+  }
+  function setWeather(mode){
+    if(mode===weatherMode)return
+    weatherMode=mode
+    clearTimeout(breezeTimer);clearTimeout(birds)
+    for(const source of [airSource,weatherSource]){
+      if(!source)continue
+      const gain=voices.get(source)?.gain,now=ac?.currentTime??0
+      if(gain&&running()){
+        gain.cancelScheduledValues(now);gain.setTargetAtTime(0,now,.04)
+        try{source.stop(now+.20)}catch{}
+      }else try{source.stop()}catch{}
+    }
+    airSource=weatherSource=null
+    weatherAir()
+  }
   // The speaker is a saved preference. A phone call, a locked screen or
   // a browser gesture requirement can suspend playback independently.
   function silence() {
@@ -308,7 +342,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     waitingCheer = null
     crowdVoices.clear()
     rollSource = null
-    flySource=null
+    flySource=null;airSource=weatherSource=null
   }
   function activate() {
     if (active || !running()) return
@@ -318,7 +352,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     try {sessionStorage.setItem('links.audio.started.v1','1')}catch{}
     loadHits()
     loadAudience()
-    if(!quiet){breezeTimer = setTimeout(air, 80);birds = setTimeout(birdCall, 1100 + random()*2100)}
+    if(!quiet)breezeTimer=setTimeout(weatherAir,80)
     if(flyWanted)startFlyover()
     onReady?.()
   }
@@ -739,5 +773,5 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     })
   }
   return {unlock, startFlyover, stopFlyover, get enabled(){return enabled}, get startedThisSession(){return startedThisSession}, get waiting(){return enabled && !!Audio && !running()},
-    toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
+    setWeather, toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
 }

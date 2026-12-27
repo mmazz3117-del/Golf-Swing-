@@ -1,4 +1,5 @@
-import {byClub,driverFlights,ballFlights} from './club-models.js?v=12.1.22'
+import {puttFriction} from './fringe-putting.js?v=12.1.23'
+import {byClub,driverFlights,ballFlights} from './club-models.js?v=12.1.23'
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
 // The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
@@ -39,7 +40,7 @@ function readLie(x,z,dir,surface,height){
 // time unit to stop it. Each step reads the slope under the moving ball.
 // The component along the roll changes stopping time; the cross component
 // turns the heading more as the speed falls. There is no wind on the green.
-function rollPutt(x,z,dir,length,error,green){
+function rollPutt(x,z,dir,length,error,green,surface){
  const n=max(64,Math.ceil(length*12)),step=1/n
  const times=new Float64Array(n+1),xs=new Float64Array(n+1),zs=new Float64Array(n+1)
  xs[0]=x;zs[0]=z
@@ -52,7 +53,8 @@ function rollPutt(x,z,dir,length,error,green){
   const mid=length*speed*step
   const [gx,gz]=green.slope(xs[i]+u*mid,zs[i]+v*mid)
   const gain=response*min(1,.04/(hypot(gx,gz)||1e-9))
-  const dt=step/(1+gain*(u*gx+v*gz))
+  const friction=surface?puttFriction(surface(xs[i]+u*mid,zs[i]+v*mid)):1
+  const dt=step/(friction+gain*(u*gx+v*gz))
   const turn=gain*(u*gz-v*gx)*dt/speed
   const distance=2*length*speed*dt
   xs[i+1]=xs[i]+distance*sin(heading+turn*.5)
@@ -100,9 +102,10 @@ export function puttCupTime(path,pin){
 
 // dir already includes the player's signed miss. Forgiveness corrects only
 // that miss, never the player's chosen line, break, or the wind.
+const flatGreen={slope:()=>[0,0]}
 function launch({x,z,dir,length,putt,spin=0,wind,grade,height,clubName,
- driver,ballType,error=0,surface,lieLab,green:contours,windResistance=0,world},greenOverride){
- if(putt&&contours)return rollPutt(x,z,dir,length,error,contours)
+ driver,ballType,error=0,surface,lieLab,green:contours,puttSurface,windResistance=0,world},greenOverride){
+ if(putt&&(contours||puttSurface))return rollPutt(x,z,dir,length,error,contours||flatGreen,puttSurface)
  const drive=!putt&&clubName==='Driver'
  const variant=drive?driverFlights[driver]:!putt&&byClub(clubName)
  if(drive&&(driver==='forgiving'||variant?.forgive)){const correction=error*(1-(variant?.forgive??.5));error-=correction;dir-=correction}
@@ -265,7 +268,7 @@ export function hazard(path,onRisk){
 function aim(opts,u,v,green=false){
  let a=u-opts.x,b=v-opts.z,dir=atan2(a,b),length=hypot(a,b)
  const adjusted=opts.lieLab||green||!!ballFlights[opts.ballType]||(opts.driver==='tour'||driverFlights[opts.driver])&&opts.clubName==='Driver'||byClub(opts.clubName)
- const contour=opts.putt&&opts.green
+ const contour=opts.putt&&(opts.green||opts.puttSurface)
  const iterations=contour?18:!opts.putt&&adjusted?10:5
  let lastX=0,lastZ=0,step=1
  for(let i=0;i<iterations;i++){

@@ -1,4 +1,4 @@
-import {loadFootwear} from './wardrobe-shoes.js?v=12.1.22'
+import {loadFootwear} from './wardrobe-shoes.js?v=12.1.23'
 
 // Each overlay is registered to the original eight 740 x 1110 photographs.
 // Only the lower body changes; the untouched head, grip and club stay

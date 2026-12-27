@@ -1,4 +1,4 @@
-import {available,forecast,lineUp,solve,puttCupTime} from './flight.js?v=12.1.22'
+import {available,forecast,lineUp,solve,puttCupTime} from './flight.js?v=12.1.23'
 
 // All three opponents play the same ball and bag. Skill changes how much of
 // a full swing they trust, their accuracy, and how well they judge a putt.
