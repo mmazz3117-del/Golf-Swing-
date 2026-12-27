@@ -13,5 +13,5 @@ for(const id of ['playTab','golferTab','outfitsTab','gearTab','recordsTab']){
  light.add(rule[1]);active.add(rule[2]);assert.ok(contrast(rule[1],'#183d4e')>=4.5);assert.ok(contrast(rule[2],'#ffffff')>=4.5)
 }
 assert.equal(light.size,5);assert.equal(active.size,5)
-assert.match(html,/clubhouse-tabs\.css\?v=12\.1\.24/)
+assert.match(html,/clubhouse-tabs\.css\?v=12\.1\.25/)
 console.log('PASS five distinct passive and active Clubhouse tab colors, accessible contrast')

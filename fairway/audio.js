@@ -1,4 +1,4 @@
-import {renderWeatherBed} from './weather-sound.js?v=12.1.24'
+import {renderWeatherBed,renderThunder} from './weather-sound.js?v=12.1.25'
 import {renderFlyover} from './flyover-music.js?v=11.10.4'
 // The golf and gallery recordings have independent playback. Render the
 // contact effects locally as a fallback if the clips haven't loaded yet.
@@ -58,7 +58,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
   const grove = slug === 'triggs' && hole === 5
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
   let enabled = true, ac, active = false, rollSource, birds, breezeTimer, breeze
-  let weatherSource,weatherMode=weather,airSource
+  let weatherSource,weatherMode=weather,airSource,thunderSource
   const weatherBuffers=new Map()
   let startedThisSession=false
   try {startedThisSession=sessionStorage.getItem('links.audio.started.v1')==='1'}catch{}
@@ -312,11 +312,15 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     }
     weatherSource=play(buffer,weatherMode==='rain'?.14:.12,true)
   }
+  function thunder(pan=0){
+    if(weatherMode!=='rain'||!active||!running())return
+    thunderSource=render(6.3,.40,out=>renderThunder(out,rate),pan)
+  }
   function setWeather(mode){
     if(mode===weatherMode)return
     weatherMode=mode
     clearTimeout(breezeTimer);clearTimeout(birds)
-    for(const source of [airSource,weatherSource]){
+    for(const source of [airSource,weatherSource,thunderSource]){
       if(!source)continue
       const gain=voices.get(source)?.gain,now=ac?.currentTime??0
       if(gain&&running()){
@@ -324,7 +328,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
         try{source.stop(now+.20)}catch{}
       }else try{source.stop()}catch{}
     }
-    airSource=weatherSource=null
+    airSource=weatherSource=thunderSource=null
     weatherAir()
   }
   // The speaker is a saved preference. A phone call, a locked screen or
@@ -342,7 +346,7 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     waitingCheer = null
     crowdVoices.clear()
     rollSource = null
-    flySource=null;airSource=weatherSource=null
+    flySource=null;airSource=weatherSource=thunderSource=null
   }
   function activate() {
     if (active || !running()) return
@@ -773,5 +777,5 @@ export function createGolfAudio({slug, hole, coast = false, windMph = 4, onReady
     })
   }
   return {unlock, startFlyover, stopFlyover, get enabled(){return enabled}, get startedThisSession(){return startedThisSession}, get waiting(){return enabled && !!Audio && !running()},
-    setWeather, toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
+    setWeather, thunder, toggle, swing, impact, bounce, roll, stopRoll, cup, water, tap, stop, setGallery, applaud, hush}
 }

@@ -1,7 +1,7 @@
 // Select the maximum-power driver when a forward landing and roll are
 // safe. Prefer mapped short grass; incomplete fairway mapping must not
 // turn an otherwise open drive into an artificial layup.
-import {forecast,sight} from './flight.js?v=12.1.24'
+import {forecast,sight} from './flight.js?v=12.1.25'
 const {atan2,hypot,sin,cos}=Math
 
 function inside(x,z,ring){
