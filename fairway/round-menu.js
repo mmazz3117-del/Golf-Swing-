@@ -1,5 +1,5 @@
-import {catalog} from './play-courses.js?v=12.1.23'
-import {venueArt} from './catalog-art.js?v=12.1.23'
+import {catalog} from './play-courses.js?v=12.1.24'
+import {venueArt} from './catalog-art.js?v=12.1.24'
 
 // Only the owner of a game writes its scorecard. This menu never removes a
 // storage key, so practice and tournament actions cannot clear a solo save.

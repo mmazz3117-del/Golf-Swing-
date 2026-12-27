@@ -1,4 +1,4 @@
-import {puttingHair} from './looks.js?v=12.1.23'
+import {puttingHair} from './looks.js?v=12.1.24'
 import {ceremonyPose} from './shot-reactions.js?v=12.1.10'
 
 // The golfer releases the trailing hand and reacts to the score. Joint

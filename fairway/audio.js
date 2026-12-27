@@ -1,4 +1,4 @@
-import {renderWeatherBed} from './weather-sound.js?v=12.1.23'
+import {renderWeatherBed} from './weather-sound.js?v=12.1.24'
 import {renderFlyover} from './flyover-music.js?v=11.10.4'
 // The golf and gallery recordings have independent playback. Render the
 // contact effects locally as a fallback if the clips haven't loaded yet.

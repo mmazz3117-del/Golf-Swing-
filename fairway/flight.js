@@ -1,5 +1,5 @@
-import {puttFriction} from './fringe-putting.js?v=12.1.23'
-import {byClub,driverFlights,ballFlights} from './club-models.js?v=12.1.23'
+import {puttFriction} from './fringe-putting.js?v=12.1.24'
+import {byClub,driverFlights,ballFlights} from './club-models.js?v=12.1.24'
 // Distances in yards. Wind is expressed along the hole axes, never screen axes.
 // The live shot, replays and opponents use the same deterministic movement.
 export const clubs=[[30,'Chip'],[65,'Pitch'],[105,'Wedge'],[140,'9 iron'],[165,'7 iron'],[190,'5 iron'],[215,'Hybrid'],[246,'3 wood'],[265,'Driver']]
